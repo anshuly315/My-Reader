@@ -43,6 +43,7 @@ data class SettingsActions(
     val onStatsBand: (StatsBand) -> Unit = {},
     /** One Customise choice: glass, cover size and radius, hidden tabs. */
     val onOption: (String, String) -> Unit = { _, _ -> },
+    val onClearOptions: (List<String>) -> Unit = {},
     val onNarratorSkip: (NarratorSkip) -> Unit = {},
     val onPageTurn: (PageTurn) -> Unit = {},
     val onSpreads: (Boolean) -> Unit = {},
@@ -359,6 +360,8 @@ class SettingsViewModel @Inject constructor(
     fun setMaterialSeed(seed: MaterialSeed) = viewModelScope.launch { repo.setMaterialSeed(seed) }
 
     fun setOption(key: String, value: String) = viewModelScope.launch { repo.setOption(key, value) }
+
+    fun clearOptions(keys: List<String>) = viewModelScope.launch { repo.clearOptions(keys) }
 
     fun setStatsBand(band: StatsBand) = viewModelScope.launch { repo.setStatsBand(band) }
 

@@ -116,6 +116,7 @@ fun SettingsScreen(
             onMaterialSeed = viewModel::setMaterialSeed,
             onStatsBand = viewModel::setStatsBand,
             onOption = viewModel::setOption,
+            onClearOptions = { viewModel.clearOptions(it) },
             onPageTurn = viewModel::setPageTurn,
             onSpreads = viewModel::setSpreads,
             onCoverAlone = viewModel::setCoverAlone,
@@ -449,7 +450,7 @@ private fun SettingsPageScreen(
 
             SettingsPage.Backup -> SyncBackupGroups(settings, actions)
 
-            SettingsPage.Flow -> ConversionGroup(settings, housekeeping, actions)
+            SettingsPage.Flow -> ConversionGroup(settings, actions)
 
             SettingsPage.Updates -> UpdatesGroup(settings, housekeeping.version, housekeeping.update, actions)
 
@@ -757,7 +758,7 @@ private fun LibraryGroup(settings: UserSettings, actions: SettingsActions) {
  * about the highlights, notes and bookmarks made in the other view.
  */
 @Composable
-private fun ConversionGroup(settings: UserSettings, housekeeping: Housekeeping, actions: SettingsActions) {
+private fun ConversionGroup(settings: UserSettings, actions: SettingsActions) {
     Group(R.string.settings_conversion, 4) {
         SwitchRow(
             R.string.settings_flow_on_open,

@@ -26,7 +26,14 @@ internal fun readerChromeGlass(): GlassStyle {
         blur = (app.blur ?: CHROME_BLUR).coerceAtLeast(READER_MIN_BLUR),
         grain = app.grain,
         shine = app.shine / 2,
-        see = app.see
+        // Settings → Appearance → Glass in the reader: off gives solid bars; liquid can flicker as pages turn.
+        see = app.see && app.reader > 0,
+        liquid = app.liquid && app.reader == 2,
+        themeTint = app.themeTint,
+        saturation = app.saturation,
+        refraction = app.refraction,
+        outline = app.outline,
+        reader = app.reader
     )
 }
 

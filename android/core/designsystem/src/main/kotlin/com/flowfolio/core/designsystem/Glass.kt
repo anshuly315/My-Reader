@@ -1,5 +1,6 @@
 package com.flowfolio.core.designsystem
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,15 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
@@ -37,6 +47,23 @@ import dev.chrisbanes.haze.rememberHazeState
  * surface outside any provider falls back to its tint alone.
  */
 val LocalGlassState = staticCompositionLocalOf<HazeState?> { null }
+
+/**
+ * The same content recorded for liquid glass (Kyant's backdrop, as in SimpMusic and Lede): what glass surfaces bend,
+ * boost and blur on Android 13+. Provided beside [LocalGlassState]; only one of the two records, by
+ * [GlassStyle.liquid].
+ */
+val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+
+/** Liquid glass needs Android 13 (its lens is a runtime shader); older phones keep the blurred glass. */
+val LiquidGlassSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+/** A [LayerBackdrop] that records [background] under the content, so glass never shows a hole where there is none. */
+@Composable
+fun rememberGlassBackdrop(background: Color): LayerBackdrop = rememberLayerBackdrop {
+    drawRect(background)
+    drawContent()
+}
 
 /**
  * Overrides the glass look below it: [tint] over the blur, the [edge] hairline and the [blur] radius (null keeps the
@@ -53,7 +80,19 @@ data class GlassStyle(
     /** A light sheen from the top edge down, 0..1 (0 = none). */
     val shine: Float = 0f,
     /** False for the Off mode: a solid surface, nothing behind is blurred. */
-    val see: Boolean = true
+    val see: Boolean = true,
+    /** Liquid glass (Android 13+): bends, boosts and blurs what is behind instead of only blurring it. */
+    val liquid: Boolean = false,
+    /** The accent colour over the glass, 0..1. */
+    val themeTint: Float = 0f,
+    /** Colour boost of what is behind (liquid only), 1 = none. */
+    val saturation: Float = 1f,
+    /** Edges bend what is behind like a lens (liquid only). */
+    val refraction: Boolean = false,
+    /** The rim: a hairline, or on liquid glass a light highlight. */
+    val outline: Boolean = true,
+    /** Glass in the reader: 0 solid bars, 1 blurred glass, 2 liquid glass. */
+    val reader: Int = 1
 )
 
 val LocalGlassStyle = staticCompositionLocalOf { GlassStyle() }
@@ -69,7 +108,23 @@ val LocalCoverScale = staticCompositionLocalOf { 1f }
 
 /** Marks this content as what glass surfaces above it blur (the app's screens, the reader's pages). */
 @Composable
-fun Modifier.glassSource(): Modifier = LocalGlassState.current?.let { hazeSource(it) } ?: this
+fun Modifier.glassSource(): Modifier = glassSourceOf(LocalGlassState.current, LocalGlassBackdrop.current)
+
+/**
+ * Records this content for glass: into [backdrop] when [style] is liquid, otherwise into [haze] for the blur. Pass
+ * [style] when the glass drawn over this content has its own (the reader's bars), not the one around it.
+ */
+@Composable
+fun Modifier.glassSourceOf(
+    haze: HazeState?,
+    backdrop: LayerBackdrop?,
+    style: GlassStyle = LocalGlassStyle.current
+): Modifier = when {
+    !style.see -> this
+    style.liquid && LiquidGlassSupported && backdrop != null -> layerBackdrop(backdrop)
+    haze != null -> hazeSource(haze)
+    else -> this
+}
 
 /**
  * The mock's glass (`.glass`, ADR-0052): what is behind is blurred ([blur], `saturate` approximated by the tint), then
@@ -88,13 +143,26 @@ fun Modifier.glass(
     val state = LocalGlassState.current.takeIf { style.see }
     val shadowed =
         softShadow(shape, Color.Black.copy(alpha = SHADOW_ALPHA), blur = 28.dp, offsetY = 8.dp, spread = (-4).dp)
+    val backdrop = LocalGlassBackdrop.current
+    val liquid = style.see && style.liquid && LiquidGlassSupported
+    if (liquid && backdrop != null) {
+        return shadowed.liquidGlass(backdrop, shape, tint, blur, style)
+    }
+    val accent = p.accent.copy(alpha = style.themeTint)
     val blurred = if (state != null) {
         shadowed.clip(shape).hazeBlur(
             HazeInput.Sources(state),
             HazeBlurStyle {
                 blurRadius(blur)
                 backgroundColor(p.background)
-                colorEffects(listOf(HazeColorEffect.tint(tint)))
+                colorEffects(
+                    listOfNotNull(
+                        HazeColorEffect.tint(tint),
+                        accent.takeIf {
+                            it.alpha > 0f
+                        }?.let(HazeColorEffect::tint)
+                    )
+                )
                 fallbackColorEffect(HazeColorEffect.tint(tint.copy(alpha = FALLBACK_ALPHA)))
                 noiseFactor(style.grain ?: NOISE)
             }
@@ -118,8 +186,46 @@ fun Modifier.glass(
             )
         }
         drawContent()
-        drawOutline(shape.createOutline(size, layoutDirection, this), edge, style = Stroke(1.dp.toPx()))
+        if (style.outline) {
+            drawOutline(
+                shape.createOutline(size, layoutDirection, this),
+                edge,
+                style = Stroke(1.dp.toPx())
+            )
+        }
     }
+}
+
+/**
+ * Liquid glass, ported from Lede (which took it from SimpMusic): what is behind is boosted ([GlassStyle.saturation]),
+ * blurred, and bent at the edges like a lens ([GlassStyle.refraction]); then frosted with [frost] (the surface colour)
+ * and tinted with the accent ([GlassStyle.themeTint]); the rim is a light highlight ([GlassStyle.outline]).
+ */
+@Composable
+private fun Modifier.liquidGlass(
+    backdrop: LayerBackdrop,
+    shape: Shape,
+    frost: Color,
+    blur: Dp,
+    style: GlassStyle
+): Modifier {
+    val accent = FlowFolio.palette.accent.copy(alpha = style.themeTint.coerceIn(0f, 1f))
+    return drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        highlight = { if (style.outline) Highlight.Default else null },
+        effects = {
+            vibrancy()
+            colorControls(brightness = LIQUID_BRIGHTNESS, contrast = 1f, saturation = style.saturation)
+            if (blur > 0.dp) blur(blur.toPx())
+            if (style.refraction) lens(size.minDimension / LENS_HEIGHT, size.minDimension / LENS_AMOUNT, false)
+        },
+        onDrawBackdrop = { draw -> draw() },
+        onDrawSurface = {
+            drawRect(frost)
+            if (accent.alpha > 0f) drawRect(accent)
+        }
+    )
 }
 
 /**
@@ -130,8 +236,9 @@ fun Modifier.glass(
 fun GlassPreview(modifier: Modifier = Modifier) {
     val p = FlowFolio.palette
     val haze = rememberHazeState()
+    val backdrop = rememberGlassBackdrop(p.background)
     Box(modifier.height(PREVIEW_HEIGHT).clip(RoundedCornerShape(16.dp))) {
-        Row(Modifier.matchParentSize().hazeSource(haze)) {
+        Row(Modifier.matchParentSize().glassSourceOf(haze, backdrop)) {
             PREVIEW_COLOURS.forEach { c ->
                 Box(Modifier.weight(1f).fillMaxHeight().background(c)) {
                     Text(
@@ -142,7 +249,7 @@ fun GlassPreview(modifier: Modifier = Modifier) {
                 }
             }
         }
-        CompositionLocalProvider(LocalGlassState provides haze) {
+        CompositionLocalProvider(LocalGlassState provides haze, LocalGlassBackdrop provides backdrop) {
             Box(
                 Modifier.align(Alignment.Center).padding(horizontal = 24.dp).fillMaxWidth().height(PREVIEW_BAR)
                     .glass(RoundedCornerShape(PREVIEW_BAR / 2)),
@@ -164,6 +271,9 @@ private val PREVIEW_COLOURS = listOf(
     Color(0xFF8E7DBE)
 )
 private const val SHINE_STOP = 0.45f
+private const val LIQUID_BRIGHTNESS = 0.05f
+private const val LENS_HEIGHT = 4f
+private const val LENS_AMOUNT = 2f
 private const val SHINE_FADE = 0.25f
 
 private const val GLASS_ALPHA = 0.84f

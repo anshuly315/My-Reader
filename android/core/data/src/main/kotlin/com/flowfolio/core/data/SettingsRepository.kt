@@ -42,6 +42,9 @@ interface SettingsRepository {
     /** One Customise choice (see `Options`); values are text. */
     suspend fun setOption(key: String, value: String) = Unit
 
+    /** Forgets these options, so each reads its default again (the glass Reset). */
+    suspend fun clearOptions(keys: List<String>) = Unit
+
     /** How the library lays its books out (ADR-0052). */
     suspend fun setLibraryView(view: LibraryView) = Unit
 
@@ -155,6 +158,10 @@ class DefaultSettingsRepository @Inject constructor(private val source: Settings
 
     override suspend fun setOption(key: String, value: String) {
         source.setOption(key, value)
+    }
+
+    override suspend fun clearOptions(keys: List<String>) {
+        source.clearOptions(keys)
     }
 
     override suspend fun setLibraryView(view: LibraryView) {

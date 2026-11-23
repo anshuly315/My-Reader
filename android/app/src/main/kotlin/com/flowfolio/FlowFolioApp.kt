@@ -98,6 +98,7 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
     var shelfToShow by rememberSaveable { mutableStateOf<Long?>(null) }
     val options by appViewModel.options.collectAsStateWithLifecycle()
     val glass = Options.glass(options)
+    val look = Options.glassLook(options)
     SideEffect {
         AutoPaper.day = runCatching { PaperStyle.valueOf(Options.dayPapers[Options.dayPaperIndex(options)]) }
             .getOrDefault(PaperStyle.AUTO)
@@ -120,12 +121,18 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
             onView = { appViewModel.setOption(Options.TOOL_VIEW, it.toString()) }
         ),
         LocalGlassStyle provides GlassStyle(
-            tint = palette.surface.copy(alpha = glass.tint),
+            tint = palette.surface.copy(alpha = look.frost.coerceIn(0f, 1f)),
             edge = palette.edge.copy(alpha = glass.rim),
-            blur = glass.blurDp.dp.takeIf { glass != GlassMode.OFF } ?: 1.dp,
+            blur = look.blurDp.dp.takeIf { glass != GlassMode.OFF } ?: 1.dp,
             grain = glass.grain,
             shine = glass.shine,
-            see = glass != GlassMode.OFF
+            see = glass != GlassMode.OFF,
+            liquid = glass != GlassMode.OFF,
+            themeTint = look.themeTint,
+            saturation = look.saturation,
+            refraction = look.refraction,
+            outline = look.outline,
+            reader = Options.readerGlass(options)
         )
     ) {
         AppShell(entry?.destination?.route, onSelect = nav::switchTo) {

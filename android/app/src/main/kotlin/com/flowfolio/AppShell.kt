@@ -150,6 +150,7 @@ fun AppShell(route: String?, onSelect: (TopLevel) -> Unit, content: @Composable 
         val wide = maxWidth >= RAIL_MIN_WIDTH
         val shown = !reading
         val haze = rememberHazeState()
+        val backdrop = com.flowfolio.core.designsystem.rememberGlassBackdrop(p.background)
         // The space the bar or rail takes, whether or not it is showing: a top-level screen keeps its layout while
         // the rail slides away as a book opens, instead of shifting under it (owner, 2026-10-18: no "kick").
         val chrome = if (wide) {
@@ -159,6 +160,7 @@ fun AppShell(route: String?, onSelect: (TopLevel) -> Unit, content: @Composable 
         }
         CompositionLocalProvider(
             LocalGlassState provides haze,
+            com.flowfolio.core.designsystem.LocalGlassBackdrop provides backdrop,
             LocalChromePadding provides chrome,
             LocalScrollToTop provides scrollSignals,
             // Blurs a down-scaled copy of what is behind the glass: indistinguishable at these radii and far

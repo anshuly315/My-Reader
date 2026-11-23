@@ -22,6 +22,7 @@ androidxTestRunner = "1.7.0"
 espresso = "3.7.0"
 uiautomator = "2.4.0"
 haze = "2.0.1"
+kyantBackdrop = "2.0.1"
 # Google ML Kit on-device translation and language identification (owner-approved 2026-10-18, ADR-0018).
 mlkitTranslate = "17.0.3"
 mlkitLanguageId = "17.0.6"
@@ -94,6 +95,7 @@ androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core",
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
+kyant-backdrop = { module = "io.github.kyant0:backdrop", version.ref = "kyantBackdrop" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }

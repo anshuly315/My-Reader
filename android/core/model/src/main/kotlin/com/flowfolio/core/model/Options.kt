@@ -10,16 +10,53 @@ package com.flowfolio.core.model
  * Off is a solid bar; Soft is nearly solid with a gentle blur; Frosted is milky and grainy, with what is behind
  * blurred to colour only; Crystal is clear, so what scrolls behind stays readable, with a bright rim and sheen.
  */
-enum class GlassMode(val blurDp: Int, val tint: Float, val grain: Float, val shine: Float, val rim: Float) {
-    OFF(0, 1f, 0f, 0f, 0.75f),
-    SOFT(10, 0.9f, 0.02f, 0.05f, 0.7f),
-    FROSTED(30, 0.62f, 0.14f, 0.1f, 0.85f),
-    CRYSTAL(3, 0.22f, 0f, 0.32f, 1f)
+@Suppress("LongParameterList")
+enum class GlassMode(
+    val blurDp: Int,
+    val tint: Float,
+    val grain: Float,
+    val shine: Float,
+    val rim: Float,
+    /** Colour boost of what is behind, 1 = none (liquid glass only). */
+    val saturation: Float = 1.3f,
+    /** Whether the edges bend what is behind like a lens (liquid glass only). */
+    val refraction: Boolean = false
+) {
+    OFF(0, 1f, 0f, 0f, 0.75f, 1f),
+    SOFT(10, 0.9f, 0.02f, 0.05f, 0.7f, 1.2f),
+    FROSTED(30, 0.62f, 0.14f, 0.1f, 0.85f, 1.3f),
+    CRYSTAL(3, 0.22f, 0f, 0.32f, 1f, 1.6f, refraction = true)
 }
+
+/**
+ * The glass as the reader set it (Settings → Appearance → Glass): a [mode] preset, then its parts, each of which can
+ * be moved on its own. [frost] is how much of the surface colour covers what is behind (0..1), [themeTint] how much
+ * of the accent colour tints it (0..1), [saturation] the colour boost (1 = none).
+ */
+data class GlassLook(
+    val mode: GlassMode,
+    val blurDp: Float,
+    val frost: Float,
+    val themeTint: Float,
+    val saturation: Float,
+    val refraction: Boolean,
+    val outline: Boolean,
+    val customised: Boolean
+)
 
 /** The Customise page's choices, read from [UserSettings.options] with a default for anything unset. */
 object Options {
     const val GLASS = "glass"
+    const val GLASS_BLUR = "glass_blur"
+    const val GLASS_FROST = "glass_frost"
+    const val GLASS_TINT = "glass_tint"
+    const val GLASS_SATURATION = "glass_saturation"
+    const val GLASS_REFRACTION = "glass_refraction"
+    const val GLASS_OUTLINE = "glass_outline"
+    const val READER_GLASS = "reader_glass"
+
+    /** The glass sliders and switches: cleared together by Reset, so the preset alone decides again. */
+    val glassCustom = listOf(GLASS_BLUR, GLASS_FROST, GLASS_TINT, GLASS_SATURATION, GLASS_REFRACTION, GLASS_OUTLINE)
     const val COVER_RADIUS = "cover_radius"
     const val COVER_SIZE = "cover_size"
     const val HIDDEN_TABS = "hidden_tabs"
@@ -105,6 +142,24 @@ object Options {
 
     fun glass(o: Map<String, String>): GlassMode =
         runCatching { GlassMode.valueOf(o[GLASS].orEmpty()) }.getOrDefault(GlassMode.FROSTED)
+
+    /** The glass as drawn: the preset's values, with any slider or switch the reader moved taking their place. */
+    fun glassLook(o: Map<String, String>): GlassLook {
+        val m = glass(o)
+        return GlassLook(
+            mode = m,
+            blurDp = o[GLASS_BLUR]?.toFloatOrNull() ?: m.blurDp.toFloat(),
+            frost = o[GLASS_FROST]?.toFloatOrNull() ?: m.tint,
+            themeTint = o[GLASS_TINT]?.toFloatOrNull() ?: 0f,
+            saturation = o[GLASS_SATURATION]?.toFloatOrNull() ?: m.saturation,
+            refraction = o[GLASS_REFRACTION]?.let { it == "1" } ?: m.refraction,
+            outline = o[GLASS_OUTLINE]?.let { it == "1" } ?: true,
+            customised = glassCustom.any { it in o }
+        )
+    }
+
+    /** Glass in the reader: 0 off (solid bars), 1 blur (the default), 2 liquid (can flicker while pages turn). */
+    fun readerGlass(o: Map<String, String>) = (o[READER_GLASS]?.toIntOrNull() ?: 1).coerceIn(0, 2)
 
     fun coverRadiusIndex(o: Map<String, String>) =
         (o[COVER_RADIUS]?.toIntOrNull() ?: 2).coerceIn(0, coverRadiusDp.lastIndex)

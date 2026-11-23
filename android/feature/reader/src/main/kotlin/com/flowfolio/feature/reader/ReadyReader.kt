@@ -47,10 +47,12 @@ import com.flowfolio.core.designsystem.FlowFolioPalette
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.GlassStyle
 import com.flowfolio.core.designsystem.Glyph
+import com.flowfolio.core.designsystem.LocalGlassBackdrop
 import com.flowfolio.core.designsystem.LocalGlassState
 import com.flowfolio.core.designsystem.LocalGlassStyle
 import com.flowfolio.core.designsystem.Motion
 import com.flowfolio.core.designsystem.glass
+import com.flowfolio.core.designsystem.glassSourceOf
 import com.flowfolio.core.model.Annotation
 import com.flowfolio.core.model.Bookmark
 import com.flowfolio.core.model.Options
@@ -60,7 +62,6 @@ import com.flowfolio.feature.reader.layout.ReaderLayout
 import com.flowfolio.feature.reader.layout.Spreads
 import com.flowfolio.feature.reader.riffle.ChromePause
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 
@@ -164,6 +165,10 @@ internal fun BoxScope.ReadyReader(
     val rtl = LocalRightToLeft.current
     val bounce = remember { EdgeBounce() }
     val haze = rememberHazeState()
+    val backdrop = com.flowfolio.core.designsystem.rememberGlassBackdrop(
+        com.flowfolio.core.designsystem.FlowFolio.palette.background
+    )
+    val chromeGlass = readerChromeGlass()
     val tiles by viewModel.tiles.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val overlay = rememberOverlay(viewModel)
@@ -207,7 +212,7 @@ internal fun BoxScope.ReadyReader(
         Modifier
             .fillMaxSize()
             .toggleOnEnter(overlay::toggle)
-            .hazeSource(haze)
+            .glassSourceOf(haze, backdrop, chromeGlass)
             .annotate(annotating, enabled = overlay.zoom == null)
             .interceptTaps(onTap)
             .bookPinch(s, overlay, viewModel)
@@ -219,14 +224,22 @@ internal fun BoxScope.ReadyReader(
     }
     if (overlay.zoom == null && overlay.figure == null) PictureHints(links, framesFor)
     RiffleLanding(s, riffling, images, viewModel.thumbnails)
-    CompositionLocalProvider(LocalGlassState provides haze) { PageOverlays(s, overlay.textPinch, viewModel) }
+    CompositionLocalProvider(
+        LocalGlassState provides haze,
+        LocalGlassBackdrop provides backdrop,
+        LocalGlassStyle provides chromeGlass
+    ) {
+        PageOverlays(s, overlay.textPinch, viewModel)
+    }
     overlay.zoom?.let {
         ZoomView(it, framesFor, images, tiles, viewModel::showTiles, annotating, onExit = { overlay.zoom = null })
     }
     // Selection and highlight menus: over the pages, and over the zoomed view too; under the bars.
-    CompositionLocalProvider(LocalGlassState provides haze) { AnnotatingLayer(annotating, s, navigation, jump) }
-    if (overlay.zoom == null) {
-        ReaderControls(s, navigation, viewModel, riffling, overlay, mark, marks, haze, detour, onBack, jump)
+    CompositionLocalProvider(LocalGlassState provides haze, LocalGlassBackdrop provides backdrop) {
+        AnnotatingLayer(annotating, s, navigation, jump)
+        if (overlay.zoom == null) {
+            ReaderControls(s, navigation, viewModel, riffling, overlay, mark, marks, haze, detour, onBack, jump)
+        }
     }
     // Outside the chrome: a mark made just before the bars hide is still worth announcing.
     DetourNotice(detour)

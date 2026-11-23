@@ -208,6 +208,10 @@ class SettingsDataSource @Inject constructor(private val store: DataStore<Prefer
         store.edit { it[stringPreferencesKey(OPTION_PREFIX + key)] = value }
     }
 
+    suspend fun clearOptions(keys: List<String>) {
+        store.edit { prefs -> keys.forEach { prefs.remove(stringPreferencesKey(OPTION_PREFIX + it)) } }
+    }
+
     suspend fun setLibraryView(view: LibraryView) {
         store.edit { it[LIBRARY_VIEW] = view.name }
     }

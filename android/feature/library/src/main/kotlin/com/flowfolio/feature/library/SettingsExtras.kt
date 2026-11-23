@@ -1,6 +1,7 @@
 package com.flowfolio.feature.library
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,9 +13,11 @@ import androidx.compose.ui.unit.dp
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioSegmented
 import com.flowfolio.core.designsystem.FlowFolioType
+import com.flowfolio.core.designsystem.LiquidGlassSupported
 import com.flowfolio.core.model.GlassMode
 import com.flowfolio.core.model.Options
 import com.flowfolio.core.model.UserSettings
+import kotlin.math.roundToInt
 
 /** The tabs a reader may hide; Settings always stays so the choice can be undone. */
 internal val HIDEABLE_TABS =
@@ -40,7 +43,17 @@ internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) 
         com.flowfolio.core.designsystem.GlassPreview(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
         )
+        Divider()
+        Choice(R.string.glass_reader) {
+            FlowFolioSegmented(
+                listOf(R.string.glass_off, R.string.glass_reader_blur, R.string.glass_reader_liquid)
+                    .map { stringResource(it) },
+                Options.readerGlass(o),
+                { actions.onOption(Options.READER_GLASS, it.toString()) }
+            )
+        }
     }
+    if (Options.glass(o) != GlassMode.OFF) GlassCustomGroup(settings, actions)
     PaperGroup(settings, actions)
     WidgetGroup(settings, actions)
 }
@@ -246,3 +259,65 @@ private fun ColumnScope.Choice(label: Int, content: @Composable () -> Unit) {
     )
     Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) { content() }
 }
+
+/**
+ * Glass → Customise, from Lede: every part of the glass on its own slider or switch, starting from the preset's
+ * values; Reset gives the preset back. Each slider saves when let go, and the sample above shows it at once.
+ */
+@Composable
+private fun GlassCustomGroup(settings: UserSettings, actions: SettingsActions) {
+    val look = Options.glassLook(settings.options)
+    Group(R.string.glass_customise, 3) {
+        GlassSlider(R.string.glass_blur, look.blurDp / MAX_BLUR, { "${(it * MAX_BLUR).roundToInt()} dp" }) {
+            actions.onOption(Options.GLASS_BLUR, (it * MAX_BLUR).toString())
+        }
+        GlassSlider(R.string.glass_frost, look.frost, PERCENT) { actions.onOption(Options.GLASS_FROST, it.toString()) }
+        GlassSlider(R.string.glass_tint, look.themeTint / MAX_TINT, { percent(it * MAX_TINT) }) {
+            actions.onOption(Options.GLASS_TINT, (it * MAX_TINT).toString())
+        }
+        GlassSlider(
+            R.string.glass_saturation,
+            (look.saturation - MIN_SATURATION) / SATURATION_SPAN,
+            { percent(MIN_SATURATION + it * SATURATION_SPAN) }
+        ) { actions.onOption(Options.GLASS_SATURATION, (MIN_SATURATION + it * SATURATION_SPAN).toString()) }
+        Divider()
+        SwitchRow(
+            R.string.glass_refraction,
+            if (LiquidGlassSupported) R.string.glass_refraction_detail else R.string.glass_liquid_unsupported,
+            look.refraction,
+            { actions.onOption(Options.GLASS_REFRACTION, if (it) "1" else "0") }
+        )
+        Divider()
+        SwitchRow(R.string.glass_outline, R.string.glass_outline_detail, look.outline, {
+            actions.onOption(Options.GLASS_OUTLINE, if (it) "1" else "0")
+        })
+        if (look.customised) {
+            Divider()
+            ActionRow(R.string.glass_reset, R.string.glass_reset_detail) { actions.onClearOptions(Options.glassCustom) }
+        }
+    }
+}
+
+@Composable
+private fun GlassSlider(label: Int, value: Float, readout: (Float) -> String, onSet: (Float) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text(
+            stringResource(label),
+            style = FlowFolioType.rowLabel.merge(FlowFolio.title)
+        )
+        com.flowfolio.core.designsystem.FlowFolioSlider(
+            value.coerceIn(0f, 1f),
+            onValueChangeFinished = onSet,
+            label = stringResource(label),
+            readout = readout
+        )
+    }
+}
+
+private fun percent(v: Float) = "${(v * HUNDRED).roundToInt()}%"
+private const val HUNDRED = 100
+private val PERCENT: (Float) -> String = ::percent
+private const val MAX_BLUR = 40f
+private const val MAX_TINT = 0.8f
+private const val MIN_SATURATION = 0.5f
+private const val SATURATION_SPAN = 2f

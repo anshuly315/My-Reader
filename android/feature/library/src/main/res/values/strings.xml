@@ -982,4 +982,19 @@
     <string name="reading_orient_portrait">Portrait</string>
     <string name="reading_orient_landscape">Landscape</string>
     <string name="discover_free_books">Find free books</string>
+    <string name="glass_reader">Glass in the reader</string>
+    <string name="glass_reader_blur">Blur</string>
+    <string name="glass_reader_liquid">Liquid</string>
+    <string name="glass_customise">Customise the glass</string>
+    <string name="glass_blur">Blur</string>
+    <string name="glass_frost">Frost</string>
+    <string name="glass_tint">Theme tint</string>
+    <string name="glass_saturation">Colour boost</string>
+    <string name="glass_refraction">Refraction</string>
+    <string name="glass_refraction_detail">The edges bend what is behind, like a lens.</string>
+    <string name="glass_liquid_unsupported">Liquid glass needs Android 13 or newer; this phone shows blurred glass.</string>
+    <string name="glass_outline">Outline</string>
+    <string name="glass_outline_detail">A light rim around each glass bar.</string>
+    <string name="glass_reset">Reset to the preset</string>
+    <string name="glass_reset_detail">Puts every slider and switch back to the chosen glass.</string>
 </resources>
