@@ -13,6 +13,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import com.flowfolio.core.model.MaterialSeed
+import com.flowfolio.core.model.SchemeStyle
+import com.flowfolio.core.model.SchemeTuning
 import com.flowfolio.core.model.ShelfColor
 import kotlin.math.cos
 import kotlin.math.pow
@@ -22,47 +24,119 @@ import kotlin.math.sin
  * Material You (ADR-0028): a Material 3 colour scheme, from the wallpaper (Android 12 and later) or generated from a
  * [MaterialSeed]'s hue, mapped onto FlowFolio's palette. Flat tonal surfaces, no glows, no grain.
  */
-internal fun materialFamily(context: Context, seed: MaterialSeed): PaletteFamily {
+internal fun materialFamily(
+    context: Context,
+    seed: MaterialSeed,
+    tuning: SchemeTuning = SchemeTuning()
+): PaletteFamily {
     val wallpaper = seed == MaterialSeed.WALLPAPER && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     if (seed == MaterialSeed.WALLPAPER && !wallpaper) {
         return PaletteFamily(quietPalette(MaterialLightTokens, false), quietPalette(MaterialDarkTokens, true))
     }
-    val light = if (wallpaper) dynamicLightColorScheme(context) else seedScheme(seed.hueOrDefault, dark = false)
-    val dark = if (wallpaper) dynamicDarkColorScheme(context) else seedScheme(seed.hueOrDefault, dark = true)
+    val hue = seed.hueWith(tuning)
+    val light = if (wallpaper) dynamicLightColorScheme(context) else seedScheme(hue, dark = false, tuning)
+    val dark = if (wallpaper) dynamicDarkColorScheme(context) else seedScheme(hue, dark = true, tuning)
     return PaletteFamily(light.toPalette(dark = false), dark.toPalette(dark = true))
 }
 
 /** A seed's hue; the wallpaper choice on phones older than Android 12 falls back to blue. */
 private val MaterialSeed.hueOrDefault: Float get() = if (hue < 0) MaterialSeed.BLUE.hue else hue
 
-/** The seed's swatch colour, for the theme picker. */
-fun MaterialSeed.swatch(dark: Boolean): Color =
-    Tonal.color(hueOrDefault, PRIMARY_CHROMA, if (dark) DARK_ACCENT_TONE else LIGHT_ACCENT_TONE)
+/** A seed's hue, the reader's own for [MaterialSeed.CUSTOM]. */
+private fun MaterialSeed.hueWith(tuning: SchemeTuning): Float =
+    if (this == MaterialSeed.CUSTOM) tuning.customHue else hueOrDefault
 
-/** Material 3's scheme roles at their standard tones, from one hue (key colours as Material's tonal spot). */
-private fun seedScheme(hue: Float, dark: Boolean): ColorScheme {
-    fun p(t: Float) = Tonal.color(hue, PRIMARY_CHROMA, t)
-    fun s(t: Float) = Tonal.color(hue, SECONDARY_CHROMA, t)
-    fun t(t: Float) = Tonal.color(hue + TERTIARY_SHIFT, TERTIARY_CHROMA, t)
-    fun n(t: Float) = Tonal.color(hue, NEUTRAL_CHROMA, t)
-    fun nv(t: Float) = Tonal.color(hue, NEUTRAL_VARIANT_CHROMA, t)
+/** The seed's swatch colour, for the theme picker ([customHue] for the reader's own colour). */
+fun MaterialSeed.swatch(dark: Boolean, customHue: Float = MaterialSeed.BLUE.hue): Color = Tonal.color(
+    if (this == MaterialSeed.CUSTOM) customHue else hueOrDefault,
+    PRIMARY_CHROMA,
+    if (dark) DARK_ACCENT_TONE else LIGHT_ACCENT_TONE
+)
+
+/** A colour at a hue, for the custom-colour slider's track and swatch. */
+fun hueColour(hue: Float, dark: Boolean): Color =
+    Tonal.color(hue, PRIMARY_CHROMA, if (dark) DARK_ACCENT_TONE else LIGHT_ACCENT_TONE)
+
+/**
+ * The chroma of each key colour, and the hue turns, for a [SchemeStyle]: close to Android's own variants, made with
+ * the same tonal maths as the default, so no library is needed.
+ */
+private data class Keys(
+    val p: Float,
+    val s: Float,
+    val t: Float,
+    val n: Float,
+    val nv: Float,
+    val pShift: Float = 0f,
+    val sShift: Float = 0f,
+    val tShift: Float = TERTIARY_SHIFT
+)
+
+private fun SchemeStyle.keys(): Keys = when (this) {
+    SchemeStyle.TONAL_SPOT -> Keys(
+        PRIMARY_CHROMA,
+        SECONDARY_CHROMA,
+        TERTIARY_CHROMA,
+        NEUTRAL_CHROMA,
+        NEUTRAL_VARIANT_CHROMA
+    )
+
+    SchemeStyle.FIDELITY -> Keys(64f, 22f, 32f, 6f, 10f)
+
+    SchemeStyle.CONTENT -> Keys(58f, 20f, 30f, 5f, 9f, tShift = 30f)
+
+    SchemeStyle.NEUTRAL -> Keys(12f, 8f, 16f, 2f, 2f)
+
+    SchemeStyle.VIBRANT -> Keys(80f, 24f, 32f, 10f, 12f, sShift = 15f)
+
+    SchemeStyle.EXPRESSIVE -> Keys(40f, 24f, 32f, 8f, 12f, pShift = 240f, sShift = 15f)
+
+    SchemeStyle.RAINBOW -> Keys(PRIMARY_CHROMA, SECONDARY_CHROMA, TERTIARY_CHROMA, 0f, 0f)
+
+    SchemeStyle.FRUIT_SALAD -> Keys(48f, 36f, 36f, 10f, 16f, pShift = -50f, sShift = -50f, tShift = 0f)
+
+    SchemeStyle.MONOCHROME -> Keys(0f, 0f, 0f, 0f, 0f)
+}
+
+/**
+ * Tone pairs moved apart for medium and high contrast: [light] and [dark] are the standard tones; each step of
+ * [contrast] moves them a further [step] toward black (light) or white (dark).
+ */
+private fun tone(light: Float, dark: Float, isDark: Boolean, contrast: Int, step: Float): Float =
+    if (isDark) (dark + contrast * step).coerceAtMost(100f) else (light - contrast * step).coerceAtLeast(0f)
+
+/**
+ * Material 3's scheme roles from one hue, shaped by the [tuning]'s style (chroma and hue turns of each key colour) and
+ * contrast (the accents and the second and third inks moved away from the surfaces).
+ */
+private fun seedScheme(hue: Float, dark: Boolean, tuning: SchemeTuning = SchemeTuning()): ColorScheme {
+    val k = tuning.style.keys()
+    val c = tuning.contrast
+    fun p(t: Float) = Tonal.color(hue + k.pShift, k.p, t)
+    fun s(t: Float) = Tonal.color(hue + k.sShift, k.s, t)
+    fun t(t: Float) = Tonal.color(hue + k.tShift, k.t, t)
+    fun n(t: Float) = Tonal.color(hue, k.n, t)
+    fun nv(t: Float) = Tonal.color(hue, k.nv, t)
+    val accent = tone(40f, 80f, dark, c, CONTRAST_STEP)
+    val ink2 = tone(30f, 80f, dark, c, CONTRAST_STEP)
+    val ink3 = tone(50f, 60f, dark, c, CONTRAST_STEP * 1.5f)
     return if (dark) {
         darkColorScheme(
-            primary = p(80f), onPrimary = p(20f), primaryContainer = p(30f), onPrimaryContainer = p(90f),
+            primary = p(accent), onPrimary = p(20f), primaryContainer = p(30f), onPrimaryContainer = p(90f),
             secondary = s(80f), onSecondary = s(20f), secondaryContainer = s(30f), onSecondaryContainer = s(90f),
             tertiary = t(80f), onTertiary = t(20f), tertiaryContainer = t(30f), onTertiaryContainer = t(90f),
             background = n(6f), onBackground = n(90f), surface = n(6f), onSurface = n(90f),
-            surfaceVariant = nv(30f), onSurfaceVariant = nv(80f), outline = nv(60f), outlineVariant = nv(30f),
+            surfaceVariant = nv(30f), onSurfaceVariant = nv(ink2), outline = nv(ink3), outlineVariant = nv(30f),
             surfaceContainerLowest = n(4f), surfaceContainerLow = n(10f), surfaceContainer = n(12f),
             surfaceContainerHigh = n(17f), surfaceContainerHighest = n(22f), surfaceDim = n(6f), surfaceBright = n(24f)
         )
     } else {
         lightColorScheme(
-            primary = p(40f), onPrimary = p(100f), primaryContainer = p(90f), onPrimaryContainer = p(10f),
+            primary = p(accent), onPrimary = p(100f), primaryContainer = p(90f), onPrimaryContainer = p(10f),
             secondary = s(40f), onSecondary = s(100f), secondaryContainer = s(90f), onSecondaryContainer = s(10f),
             tertiary = t(40f), onTertiary = t(100f), tertiaryContainer = t(90f), onTertiaryContainer = t(10f),
             background = n(98f), onBackground = n(10f), surface = n(98f), onSurface = n(10f),
-            surfaceVariant = nv(90f), onSurfaceVariant = nv(30f), outline = nv(50f), outlineVariant = nv(80f),
+            surfaceVariant = nv(90f), onSurfaceVariant = nv(ink2), outline = nv(ink3), outlineVariant = nv(80f),
             surfaceContainerLowest = n(100f), surfaceContainerLow = n(96f), surfaceContainer = n(94f),
             surfaceContainerHigh = n(92f), surfaceContainerHighest = n(90f), surfaceDim = n(87f), surfaceBright = n(98f)
         )
@@ -159,6 +233,7 @@ internal object Tonal {
 }
 
 private const val PRIMARY_CHROMA = 48f
+private const val CONTRAST_STEP = 8f
 private const val SECONDARY_CHROMA = 16f
 private const val TERTIARY_CHROMA = 24f
 private const val TERTIARY_SHIFT = 60f

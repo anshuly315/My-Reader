@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,6 +14,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +45,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +60,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -156,7 +160,7 @@ fun AppShell(route: String?, onSelect: (TopLevel) -> Unit, content: @Composable 
         val chrome = if (wide) {
             PaddingValues(start = RAIL_WIDTH)
         } else {
-            PaddingValues(bottom = BAR_HEIGHT + BAR_BOTTOM)
+            PaddingValues(bottom = LocalTabBarLook.current.barHeight + BAR_BOTTOM)
         }
         CompositionLocalProvider(
             LocalGlassState provides haze,
@@ -200,23 +204,89 @@ fun AppShell(route: String?, onSelect: (TopLevel) -> Unit, content: @Composable 
     }
 }
 
-/** `.tabbar`: four tabs on glass, 64 dp tall and fully round, floating above the bottom edge. */
+/**
+ * How the tab bar looks (Settings → Library → Tab bar, ideas from Lede): [labels] 0 icons and names, 1 icons only,
+ * 2 a name under the chosen tab only; [height] 0 compact, 1 standard, 2 tall; [sliding] the chosen tab's pill slides
+ * and stretches between tabs and can be dragged; [glass] the bar's own glass (solid when its glass is off).
+ */
+data class TabBarLook(
+    val labels: Int = 0,
+    val height: Int = 1,
+    val sliding: Boolean = true,
+    val glass: com.flowfolio.core.designsystem.GlassStyle = com.flowfolio.core.designsystem.GlassStyle()
+) {
+    val barHeight: androidx.compose.ui.unit.Dp get() = BAR_HEIGHTS[height]
+}
+
+val LocalTabBarLook = compositionLocalOf { TabBarLook() }
+
+/**
+ * `.tabbar`: the tabs on glass, fully round, floating above the bottom edge. With sliding tabs on, one pill moves
+ * behind the chosen tab: its leading edge springs ahead and the trailing edge follows, so it stretches as it travels,
+ * and a finger dragged along the bar carries it, choosing the tab where it is let go.
+ */
+@Suppress("LongMethod")
 @Composable
 private fun TabBar(selected: TopLevel, onSelect: (TopLevel) -> Unit) {
-    Row(
-        Modifier
-            .navigationBarsPadding()
-            .padding(start = BAR_SIDE, end = BAR_SIDE, bottom = BAR_BOTTOM)
-            .fillMaxWidth()
-            .height(BAR_HEIGHT)
-            .glass(RoundedCornerShape(BAR_HEIGHT / 2))
-            .testTag(ShellTestTags.TAB_BAR),
-        horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        shownTabs(false).forEach {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                TabItem(it, it == selected, onSelect, Modifier.fillMaxWidth())
+    val look = LocalTabBarLook.current
+    val tabs = shownTabs(false)
+    val index = tabs.indexOf(selected).coerceAtLeast(0)
+    var dragAt by remember { mutableStateOf<Float?>(null) }
+    val target = dragAt ?: index.toFloat()
+    // Two springs: the edge in the direction of travel moves first, the other follows (the stretch).
+    val lead by animateFloatAsState(target, spring(dampingRatio = 0.7f, stiffness = 700f), label = "pillLead")
+    val trail by animateFloatAsState(target, spring(dampingRatio = 0.8f, stiffness = 260f), label = "pillTrail")
+    val p = FlowFolio.palette
+    CompositionLocalProvider(com.flowfolio.core.designsystem.LocalGlassStyle provides look.glass) {
+        Row(
+            Modifier
+                .navigationBarsPadding()
+                .padding(start = BAR_SIDE, end = BAR_SIDE, bottom = BAR_BOTTOM)
+                .fillMaxWidth()
+                .height(look.barHeight)
+                .glass(RoundedCornerShape(look.barHeight / 2))
+                .then(
+                    if (look.sliding && tabs.size > 1) {
+                        Modifier
+                            .drawBehind {
+                                val cell = size.width / tabs.size
+                                val left = minOf(lead, trail) * cell + PILL_INSET.toPx()
+                                val right = (maxOf(lead, trail) + 1f) * cell - PILL_INSET.toPx()
+                                val inset = PILL_INSET.toPx()
+                                drawRoundRect(
+                                    p.accentSoft,
+                                    topLeft = Offset(left, inset),
+                                    size = androidx.compose.ui.geometry.Size(right - left, size.height - 2 * inset),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                                        (size.height - 2 * inset) / 2f
+                                    )
+                                )
+                            }
+                            .pointerInput(tabs) {
+                                fun at(x: Float) =
+                                    (x / (size.width / tabs.size) - 0.5f).coerceIn(0f, tabs.lastIndex.toFloat())
+                                detectHorizontalDragGestures(
+                                    onDragStart = { dragAt = at(it.x) },
+                                    onDragEnd = {
+                                        dragAt?.let { onSelect(tabs[kotlin.math.round(it).toInt()]) }
+                                        dragAt = null
+                                    },
+                                    onDragCancel = { dragAt = null },
+                                    onHorizontalDrag = { change, _ -> dragAt = at(change.position.x) }
+                                )
+                            }
+                    } else {
+                        Modifier
+                    }
+                )
+                .testTag(ShellTestTags.TAB_BAR),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEach {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    TabItem(it, it == selected, onSelect, Modifier.fillMaxWidth(), look)
+                }
             }
         }
     }
@@ -275,9 +345,17 @@ private fun AppMark(modifier: Modifier = Modifier) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TabItem(destination: TopLevel, selected: Boolean, onSelect: (TopLevel) -> Unit, modifier: Modifier) {
+private fun TabItem(
+    destination: TopLevel,
+    selected: Boolean,
+    onSelect: (TopLevel) -> Unit,
+    modifier: Modifier,
+    look: TabBarLook = TabBarLook(sliding = false)
+) {
     val p = FlowFolio.palette
-    val pill by animateFloatAsState(if (selected) 1f else 0f, Motion.bouncySpec(), label = "tabPill")
+    // With sliding tabs the bar draws one pill that travels; each tab's own pill stays empty.
+    val pillOn = selected && !look.sliding
+    val pill by animateFloatAsState(if (pillOn) 1f else 0f, Motion.bouncySpec(), label = "tabPill")
     val glyph by animateColorAsState(if (selected) p.accent else p.ink3, Motion.colorSpec(), label = "tabGlyph")
     val ink by animateColorAsState(if (selected) p.ink else p.ink3, Motion.colorSpec(), label = "tabInk")
     val name = stringResource(destination.label)
@@ -305,17 +383,27 @@ private fun TabItem(destination: TopLevel, selected: Boolean, onSelect: (TopLeve
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             TabPill(destination.glyph, pill, glyph)
-            Text(
-                name,
-                style = FlowFolioType.tab.copy(
-                    color = ink,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                ),
-                maxLines = 1,
-                softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = TAB_MIN_SP, maxFontSize = FlowFolioType.tab.fontSize),
-                modifier = Modifier.clearAndSetSemantics {}
-            )
+            val labelShown = when (look.labels) {
+                1 -> false
+                2 -> selected
+                else -> true
+            }
+            if (labelShown) {
+                Text(
+                    name,
+                    style = FlowFolioType.tab.copy(
+                        color = ink,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = TAB_MIN_SP,
+                        maxFontSize = FlowFolioType.tab.fontSize
+                    ),
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
+            }
         }
     }
 }
@@ -345,7 +433,8 @@ private fun TabPill(glyph: Glyph, pill: Float, color: androidx.compose.ui.graphi
 }
 
 private val RAIL_MIN_WIDTH = 600.dp
-private val BAR_HEIGHT = 64.dp
+private val BAR_HEIGHTS = listOf(56.dp, 64.dp, 72.dp)
+private val PILL_INSET = 6.dp
 private val BAR_BOTTOM = 14.dp
 private val BAR_SIDE = 12.dp
 private val RAIL_WIDTH = 84.dp

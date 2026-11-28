@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 var splash by rememberSaveable { mutableStateOf(splashOnStart) }
                 ThemeRevealHost(theme) { shown ->
-                    FlowFolioTheme(shown.mode, style = shown.style, seed = shown.seed) {
+                    FlowFolioTheme(shown.mode, style = shown.style, seed = shown.seed, tuning = shown.tuning) {
                         SystemBarsFollowTheme(FlowFolio.palette.dark)
                         val reading by appViewModel.readerSettings.collectAsStateWithLifecycle()
                         BookOpeningHost(

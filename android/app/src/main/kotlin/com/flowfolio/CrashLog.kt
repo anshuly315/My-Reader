@@ -50,9 +50,8 @@ object CrashLog {
             appendLine("FlowFolio crash report")
             appendLine("When: $stamp")
             appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-            appendLine(
-                "Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
-            )
+            appendLine("Phone: ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             appendLine("Thread: ${thread.name}")
             appendLine()
             append(trace)

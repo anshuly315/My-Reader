@@ -106,6 +106,23 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
             .getOrDefault(PaperStyle.AUTO)
     }
     val palette = FlowFolio.palette
+    // Every part of the glass as set in Settings → Appearance; an area with its glass switched off gets a solid bar.
+    val fullGlass = GlassStyle(
+        tint = palette.surface.copy(alpha = look.frost.coerceIn(0f, 1f)),
+        edge = palette.edge.copy(alpha = look.rim.coerceIn(0f, 1f)),
+        blur = look.blurDp.dp.takeIf { glass != GlassMode.OFF } ?: 1.dp,
+        grain = look.grain,
+        shine = look.shine,
+        see = glass != GlassMode.OFF,
+        liquid = glass != GlassMode.OFF,
+        themeTint = look.themeTint,
+        saturation = look.saturation,
+        refraction = look.refraction,
+        outline = look.outline,
+        reader = Options.readerGlass(options),
+        readable = Options.on(options, Options.GLASS_READABLE, true)
+    )
+    fun glassFor(on: Boolean) = if (on) fullGlass else fullGlass.copy(see = false, tint = palette.surface)
     CompositionLocalProvider(
         LocalCoverRadius provides Options.coverRadiusDp[Options.coverRadiusIndex(options)],
         com.flowfolio.core.designsystem.LocalLibraryColumns provides Options.columns(options),
@@ -120,19 +137,14 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
             view = Options.toolView(options),
             onView = { appViewModel.setOption(Options.TOOL_VIEW, it.toString()) }
         ),
-        LocalGlassStyle provides GlassStyle(
-            tint = palette.surface.copy(alpha = look.frost.coerceIn(0f, 1f)),
-            edge = palette.edge.copy(alpha = glass.rim),
-            blur = look.blurDp.dp.takeIf { glass != GlassMode.OFF } ?: 1.dp,
-            grain = glass.grain,
-            shine = glass.shine,
-            see = glass != GlassMode.OFF,
-            liquid = glass != GlassMode.OFF,
-            themeTint = look.themeTint,
-            saturation = look.saturation,
-            refraction = look.refraction,
-            outline = look.outline,
-            reader = Options.readerGlass(options)
+        LocalGlassStyle provides glassFor(Options.on(options, Options.GLASS_PANELS, true)),
+        com.flowfolio.core.designsystem.LocalAppGlass provides fullGlass,
+        com.flowfolio.core.designsystem.LocalPressFeel provides Options.on(options, Options.PRESS_FEEL, true),
+        LocalTabBarLook provides TabBarLook(
+            labels = Options.tabLabels(options),
+            height = Options.tabHeight(options),
+            sliding = Options.on(options, Options.SLIDING_TABS, true),
+            glass = glassFor(Options.on(options, Options.GLASS_TAB_BAR, true))
         )
     ) {
         AppShell(entry?.destination?.route, onSelect = nav::switchTo) {

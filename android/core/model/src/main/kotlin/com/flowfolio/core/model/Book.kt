@@ -218,8 +218,36 @@ enum class MaterialSeed(val hue: Float) {
     GREEN(140f),
     AMBER(72f),
     ROSE(12f),
-    VIOLET(312f)
+    VIOLET(312f),
+
+    // Added 2026-11-29 (named colours, as in Lede): the grid of swatches, then the reader's own hue.
+    INDIGO(262f),
+    PINK(345f),
+    RED(28f),
+    ORANGE(52f),
+    YELLOW(92f),
+    LIME(118f),
+    CYAN(218f),
+    CUSTOM(-2f)
 }
+
+/**
+ * How Material You turns the chosen colour into a scheme (as Android's own styles): [TONAL_SPOT] is the calm default,
+ * [NEUTRAL] almost grey, [VIBRANT] bright, [EXPRESSIVE] with shifted hues, [FIDELITY] and [CONTENT] close to the
+ * colour, [RAINBOW] colourful accents on neutral surfaces, [FRUIT_SALAD] a mix of hues, [MONOCHROME] greys only.
+ */
+enum class SchemeStyle { TONAL_SPOT, FIDELITY, NEUTRAL, VIBRANT, EXPRESSIVE, CONTENT, RAINBOW, FRUIT_SALAD, MONOCHROME }
+
+/**
+ * The finer Material You choices: the scheme [style], [contrast] (0 standard, 1 medium, 2 high) and the reader's own
+ * colour's hue ([customHue], 0..360) for [MaterialSeed.CUSTOM]. They do not apply to wallpaper colours, which
+ * Android makes itself.
+ */
+data class SchemeTuning(
+    val style: SchemeStyle = SchemeStyle.TONAL_SPOT,
+    val contrast: Int = 0,
+    val customHue: Float = 282f
+)
 
 /** Page turns: the 3D curl (default), sliding sideways, or one continuous vertical scroll. */
 enum class PageTurn { CURL, SLIDE, SCROLL }

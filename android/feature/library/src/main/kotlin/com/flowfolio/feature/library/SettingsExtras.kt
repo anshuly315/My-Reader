@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.flowfolio.feature.library
 
 import androidx.compose.foundation.layout.Box
@@ -28,6 +30,7 @@ internal val HIDEABLE_TABS =
     )
 
 /** Appearance, after the theme: glass, the reader's day and night papers, and the widgets' look. */
+@Suppress("LongMethod")
 @Composable
 internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) {
     val o = settings.options
@@ -44,6 +47,45 @@ internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) 
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
         )
         Divider()
+        SwitchRow(
+            R.string.glass_where_bar,
+            R.string.glass_where_bar_detail,
+            Options.on(
+                o,
+                Options.GLASS_TAB_BAR,
+                true
+            ),
+            {
+                actions.onOption(Options.GLASS_TAB_BAR, if (it) "1" else "0")
+            }
+        )
+        Divider()
+        SwitchRow(
+            R.string.glass_where_panels,
+            R.string.glass_where_panels_detail,
+            Options.on(
+                o,
+                Options.GLASS_PANELS,
+                true
+            ),
+            {
+                actions.onOption(Options.GLASS_PANELS, if (it) "1" else "0")
+            }
+        )
+        Divider()
+        SwitchRow(
+            R.string.glass_readable,
+            R.string.glass_readable_detail,
+            Options.on(
+                o,
+                Options.GLASS_READABLE,
+                true
+            ),
+            {
+                actions.onOption(Options.GLASS_READABLE, if (it) "1" else "0")
+            }
+        )
+        Divider()
         Choice(R.string.glass_reader) {
             FlowFolioSegmented(
                 listOf(R.string.glass_off, R.string.glass_reader_blur, R.string.glass_reader_liquid)
@@ -56,6 +98,24 @@ internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) 
     if (Options.glass(o) != GlassMode.OFF) GlassCustomGroup(settings, actions)
     PaperGroup(settings, actions)
     WidgetGroup(settings, actions)
+    Group(R.string.feel_group, 5) {
+        SwitchRow(
+            R.string.feel_section_colours,
+            R.string.feel_section_colours_detail,
+            Options.on(
+                o,
+                Options.SECTION_COLOURS,
+                true
+            ),
+            {
+                actions.onOption(Options.SECTION_COLOURS, if (it) "1" else "0")
+            }
+        )
+        Divider()
+        SwitchRow(R.string.feel_press, R.string.feel_press_detail, Options.on(o, Options.PRESS_FEEL, true), {
+            actions.onOption(Options.PRESS_FEEL, if (it) "1" else "0")
+        })
+    }
 }
 
 /** Library, after import: how covers look, then which tabs show, in which order, and what the app opens on. */
@@ -88,10 +148,12 @@ internal fun LibraryExtras(settings: UserSettings, actions: SettingsActions) {
         }
     }
     StartupGroup(settings, actions)
-    LibraryUpkeepGroup(actions, 7)
+    TabBarGroup(settings, actions)
+    LibraryUpkeepGroup(actions, 8)
 }
 
 /** Reading, after spreads and turns: what taps and the volume buttons do, the blue-light filter and orientation. */
+@Suppress("LongMethod")
 @Composable
 internal fun ReadingExtras(settings: UserSettings, actions: SettingsActions) {
     val o = settings.options
@@ -102,19 +164,33 @@ internal fun ReadingExtras(settings: UserSettings, actions: SettingsActions) {
             R.string.reading_tap_right to Options.TAP_RIGHT
         ).forEachIndexed { i, (label, key) ->
             if (i > 0) Divider()
-            Choice(label) {
-                FlowFolioSegmented(
-                    listOf(
-                        R.string.reading_tap_usual,
-                        R.string.reading_tap_back,
-                        R.string.reading_tap_next,
-                        R.string.reading_tap_bars,
-                        R.string.reading_tap_nothing
-                    ).map { stringResource(it) },
-                    Options.tapAction(o, key),
-                    { actions.onOption(key, it.toString()) }
-                )
-            }
+            ChoiceSheetRow(
+                label,
+                null,
+                listOf(
+                    SheetChoice(
+                        stringResource(R.string.reading_tap_usual),
+                        stringResource(R.string.reading_tap_usual_detail)
+                    ),
+                    SheetChoice(
+                        stringResource(R.string.reading_tap_back),
+                        stringResource(R.string.reading_tap_back_detail)
+                    ),
+                    SheetChoice(
+                        stringResource(R.string.reading_tap_next),
+                        stringResource(R.string.reading_tap_next_detail)
+                    ),
+                    SheetChoice(
+                        stringResource(R.string.reading_tap_bars),
+                        stringResource(R.string.reading_tap_bars_detail)
+                    ),
+                    SheetChoice(
+                        stringResource(R.string.reading_tap_nothing),
+                        stringResource(R.string.reading_tap_nothing_detail)
+                    )
+                ),
+                Options.tapAction(o, key)
+            ) { actions.onOption(key, it.toString()) }
         }
         Divider()
         Choice(R.string.reading_volume) {
@@ -280,6 +356,13 @@ private fun GlassCustomGroup(settings: UserSettings, actions: SettingsActions) {
             (look.saturation - MIN_SATURATION) / SATURATION_SPAN,
             { percent(MIN_SATURATION + it * SATURATION_SPAN) }
         ) { actions.onOption(Options.GLASS_SATURATION, (MIN_SATURATION + it * SATURATION_SPAN).toString()) }
+        GlassSlider(R.string.glass_grain, look.grain / MAX_GRAIN, { percent(it * MAX_GRAIN) }) {
+            actions.onOption(Options.GLASS_GRAIN, (it * MAX_GRAIN).toString())
+        }
+        GlassSlider(R.string.glass_shine, look.shine / MAX_SHINE, { percent(it * MAX_SHINE) }) {
+            actions.onOption(Options.GLASS_SHINE, (it * MAX_SHINE).toString())
+        }
+        GlassSlider(R.string.glass_rim, look.rim, PERCENT) { actions.onOption(Options.GLASS_RIM, it.toString()) }
         Divider()
         SwitchRow(
             R.string.glass_refraction,
@@ -318,6 +401,33 @@ private fun percent(v: Float) = "${(v * HUNDRED).roundToInt()}%"
 private const val HUNDRED = 100
 private val PERCENT: (Float) -> String = ::percent
 private const val MAX_BLUR = 40f
+private const val MAX_GRAIN = 0.3f
+private const val MAX_SHINE = 0.4f
 private const val MAX_TINT = 0.8f
 private const val MIN_SATURATION = 0.5f
 private const val SATURATION_SPAN = 2f
+
+/** The tab bar (ideas from Lede): names under the icons or not, its height, and the sliding pill. */
+@Composable
+private fun TabBarGroup(settings: UserSettings, actions: SettingsActions) {
+    val o = settings.options
+    Group(R.string.tabbar_group, 7) {
+        ChoiceRow(
+            R.string.tabbar_labels,
+            R.string.tabbar_labels_detail,
+            listOf(R.string.tabbar_labels_all, R.string.tabbar_labels_none, R.string.tabbar_labels_chosen),
+            Options.tabLabels(o)
+        ) { actions.onOption(Options.TAB_LABELS, it.toString()) }
+        Divider()
+        ChoiceRow(
+            R.string.tabbar_height,
+            R.string.tabbar_height_detail,
+            listOf(R.string.tabbar_height_compact, R.string.tabbar_height_standard, R.string.tabbar_height_tall),
+            Options.tabHeight(o)
+        ) { actions.onOption(Options.TAB_HEIGHT, it.toString()) }
+        Divider()
+        SwitchRow(R.string.tabbar_sliding, R.string.tabbar_sliding_detail, Options.on(o, Options.SLIDING_TABS, true), {
+            actions.onOption(Options.SLIDING_TABS, if (it) "1" else "0")
+        })
+    }
+}

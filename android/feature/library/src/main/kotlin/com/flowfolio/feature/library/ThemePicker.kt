@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -32,6 +33,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -40,12 +42,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.flowfolio.core.designsystem.FlowFolio
+import com.flowfolio.core.designsystem.FlowFolioGlyph
+import com.flowfolio.core.designsystem.FlowFolioSlider
 import com.flowfolio.core.designsystem.FlowFolioType
+import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.Palette
 import com.flowfolio.core.designsystem.paletteFamily
 import com.flowfolio.core.designsystem.swatch
 import com.flowfolio.core.model.AppStyle
 import com.flowfolio.core.model.MaterialSeed
+import com.flowfolio.core.model.Options
+import com.flowfolio.core.model.SchemeStyle
+import kotlin.math.roundToInt
 
 /**
  * The app's themes as small previews (ADR-0028), each drawn in its own palette at the current light or dark
@@ -101,51 +109,96 @@ internal fun ThemeCards(selected: AppStyle, seed: MaterialSeed, onSelect: (AppSt
     }
 }
 
-/** Material You's colours: the wallpaper's (Android 12 and later) and six seeds, as round swatches. */
+/**
+ * Material You's colours (idea from Lede): a grid of named swatches, the wallpaper's first and the reader's own last
+ * (with a hue slider when chosen), then the scheme style and contrast, which shape whichever colour is chosen.
+ */
 @Composable
-internal fun SeedSwatches(selected: MaterialSeed, onSelect: (MaterialSeed) -> Unit) {
+internal fun MaterialColours(
+    selected: MaterialSeed,
+    options: Map<String, String>,
+    onSelect: (MaterialSeed) -> Unit,
+    onOption: (String, String) -> Unit
+) {
     val dark = FlowFolio.palette.dark
+    val tuning = Options.schemeTuning(options)
     val seeds = MaterialSeed.entries.filter {
-        it != MaterialSeed.WALLPAPER ||
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        it != MaterialSeed.WALLPAPER || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     }
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        seeds.forEach { seed ->
-            val on = seed == selected
-            val color = if (seed == MaterialSeed.WALLPAPER) {
-                paletteFamily(AppStyle.MATERIAL, seed).of(dark).ink
-            } else {
-                seed.swatch(dark)
-            }
-            val label = stringResource(seed.label)
-            // The seeds share the row; each is at most SWATCH wide, so narrow cards still show all seven.
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .widthIn(max = SWATCH)
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                        .clip(CircleShape)
-                        .border(if (on) 3.dp else 0.dp, FlowFolio.palette.text, CircleShape)
-                        .padding(if (on) 5.dp else 0.dp)
-                        .clip(CircleShape)
-                        .background(color)
-                        .selectable(on, role = Role.RadioButton) { onSelect(seed) }
-                        .semantics { contentDescription = label }
-                        .testTag(LibraryTestTags.SEED_PREFIX + seed.name),
-                    contentAlignment = Alignment.Center
-                ) {
-                    // The wallpaper's swatch is marked with a small ring, as the system's own picker does.
-                    if (seed == MaterialSeed.WALLPAPER) {
-                        Box(Modifier.size(10.dp).border(2.dp, FlowFolio.palette.background, CircleShape))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        seeds.chunked(SWATCHES_PER_ROW).forEach { row ->
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { seed ->
+                    val color = when (seed) {
+                        MaterialSeed.WALLPAPER -> paletteFamily(AppStyle.MATERIAL, seed).of(dark).accent
+                        else -> seed.swatch(dark, tuning.customHue)
                     }
+                    SeedTile(seed, color, seed == selected, Modifier.weight(1f)) { onSelect(seed) }
                 }
+                repeat(SWATCHES_PER_ROW - row.size) { Box(Modifier.weight(1f)) }
+            }
+            Box(Modifier.height(6.dp))
+        }
+        if (selected == MaterialSeed.CUSTOM) {
+            FlowFolioSlider(
+                tuning.customHue / FULL_TURN,
+                onValueChangeFinished = { onOption(Options.CUSTOM_HUE, (it * FULL_TURN).toString()) },
+                label = stringResource(R.string.seed_custom_hue),
+                readout = { "${(it * FULL_TURN).roundToInt()}°" },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)
+            )
+        }
+    }
+    if (selected != MaterialSeed.WALLPAPER) {
+        Divider()
+        ChoiceSheetRow(
+            R.string.scheme_style,
+            R.string.scheme_style_detail,
+            SchemeStyle.entries.map { SheetChoice(stringResource(it.label), stringResource(it.detail)) },
+            SchemeStyle.entries.indexOf(tuning.style)
+        ) { onOption(Options.SCHEME_STYLE, SchemeStyle.entries[it].name) }
+        Divider()
+        ChoiceRow(
+            R.string.scheme_contrast,
+            R.string.scheme_contrast_detail,
+            listOf(R.string.contrast_standard, R.string.contrast_medium, R.string.contrast_high),
+            tuning.contrast
+        ) { onOption(Options.CONTRAST, it.toString()) }
+    }
+}
+
+/** One colour: a circle with a tick when chosen, its name under it, on a tile that is outlined when chosen. */
+@Composable
+private fun SeedTile(seed: MaterialSeed, color: Color, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val p = FlowFolio.palette
+    val label = stringResource(seed.label)
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(p.surface2)
+            .border(if (on) 2.dp else 0.dp, if (on) p.accent else Color.Transparent, RoundedCornerShape(16.dp))
+            .selectable(on, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = label }
+            .testTag(LibraryTestTags.SEED_PREFIX + seed.name)
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier.size(SWATCH).clip(CircleShape).background(color),
+            contentAlignment = Alignment.Center
+        ) {
+            when {
+                on -> FlowFolioGlyph(Glyph.Check, null, color = Color.White, size = 20.dp)
+                seed == MaterialSeed.CUSTOM -> FlowFolioGlyph(Glyph.Add, null, color = Color.White, size = 20.dp)
+                seed == MaterialSeed.WALLPAPER -> Box(Modifier.size(10.dp).border(2.dp, p.background, CircleShape))
             }
         }
+        Text(
+            label,
+            style = FlowFolioType.chip.merge(FlowFolio.hint),
+            maxLines = 1,
+            modifier = Modifier.padding(top = 6.dp)
+        )
     }
 }
 
@@ -216,9 +269,46 @@ private val MaterialSeed.label: Int
         MaterialSeed.AMBER -> R.string.seed_amber
         MaterialSeed.ROSE -> R.string.seed_rose
         MaterialSeed.VIOLET -> R.string.seed_violet
+        MaterialSeed.INDIGO -> R.string.seed_indigo
+        MaterialSeed.PINK -> R.string.seed_pink
+        MaterialSeed.RED -> R.string.seed_red
+        MaterialSeed.ORANGE -> R.string.seed_orange
+        MaterialSeed.YELLOW -> R.string.seed_yellow
+        MaterialSeed.LIME -> R.string.seed_lime
+        MaterialSeed.CYAN -> R.string.seed_cyan
+        MaterialSeed.CUSTOM -> R.string.seed_custom
     }
 
-private val SWATCH = 40.dp
+private val SchemeStyle.label: Int
+    get() = when (this) {
+        SchemeStyle.TONAL_SPOT -> R.string.scheme_tonal_spot
+        SchemeStyle.FIDELITY -> R.string.scheme_fidelity
+        SchemeStyle.NEUTRAL -> R.string.scheme_neutral
+        SchemeStyle.VIBRANT -> R.string.scheme_vibrant
+        SchemeStyle.EXPRESSIVE -> R.string.scheme_expressive
+        SchemeStyle.CONTENT -> R.string.scheme_content
+        SchemeStyle.RAINBOW -> R.string.scheme_rainbow
+        SchemeStyle.FRUIT_SALAD -> R.string.scheme_fruit_salad
+        SchemeStyle.MONOCHROME -> R.string.scheme_monochrome
+    }
+
+private val SchemeStyle.detail: Int
+    get() = when (this) {
+        SchemeStyle.TONAL_SPOT -> R.string.scheme_tonal_spot_detail
+        SchemeStyle.FIDELITY -> R.string.scheme_fidelity_detail
+        SchemeStyle.NEUTRAL -> R.string.scheme_neutral_detail
+        SchemeStyle.VIBRANT -> R.string.scheme_vibrant_detail
+        SchemeStyle.EXPRESSIVE -> R.string.scheme_expressive_detail
+        SchemeStyle.CONTENT -> R.string.scheme_content_detail
+        SchemeStyle.RAINBOW -> R.string.scheme_rainbow_detail
+        SchemeStyle.FRUIT_SALAD -> R.string.scheme_fruit_salad_detail
+        SchemeStyle.MONOCHROME -> R.string.scheme_monochrome_detail
+    }
+
+private const val SWATCHES_PER_ROW = 4
+private const val FULL_TURN = 360f
+
+private val SWATCH = 36.dp
 private const val PREVIEW_ASPECT = 0.78f
 private val THEME_MAX_WIDTH = 180.dp
 private const val PAD = 0.08f

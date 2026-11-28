@@ -46,7 +46,10 @@ class WidgetUpdater @Inject constructor(
                 it.appStyle,
                 it.materialSeed,
                 it.options[com.flowfolio.core.model.Options.WIDGET_THEME],
-                it.options[com.flowfolio.core.model.Options.WIDGET_OPACITY]
+                it.options[com.flowfolio.core.model.Options.WIDGET_OPACITY],
+                it.options[com.flowfolio.core.model.Options.SCHEME_STYLE],
+                it.options[com.flowfolio.core.model.Options.CONTRAST],
+                it.options[com.flowfolio.core.model.Options.CUSTOM_HUE]
             )
         }
         val goal = combine(goals.observeLibraryGoal(), goals.observePeriodReadMillis(GoalPeriod.DAY)) { g, read ->

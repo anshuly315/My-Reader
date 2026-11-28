@@ -52,7 +52,12 @@ internal fun Context.widgetGraph(): WidgetEntryPoint =
  * carries its light and dark values and the launcher picks; a fixed theme gives one.
  */
 internal class WidgetColors(settings: UserSettings, context: Context) {
-    private val family = paletteFamilyOf(context, settings.appStyle, settings.materialSeed)
+    private val family = paletteFamilyOf(
+        context,
+        settings.appStyle,
+        settings.materialSeed,
+        com.flowfolio.core.model.Options.schemeTuning(settings.options)
+    )
     private val mode = when (Options.widgetTheme(settings.options)) {
         1 -> ThemePreference.LIGHT
         2 -> ThemePreference.DARK

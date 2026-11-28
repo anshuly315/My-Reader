@@ -83,12 +83,14 @@ import com.flowfolio.core.designsystem.TileSize
 import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.displayName
+import com.flowfolio.core.designsystem.pressFeel
 import com.flowfolio.core.designsystem.reveal
 import com.flowfolio.core.designsystem.softShadow
 import com.flowfolio.core.model.AppStyle
 import com.flowfolio.core.model.ControlsAutoHide
 import com.flowfolio.core.model.FlowCarry
 import com.flowfolio.core.model.NarratorSkip
+import com.flowfolio.core.model.Options
 import com.flowfolio.core.model.PageTurn
 import com.flowfolio.core.model.StatsBand
 import com.flowfolio.core.model.StorageMode
@@ -169,7 +171,7 @@ fun SettingsScreen(
 data class Housekeeping(val version: String = "", val update: UpdateState = UpdateState.Idle, val cacheBytes: Long = 0L)
 
 /** The Settings sections (ADR-0052), in the mock's order: each a hub row and a page of its own. */
-private enum class SettingsPage(val glyph: Glyph, @StringRes val title: Int) {
+internal enum class SettingsPage(val glyph: Glyph, @StringRes val title: Int) {
     Appearance(Glyph.Paper, R.string.settings_appearance),
     Text(Glyph.TextSize, R.string.settings_text),
     Reading(Glyph.OpenBook, R.string.settings_reading),
@@ -283,18 +285,29 @@ private fun SettingsMenu(
             actions = if (compact) null else ({ HelpButton { tutorial = true } }),
             modifier = Modifier.reveal(0)
         )
+        // Search every row by name (idea from Lede): results name the row and the page it is on.
+        var query by rememberSaveable { mutableStateOf("") }
+        Box(Modifier.padding(top = if (compact) 8.dp else 14.dp).reveal(1)) {
+            SearchField(query, { query = it }, hintRes = R.string.settings_search_hint)
+        }
+        val coloured = Options.on(settings.options, Options.SECTION_COLOURS, true)
         Column(
-            Modifier.padding(top = if (compact) 12.dp else 20.dp),
+            Modifier.padding(top = if (compact) 12.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp)
         ) {
-            SettingsPage.entries.forEachIndexed { i, page ->
-                SettingsHubRow(
-                    page,
-                    page.summary(settings, housekeeping),
-                    compact,
-                    page == selected,
-                    Modifier.reveal(1 + i)
-                ) { onPage(page) }
+            if (query.trim().length >= 2) {
+                SettingsSearchResults(query.trim(), coloured, onPage)
+            } else {
+                SettingsPage.entries.forEachIndexed { i, page ->
+                    SettingsHubRow(
+                        page,
+                        page.summary(settings, housekeeping),
+                        compact,
+                        page == selected,
+                        Modifier.reveal(2 + i),
+                        coloured
+                    ) { onPage(page) }
+                }
             }
         }
         Spacer(Modifier.height(insets.calculateBottomPadding() + chrome.calculateBottomPadding() + 24.dp))
@@ -324,6 +337,7 @@ private fun SettingsHubRow(
     compact: Boolean,
     selected: Boolean,
     modifier: Modifier,
+    coloured: Boolean = true,
     onClick: () -> Unit
 ) {
     val p = FlowFolio.palette
@@ -337,6 +351,7 @@ private fun SettingsHubRow(
         modifier
             .fillMaxWidth()
             .then(surface)
+            .pressFeel()
             .clip(shape)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 8.dp else 12.dp)
@@ -344,7 +359,11 @@ private fun SettingsHubRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SettingsTile(page.glyph, size = if (compact) TileSize.COMPACT else TileSize.ROW)
+        SettingsTile(
+            page.glyph,
+            size = if (compact) TileSize.COMPACT else TileSize.ROW,
+            tint = if (coloured) page.colour(p.dark) else null
+        )
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(page.title),
@@ -406,7 +425,20 @@ private fun SettingsPageScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            SettingsTile(page.glyph, size = TileSize.BIG)
+            SettingsTile(
+                page.glyph,
+                size = TileSize.BIG,
+                tint = if (Options.on(
+                        settings.options,
+                        Options.SECTION_COLOURS,
+                        true
+                    )
+                ) {
+                    page.colour(FlowFolio.palette.dark)
+                } else {
+                    null
+                }
+            )
             Text(
                 stringResource(page.title),
                 style = FlowFolioType.screenTitle.copy(
@@ -418,6 +450,7 @@ private fun SettingsPageScreen(
         }
         when (page) {
             SettingsPage.Appearance -> {
+                com.flowfolio.core.designsystem.AppPreview(Modifier.fillMaxWidth().padding(vertical = 8.dp))
                 AppearanceGroup(settings, actions)
                 AppearanceExtras(settings, actions)
             }
@@ -580,7 +613,9 @@ private fun AppearanceGroup(settings: UserSettings, actions: SettingsActions) {
             Modifier.padding(start = 16.dp, end = 16.dp, top = 15.dp)
         )
         ThemeCards(settings.appStyle, settings.materialSeed, actions.onAppStyle)
-        if (settings.appStyle == AppStyle.MATERIAL) SeedSwatches(settings.materialSeed, actions.onMaterialSeed)
+        if (settings.appStyle == AppStyle.MATERIAL) {
+            MaterialColours(settings.materialSeed, settings.options, actions.onMaterialSeed, actions.onOption)
+        }
         Divider()
         val themes = listOf(ThemePreference.SYSTEM, ThemePreference.DARK, ThemePreference.LIGHT)
         ChoiceRow(
@@ -801,4 +836,80 @@ private fun AppStyle.styleNameRes(): Int = when (this) {
     AppStyle.RUSTIC -> R.string.style_rustic
     AppStyle.MATERIAL -> R.string.style_material
     AppStyle.AMOLED -> R.string.style_amoled
+}
+
+/**
+ * Each section's own colour on its tile (idea from Lede), so the list is quick to scan; soft tones from the same tonal
+ * maths as Material You, so they sit with every theme. Settings → Appearance can turn them back to the accent.
+ */
+@Suppress("MagicNumber")
+internal fun SettingsPage.colour(dark: Boolean): androidx.compose.ui.graphics.Color =
+    com.flowfolio.core.designsystem.hueColour(
+        when (this) {
+            SettingsPage.Appearance -> 305f
+            SettingsPage.Text -> 262f
+            SettingsPage.Reading -> 190f
+            SettingsPage.Sound -> 345f
+            SettingsPage.Atmosphere -> 52f
+            SettingsPage.Library -> 72f
+            SettingsPage.Ai -> 28f
+            SettingsPage.Backup -> 232f
+            SettingsPage.Flow -> 140f
+            SettingsPage.Updates -> 212f
+            SettingsPage.Storage -> 100f
+            SettingsPage.Help -> 280f
+        },
+        dark
+    )
+
+/** Rows whose name holds [query], each as "Row" over "in Page", opening that page; a page's own name finds it too. */
+@Composable
+private fun SettingsSearchResults(query: String, coloured: Boolean, onPage: (SettingsPage) -> Unit) {
+    val p = FlowFolio.palette
+    val q = query.lowercase()
+    val hits = buildList {
+        SettingsPage.entries.forEach { page ->
+            val pageName = stringResource(page.title)
+            if (pageName.lowercase().contains(q)) add(Triple(page, pageName, null))
+            SettingsIndex[page].orEmpty().forEach { id ->
+                val name = stringResource(id)
+                if (name.lowercase().contains(q)) add(Triple(page, name, pageName))
+            }
+        }
+    }.distinctBy { it.first to it.second }
+    if (hits.isEmpty()) {
+        Text(
+            stringResource(R.string.settings_search_none),
+            style = FlowFolioType.body.copy(color = p.ink3),
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+    hits.forEach { (page, name, where) ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(p.surface)
+                .clickable { onPage(page) }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SettingsTile(page.glyph, size = TileSize.COMPACT, tint = if (coloured) page.colour(p.dark) else null)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    name,
+                    style = FlowFolioType.rowLabel.copy(color = p.ink),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                where?.let {
+                    Text(
+                        stringResource(R.string.settings_search_in, it),
+                        style = FlowFolioType.body.copy(fontSize = 12.sp, color = p.ink3)
+                    )
+                }
+            }
+        }
+    }
 }

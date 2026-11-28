@@ -127,11 +127,12 @@ enum class TileSize(val box: Dp, val radius: Dp, val glyph: Dp, val shadow: Bool
  * glyph and a soft accent shadow.
  */
 @Composable
-fun SettingsTile(glyph: Glyph, modifier: Modifier = Modifier, size: TileSize = TileSize.ROW) {
+fun SettingsTile(glyph: Glyph, modifier: Modifier = Modifier, size: TileSize = TileSize.ROW, tint: Color? = null) {
     val p = FlowFolio.palette
+    val base = tint ?: p.accent
     val shape = RoundedCornerShape(size.radius)
     val lifted = if (size.shadow) {
-        Modifier.softShadow(shape, p.accent.copy(alpha = 0.3f), blur = 14.dp, offsetY = 6.dp)
+        Modifier.softShadow(shape, base.copy(alpha = 0.3f), blur = 14.dp, offsetY = 6.dp)
     } else {
         Modifier
     }
@@ -140,7 +141,7 @@ fun SettingsTile(glyph: Glyph, modifier: Modifier = Modifier, size: TileSize = T
             .then(lifted)
             .size(size.box)
             .clip(shape)
-            .background(Brush.linearGradient(listOf(lerp(p.accent, Color.White, TILE_LIGHT), p.accent))),
+            .background(Brush.linearGradient(listOf(lerp(base, Color.White, TILE_LIGHT), base))),
         contentAlignment = Alignment.Center
     ) {
         FlowFolioGlyph(glyph, null, color = Color.White, size = size.glyph, glow = false)

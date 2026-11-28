@@ -52,6 +52,7 @@ import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.chromeStart
+import com.flowfolio.core.designsystem.pressFeel
 
 /**
  * The PDF tools (after Stirling-PDF's): a grid of tools, and for the one picked, its files, its choices and its result.
@@ -132,7 +133,7 @@ fun PdfToolsScreen(onOpenAi: () -> Unit, viewModel: ToolsViewModel = hiltViewMod
 private fun AiCard(provider: String, ready: Boolean, onClick: () -> Unit) {
     val p = FlowFolio.palette
     FlowFolioCard(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        Modifier.fillMaxWidth().pressFeel().clickable(onClick = onClick),
         padding = androidx.compose.foundation.layout.PaddingValues(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -173,7 +174,7 @@ private fun ToolCard(tool: PdfTool, view: Int, onClick: () -> Unit) {
         else -> 20.dp
     }
     FlowFolioCard(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        Modifier.fillMaxWidth().pressFeel().clickable(onClick = onClick),
         padding = androidx.compose.foundation.layout.PaddingValues(
             horizontal = 10.dp,
             vertical = if (view >= 2) 14.dp else 9.dp

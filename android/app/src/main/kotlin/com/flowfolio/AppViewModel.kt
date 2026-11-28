@@ -35,7 +35,8 @@ import kotlinx.coroutines.launch
 data class AppLook(
     val mode: ThemePreference = ThemePreference.SYSTEM,
     val style: AppStyle = AppStyle.FLOWFOLIO,
-    val seed: MaterialSeed = MaterialSeed.WALLPAPER
+    val seed: MaterialSeed = MaterialSeed.WALLPAPER,
+    val tuning: com.flowfolio.core.model.SchemeTuning = com.flowfolio.core.model.SchemeTuning()
 )
 
 /** Activity-scoped state: app theme, and files shared into the app waiting for the library to import them. */
@@ -250,7 +251,9 @@ class AppViewModel @Inject constructor(
 
     /** The app's look: light or dark, the theme (ADR-0028) and Material You's colours. */
     val theme: StateFlow<AppLook> =
-        settings.settings.map { AppLook(it.theme, it.appStyle, it.materialSeed) }
+        settings.settings.map {
+            AppLook(it.theme, it.appStyle, it.materialSeed, com.flowfolio.core.model.Options.schemeTuning(it.options))
+        }
             .stateIn(viewModelScope, SharingStarted.Eagerly, AppLook())
 
     /** The reader's settings, so the book-opening animation opens onto the page the reader will show. */

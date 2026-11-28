@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,8 +93,16 @@ data class GlassStyle(
     /** The rim: a hairline, or on liquid glass a light highlight. */
     val outline: Boolean = true,
     /** Glass in the reader: 0 solid bars, 1 blurred glass, 2 liquid glass. */
-    val reader: Int = 1
+    val reader: Int = 1,
+    /** Over a book's page the reader's bars stay at least half solid, so their labels stay easy to read. */
+    val readable: Boolean = true
 )
+
+/**
+ * The glass as set in Settings, whatever an area chose: what screens record their content for (so a tab bar with
+ * glass still has something to blur when the panels have theirs off), and what the reader's bars start from.
+ */
+val LocalAppGlass = staticCompositionLocalOf { GlassStyle() }
 
 val LocalGlassStyle = staticCompositionLocalOf { GlassStyle() }
 
@@ -108,7 +117,8 @@ val LocalCoverScale = staticCompositionLocalOf { 1f }
 
 /** Marks this content as what glass surfaces above it blur (the app's screens, the reader's pages). */
 @Composable
-fun Modifier.glassSource(): Modifier = glassSourceOf(LocalGlassState.current, LocalGlassBackdrop.current)
+fun Modifier.glassSource(): Modifier =
+    glassSourceOf(LocalGlassState.current, LocalGlassBackdrop.current, LocalAppGlass.current)
 
 /**
  * Records this content for glass: into [backdrop] when [style] is liquid, otherwise into [haze] for the blur. Pass
@@ -281,3 +291,76 @@ private const val EDGE_ALPHA = 0.75f
 private const val FALLBACK_ALPHA = 0.9f
 private const val SHADOW_ALPHA = 0.14f
 private const val NOISE = 0.05f
+
+/**
+ * A miniature of the app in the current theme (idea from Lede's Colour & style page): a title, a book card in the
+ * accent, a row of chips and covers behind a glass tab bar with its pill, so colour, scheme, contrast and glass
+ * changes all show in one place at the top of Appearance.
+ */
+@Suppress("LongMethod")
+@Composable
+fun AppPreview(modifier: Modifier = Modifier) {
+    val p = FlowFolio.palette
+    val haze = rememberHazeState()
+    val backdrop = rememberGlassBackdrop(p.background)
+    Box(modifier.height(APP_PREVIEW_HEIGHT).clip(RoundedCornerShape(24.dp)).background(p.background)) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.matchParentSize().glassSourceOf(haze, backdrop).padding(14.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(14.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.ink))
+                Box(
+                    Modifier.padding(
+                        start = 8.dp
+                    ).height(8.dp).fillMaxWidth(0.4f).clip(RoundedCornerShape(4.dp)).background(p.ink)
+                )
+            }
+            Box(
+                Modifier.fillMaxWidth().height(
+                    58.dp
+                ).clip(RoundedCornerShape(16.dp)).background(p.accent).padding(12.dp)
+            ) {
+                androidx.compose.foundation.layout.Column(
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        Modifier.height(7.dp).fillMaxWidth(0.55f).clip(RoundedCornerShape(4.dp)).background(p.accentInk)
+                    )
+                    Box(
+                        Modifier.height(
+                            5.dp
+                        ).fillMaxWidth(0.8f).clip(RoundedCornerShape(3.dp)).background(p.accentInk.copy(alpha = 0.6f))
+                    )
+                }
+            }
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                listOf(p.accentSoft, p.surface2, p.surface3).forEach {
+                    Box(Modifier.size(width = 44.dp, height = 18.dp).clip(RoundedCornerShape(50)).background(it))
+                }
+            }
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                PREVIEW_COLOURS.forEach {
+                    Box(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(8.dp)).background(it))
+                }
+            }
+        }
+        CompositionLocalProvider(LocalGlassState provides haze, LocalGlassBackdrop provides backdrop) {
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp, vertical = 10.dp).fillMaxWidth()
+                    .height(
+                        PREVIEW_BAR_SMALL
+                    ).glass(RoundedCornerShape(PREVIEW_BAR_SMALL / 2)).padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
+            ) {
+                Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.ink3))
+                Box(Modifier.size(width = 40.dp, height = 22.dp).clip(RoundedCornerShape(50)).background(p.accentSoft))
+                Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.ink3))
+            }
+        }
+    }
+}
+
+private val APP_PREVIEW_HEIGHT = 230.dp
+private val PREVIEW_BAR_SMALL = 40.dp

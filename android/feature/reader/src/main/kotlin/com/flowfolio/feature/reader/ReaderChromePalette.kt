@@ -16,11 +16,11 @@ import com.flowfolio.core.designsystem.GlassStyle
 @Composable
 internal fun readerChromeGlass(): GlassStyle {
     // The reader's chrome follows the reader's Glass mode (Customise): its blur and how see-through the tint is.
-    val app = com.flowfolio.core.designsystem.LocalGlassStyle.current
+    val app = com.flowfolio.core.designsystem.LocalAppGlass.current
     return GlassStyle(
         // Never clearer than 55%: the bars sit over the book's own text, which must not show through the labels.
         tint = com.flowfolio.core.designsystem.FlowFolio.palette.surface.copy(
-            alpha = (app.tint?.alpha ?: CHROME_TINT).coerceAtLeast(READER_MIN_TINT)
+            alpha = (app.tint?.alpha ?: CHROME_TINT).coerceAtLeast(if (app.readable) READER_MIN_TINT else 0f)
         ),
         edge = Color.White.copy(alpha = CHROME_EDGE),
         blur = (app.blur ?: CHROME_BLUR).coerceAtLeast(READER_MIN_BLUR),
@@ -33,7 +33,8 @@ internal fun readerChromeGlass(): GlassStyle {
         saturation = app.saturation,
         refraction = app.refraction,
         outline = app.outline,
-        reader = app.reader
+        reader = app.reader,
+        readable = app.readable
     )
 }
 

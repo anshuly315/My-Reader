@@ -48,8 +48,16 @@ fun FlowFolioTheme(
     glow: Boolean = false,
     style: AppStyle = AppStyle.FLOWFOLIO,
     seed: MaterialSeed = MaterialSeed.WALLPAPER,
+    tuning: com.flowfolio.core.model.SchemeTuning? = null,
     content: @Composable () -> Unit
 ) {
+    // The finer Material You choices reach every palette made inside (the theme picker's previews too).
+    if (tuning != null && tuning != LocalSchemeTuning.current) {
+        CompositionLocalProvider(LocalSchemeTuning provides tuning) {
+            FlowFolioTheme(preference, glow, style, seed, tuning, content)
+        }
+        return
+    }
     val dark = when (preference) {
         ThemePreference.SYSTEM -> isSystemInDarkTheme()
         ThemePreference.LIGHT -> false
@@ -101,13 +109,17 @@ fun FlowFolioPalette(dark: Boolean, content: @Composable () -> Unit) {
 }
 
 /** The [style]'s light and dark palettes outside Compose (the home-screen widgets, TM2). */
-fun paletteFamilyOf(context: android.content.Context, style: AppStyle, seed: MaterialSeed): PaletteFamily =
-    when (style) {
-        AppStyle.FLOWFOLIO -> PaletteFamily(LightPalette, DarkPalette)
-        AppStyle.RUSTIC -> PaletteFamily(RusticLightPalette, RusticDarkPalette)
-        AppStyle.MATERIAL -> materialFamily(context, seed)
-        AppStyle.AMOLED -> PaletteFamily(AmoledPalette, AmoledPalette)
-    }
+fun paletteFamilyOf(
+    context: android.content.Context,
+    style: AppStyle,
+    seed: MaterialSeed,
+    tuning: com.flowfolio.core.model.SchemeTuning = com.flowfolio.core.model.SchemeTuning()
+): PaletteFamily = when (style) {
+    AppStyle.FLOWFOLIO -> PaletteFamily(LightPalette, DarkPalette)
+    AppStyle.RUSTIC -> PaletteFamily(RusticLightPalette, RusticDarkPalette)
+    AppStyle.MATERIAL -> materialFamily(context, seed, tuning)
+    AppStyle.AMOLED -> PaletteFamily(AmoledPalette, AmoledPalette)
+}
 
 /** The [style]'s light and dark palettes; Material You's are made once per seed (and wallpaper). */
 @Composable
@@ -118,12 +130,16 @@ fun paletteFamily(style: AppStyle, seed: MaterialSeed): PaletteFamily = when (st
 
     AppStyle.MATERIAL -> {
         val context = LocalContext.current
-        remember(seed, context) { materialFamily(context, seed) }
+        val tuning = LocalSchemeTuning.current
+        remember(seed, context, tuning) { materialFamily(context, seed, tuning) }
     }
 
     // Both slots are the same black palette: choosing Light under AMOLED keeps the black (owner, M4).
     AppStyle.AMOLED -> PaletteFamily(AmoledPalette, AmoledPalette)
 }
+
+/** Material You's scheme style, contrast and custom hue (Settings → Appearance), for every palette made below. */
+val LocalSchemeTuning = androidx.compose.runtime.compositionLocalOf { com.flowfolio.core.model.SchemeTuning() }
 
 /** Access to the design language from any composable. */
 object FlowFolio {

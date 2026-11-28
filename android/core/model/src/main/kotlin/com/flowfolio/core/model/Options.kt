@@ -41,12 +41,29 @@ data class GlassLook(
     val saturation: Float,
     val refraction: Boolean,
     val outline: Boolean,
+    val grain: Float,
+    val shine: Float,
+    val rim: Float,
     val customised: Boolean
 )
 
 /** The Customise page's choices, read from [UserSettings.options] with a default for anything unset. */
 object Options {
     const val GLASS = "glass"
+    const val SCHEME_STYLE = "scheme_style"
+    const val CONTRAST = "contrast"
+    const val CUSTOM_HUE = "custom_hue"
+    const val GLASS_GRAIN = "glass_grain"
+    const val GLASS_SHINE = "glass_shine"
+    const val GLASS_RIM = "glass_rim"
+    const val GLASS_READABLE = "glass_readable"
+    const val GLASS_TAB_BAR = "glass_tab_bar"
+    const val GLASS_PANELS = "glass_panels"
+    const val SLIDING_TABS = "sliding_tabs"
+    const val TAB_LABELS = "tab_labels"
+    const val TAB_HEIGHT = "tab_height"
+    const val PRESS_FEEL = "press_feel"
+    const val SECTION_COLOURS = "section_colours"
     const val GLASS_BLUR = "glass_blur"
     const val GLASS_FROST = "glass_frost"
     const val GLASS_TINT = "glass_tint"
@@ -56,7 +73,17 @@ object Options {
     const val READER_GLASS = "reader_glass"
 
     /** The glass sliders and switches: cleared together by Reset, so the preset alone decides again. */
-    val glassCustom = listOf(GLASS_BLUR, GLASS_FROST, GLASS_TINT, GLASS_SATURATION, GLASS_REFRACTION, GLASS_OUTLINE)
+    val glassCustom = listOf(
+        GLASS_BLUR,
+        GLASS_FROST,
+        GLASS_TINT,
+        GLASS_SATURATION,
+        GLASS_REFRACTION,
+        GLASS_OUTLINE,
+        GLASS_GRAIN,
+        GLASS_SHINE,
+        GLASS_RIM
+    )
     const val COVER_RADIUS = "cover_radius"
     const val COVER_SIZE = "cover_size"
     const val HIDDEN_TABS = "hidden_tabs"
@@ -154,9 +181,28 @@ object Options {
             saturation = o[GLASS_SATURATION]?.toFloatOrNull() ?: m.saturation,
             refraction = o[GLASS_REFRACTION]?.let { it == "1" } ?: m.refraction,
             outline = o[GLASS_OUTLINE]?.let { it == "1" } ?: true,
+            grain = o[GLASS_GRAIN]?.toFloatOrNull() ?: m.grain,
+            shine = o[GLASS_SHINE]?.toFloatOrNull() ?: m.shine,
+            rim = o[GLASS_RIM]?.toFloatOrNull() ?: m.rim,
             customised = glassCustom.any { it in o }
         )
     }
+
+    /** Material You's scheme style, contrast and custom hue. */
+    fun schemeTuning(o: Map<String, String>) = SchemeTuning(
+        style = runCatching { SchemeStyle.valueOf(o[SCHEME_STYLE].orEmpty()) }.getOrDefault(SchemeStyle.TONAL_SPOT),
+        contrast = (o[CONTRAST]?.toIntOrNull() ?: 0).coerceIn(0, 2),
+        customHue = (o[CUSTOM_HUE]?.toFloatOrNull() ?: DEFAULT_HUE).coerceIn(0f, FULL_TURN)
+    )
+
+    /** Whether something is on, for switches stored as "1"/"0" with a default. */
+    fun on(o: Map<String, String>, key: String, default: Boolean) = o[key]?.let { it == "1" } ?: default
+
+    /** Tab bar labels: 0 icons and labels (default), 1 icons only, 2 a label on the chosen tab only. */
+    fun tabLabels(o: Map<String, String>) = (o[TAB_LABELS]?.toIntOrNull() ?: 0).coerceIn(0, 2)
+
+    /** The tab bar's height: 0 compact, 1 standard (default), 2 tall. */
+    fun tabHeight(o: Map<String, String>) = (o[TAB_HEIGHT]?.toIntOrNull() ?: 1).coerceIn(0, 2)
 
     /** Glass in the reader: 0 off (solid bars), 1 blur (the default), 2 liquid (can flicker while pages turn). */
     fun readerGlass(o: Map<String, String>) = (o[READER_GLASS]?.toIntOrNull() ?: 1).coerceIn(0, 2)
@@ -178,3 +224,6 @@ object ReaderKeys {
     @Volatile
     var onVolume: ((up: Boolean) -> Unit)? = null
 }
+
+private const val DEFAULT_HUE = 282f
+private const val FULL_TURN = 360f
