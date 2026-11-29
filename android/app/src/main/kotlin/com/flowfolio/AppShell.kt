@@ -136,6 +136,7 @@ object ShellTestTags {
  * tab stays lit. Screens learn the space it takes from [LocalChromePadding]; the glass blurs them through
  * [LocalGlassState].
  */
+@Suppress("LongMethod")
 @Composable
 fun AppShell(route: String?, onSelect: (TopLevel) -> Unit, content: @Composable () -> Unit) {
     val current = TopLevel.of(route)
@@ -164,7 +165,7 @@ fun AppShell(route: String?, onSelect: (TopLevel) -> Unit, content: @Composable 
         }
         CompositionLocalProvider(
             LocalGlassState provides haze,
-            com.flowfolio.core.designsystem.LocalGlassBackdrop provides backdrop,
+            com.flowfolio.core.designsystem.LocalGlassBackdropSource provides backdrop,
             LocalChromePadding provides chrome,
             LocalScrollToTop provides scrollSignals,
             // Blurs a down-scaled copy of what is behind the glass: indistinguishable at these radii and far
@@ -189,14 +190,22 @@ fun AppShell(route: String?, onSelect: (TopLevel) -> Unit, content: @Composable 
                         fadeIn(tween(HIDE_MS / 2)),
                     exit = slideOutHorizontally(tween(HIDE_MS * 2 / 3, easing = Motion.EmphasizedExit)) { -it } +
                         fadeOut(tween(HIDE_MS / 2))
-                ) { Rail(selected, select) }
+                ) {
+                    CompositionLocalProvider(com.flowfolio.core.designsystem.LocalGlassBackdrop provides backdrop) {
+                        Rail(selected, select)
+                    }
+                }
             } else {
                 AnimatedVisibility(
                     visible = shown,
                     modifier = Modifier.align(Alignment.BottomCenter),
                     enter = slideInVertically(tween(HIDE_MS, easing = Motion.Emphasized)) { it * 3 / 2 },
                     exit = slideOutVertically(tween(HIDE_MS * 2 / 3, easing = Motion.EmphasizedExit)) { it * 3 / 2 }
-                ) { TabBar(selected, select) }
+                ) {
+                    CompositionLocalProvider(com.flowfolio.core.designsystem.LocalGlassBackdrop provides backdrop) {
+                        TabBar(selected, select)
+                    }
+                }
             }
         }
         // Over the bars and everything else: the app's own tour, the first time it opens (owner, M5 round 4).
@@ -434,7 +443,7 @@ private fun TabPill(glyph: Glyph, pill: Float, color: androidx.compose.ui.graphi
 
 private val RAIL_MIN_WIDTH = 600.dp
 private val BAR_HEIGHTS = listOf(56.dp, 64.dp, 72.dp)
-private val PILL_INSET = 6.dp
+private val PILL_INSET = 3.dp
 private val BAR_BOTTOM = 14.dp
 private val BAR_SIDE = 12.dp
 private val RAIL_WIDTH = 84.dp

@@ -1066,4 +1066,9 @@
     <string name="reading_tap_next_detail">Turns to the next page</string>
     <string name="reading_tap_bars_detail">Shows or hides the reader\'s bars</string>
     <string name="reading_tap_nothing_detail">Taps here do nothing</string>
+    <string name="settings_theme_group">Theme and colours</string>
+    <string name="glass_fine_tune">Fine-tune the glass</string>
+    <string name="glass_fine_tune_detail">Shows sliders for blur, frost, tint, grain, shine and rim</string>
+    <string name="seed_less">Fewer colours</string>
+    <string name="seed_more_detail">More colours and colour options</string>
 </resources>

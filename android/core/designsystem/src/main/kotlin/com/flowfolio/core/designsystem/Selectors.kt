@@ -114,14 +114,14 @@ fun FlowFolioSegmented(
                         .onGloballyPositioned { bounds[i] = it.positionInParent().x to it.size.width.toFloat() }
                         .clip(pill)
                         .selectable(on, role = Role.Tab) { onSelect(i) }
-                        .heightIn(min = 34.dp)
-                        .padding(horizontal = 12.dp),
+                        .heightIn(min = 40.dp)
+                        .padding(horizontal = 15.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         label,
                         style = FlowFolioType.chip.copy(
-                            fontSize = 12.5.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                             color = ink
                         ),

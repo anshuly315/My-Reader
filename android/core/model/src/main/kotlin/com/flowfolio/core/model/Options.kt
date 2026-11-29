@@ -57,6 +57,7 @@ object Options {
     const val GLASS_SHINE = "glass_shine"
     const val GLASS_RIM = "glass_rim"
     const val GLASS_READABLE = "glass_readable"
+    const val GLASS_FINE = "glass_fine"
     const val GLASS_TAB_BAR = "glass_tab_bar"
     const val GLASS_PANELS = "glass_panels"
     const val SLIDING_TABS = "sliding_tabs"
@@ -171,7 +172,9 @@ object Options {
         runCatching { GlassMode.valueOf(o[GLASS].orEmpty()) }.getOrDefault(GlassMode.FROSTED)
 
     /** The glass as drawn: the preset's values, with any slider or switch the reader moved taking their place. */
-    fun glassLook(o: Map<String, String>): GlassLook {
+    fun glassLook(raw: Map<String, String>): GlassLook {
+        // Fine-tuned values apply only while "Fine-tune the glass" is on; off, the preset alone decides.
+        val o = if (raw[GLASS_FINE] == "1") raw else raw - glassCustom.toSet()
         val m = glass(o)
         return GlassLook(
             mode = m,

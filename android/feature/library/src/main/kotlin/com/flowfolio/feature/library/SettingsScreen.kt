@@ -450,7 +450,6 @@ private fun SettingsPageScreen(
         }
         when (page) {
             SettingsPage.Appearance -> {
-                com.flowfolio.core.designsystem.AppPreview(Modifier.fillMaxWidth().padding(vertical = 8.dp))
                 AppearanceGroup(settings, actions)
                 AppearanceExtras(settings, actions)
             }
@@ -605,7 +604,7 @@ private const val PAGE_IN = 5
 
 @Composable
 private fun AppearanceGroup(settings: UserSettings, actions: SettingsActions) {
-    Group(R.string.settings_appearance, 1) {
+    Group(R.string.settings_theme_group, 1) {
         // The theme (ADR-0028) as previews, then light or dark, then Material You's colours when it is chosen.
         Label(
             R.string.settings_app_theme,
@@ -624,20 +623,6 @@ private fun AppearanceGroup(settings: UserSettings, actions: SettingsActions) {
             listOf(R.string.theme_system_short, R.string.theme_dark, R.string.theme_light),
             themes.indexOf(settings.theme)
         ) { actions.onTheme(themes[it]) }
-        Divider()
-        ChoiceRow(
-            R.string.settings_stats_band,
-            R.string.settings_stats_band_detail,
-            listOf(R.string.stats_band_collapsed, R.string.stats_band_expanded, R.string.stats_band_hidden),
-            StatsBand.entries.indexOf(settings.statsBand)
-        ) { actions.onStatsBand(StatsBand.entries[it]) }
-        Divider()
-        ChoiceRow(
-            R.string.settings_turn,
-            R.string.settings_turn_detail,
-            listOf(R.string.turn_curl, R.string.turn_slide, R.string.turn_scroll),
-            PageTurn.entries.indexOf(settings.pageTurn)
-        ) { actions.onPageTurn(PageTurn.entries[it]) }
     }
 }
 
@@ -645,6 +630,14 @@ private fun AppearanceGroup(settings: UserSettings, actions: SettingsActions) {
 private fun ReadingGroup(settings: UserSettings, actions: SettingsActions) {
     Group(R.string.settings_reading, 2) {
         val scroll = settings.pageTurn == PageTurn.SCROLL
+        // Page turn lives here, with the other reading choices (it used to sit under Appearance as well).
+        ChoiceRow(
+            R.string.settings_turn,
+            R.string.settings_turn_detail,
+            listOf(R.string.turn_curl, R.string.turn_slide, R.string.turn_scroll),
+            PageTurn.entries.indexOf(settings.pageTurn)
+        ) { actions.onPageTurn(PageTurn.entries[it]) }
+        Divider()
         SwitchRow(
             R.string.settings_spreads,
             R.string.settings_spreads_detail,

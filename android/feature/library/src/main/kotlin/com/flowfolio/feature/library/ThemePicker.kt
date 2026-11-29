@@ -26,6 +26,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.flowfolio.core.designsystem.FlowFolio
+import com.flowfolio.core.designsystem.FlowFolioGhostButton
 import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioSlider
 import com.flowfolio.core.designsystem.FlowFolioType
@@ -122,9 +127,13 @@ internal fun MaterialColours(
 ) {
     val dark = FlowFolio.palette.dark
     val tuning = Options.schemeTuning(options)
-    val seeds = MaterialSeed.entries.filter {
+    val all = MaterialSeed.entries.filter {
         it != MaterialSeed.WALLPAPER || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     }
+    // A few colours at a time (owner, 2026-11-30): the first three and the chosen one; "More" shows the rest, the
+    // reader's own colour, the scheme style and contrast.
+    var more by rememberSaveable { mutableStateOf(false) }
+    val seeds = if (more) all else (all.take(SWATCHES_SHOWN) + selected).distinct()
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         seeds.chunked(SWATCHES_PER_ROW).forEach { row ->
             Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -139,6 +148,11 @@ internal fun MaterialColours(
             }
             Box(Modifier.height(6.dp))
         }
+        FlowFolioGhostButton(
+            text = stringResource(if (more) R.string.seed_less else R.string.seed_more_detail),
+            onClick = { more = !more },
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
         if (selected == MaterialSeed.CUSTOM) {
             FlowFolioSlider(
                 tuning.customHue / FULL_TURN,
@@ -149,7 +163,7 @@ internal fun MaterialColours(
             )
         }
     }
-    if (selected != MaterialSeed.WALLPAPER) {
+    if (more && selected != MaterialSeed.WALLPAPER) {
         Divider()
         ChoiceSheetRow(
             R.string.scheme_style,
@@ -306,6 +320,7 @@ private val SchemeStyle.detail: Int
     }
 
 private const val SWATCHES_PER_ROW = 4
+private const val SWATCHES_SHOWN = 3
 private const val FULL_TURN = 360f
 
 private val SWATCH = 36.dp

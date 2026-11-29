@@ -47,6 +47,10 @@ internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) 
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
         )
         Divider()
+        SwitchRow(R.string.glass_fine_tune, R.string.glass_fine_tune_detail, Options.on(o, Options.GLASS_FINE, false), {
+            actions.onOption(Options.GLASS_FINE, if (it) "1" else "0")
+        })
+        Divider()
         SwitchRow(
             R.string.glass_where_bar,
             R.string.glass_where_bar_detail,
@@ -95,7 +99,11 @@ internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) 
             )
         }
     }
-    if (Options.glass(o) != GlassMode.OFF) GlassCustomGroup(settings, actions)
+    if (Options.glass(o) != GlassMode.OFF &&
+        Options.on(o, Options.GLASS_FINE, false)
+    ) {
+        GlassCustomGroup(settings, actions)
+    }
     PaperGroup(settings, actions)
     WidgetGroup(settings, actions)
     Group(R.string.feel_group, 5) {
@@ -123,6 +131,14 @@ internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) 
 internal fun LibraryExtras(settings: UserSettings, actions: SettingsActions) {
     val o = settings.options
     Group(R.string.custom_covers, 4) {
+        // The library's totals band (moved here from Appearance, where it sat apart from the rest of the library).
+        ChoiceRow(
+            R.string.settings_stats_band,
+            R.string.settings_stats_band_detail,
+            listOf(R.string.stats_band_collapsed, R.string.stats_band_expanded, R.string.stats_band_hidden),
+            com.flowfolio.core.model.StatsBand.entries.indexOf(settings.statsBand)
+        ) { actions.onStatsBand(com.flowfolio.core.model.StatsBand.entries[it]) }
+        Divider()
         Choice(R.string.custom_cover_size) {
             FlowFolioSegmented(
                 Options.coverSizes.map { "${it}x" },
