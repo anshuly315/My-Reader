@@ -253,7 +253,7 @@ fun LibraryScreen(
                 onFilter = viewModel::onFilter,
                 onQuery = viewModel::onQuery,
                 selection = selection,
-                onDeleteChosen = { if (selection.chosen.isNotEmpty()) confirmBulk = true },
+                onDeleteChosen = { confirmBulk = true },
                 onShelveChosen = { shelvingChosen = selection.chosen.toList() },
                 onLayoutOption = viewModel::onLayoutOption,
                 heroSpot = heroSpot,
@@ -268,31 +268,51 @@ fun LibraryScreen(
     }
     LibraryDialogs(state.dialog, viewModel)
     shelving?.let { ShelveBookFlow(it, state.shelves, shelves) { shelving = null } }
-    shelvingChosen?.let { ids ->
-        ShelveBooksFlow(ids, state.shelves, shelves) {
-            shelvingChosen = null
+    LibrarySelectionDialogs(
+        selection,
+        shelvingChosen,
+        confirmBulk,
+        state.shelves,
+        shelves,
+        viewModel,
+        onShelved = { shelvingChosen = null },
+        onCloseDelete = { confirmBulk = false }
+    )
+}
+
+/** Select mode's dialogs: Add to shelf for the chosen books, and asking before they are removed. */
+@Suppress("LongParameterList")
+@Composable
+private fun LibrarySelectionDialogs(
+    selection: Selection,
+    shelving: List<String>?,
+    confirmDelete: Boolean,
+    allShelves: List<com.flowfolio.core.model.Shelf>,
+    shelves: ShelvesViewModel,
+    viewModel: LibraryViewModel,
+    onShelved: () -> Unit,
+    onCloseDelete: () -> Unit
+) {
+    shelving?.let { ids ->
+        ShelveBooksFlow(ids, allShelves, shelves) {
+            onShelved()
             selection.done()
         }
     }
-    if (confirmBulk) {
-        val n = selection.chosen.size
-        val close = { confirmBulk = false }
-        BulkDeleteDialog(
-            pluralStringResource(R.plurals.delete_books_title, n, n),
-            stringResource(R.string.delete_books_body),
-            onConfirm = {
-                viewModel.deleteChosen(selection.chosen.toSet())
-                selection.done()
-                close()
-            },
-            onDismiss = close,
-            onConfirmFiles = {
-                viewModel.deleteChosen(selection.chosen.toSet(), eraseFiles = true)
-                selection.done()
-                close()
-            }
-        )
+    if (!confirmDelete) return
+    val n = selection.chosen.size
+    val remove = { eraseFiles: Boolean ->
+        viewModel.deleteChosen(selection.chosen.toSet(), eraseFiles)
+        selection.done()
+        onCloseDelete()
     }
+    BulkDeleteDialog(
+        pluralStringResource(R.plurals.delete_books_title, n, n),
+        stringResource(R.string.delete_books_body),
+        onConfirm = { remove(false) },
+        onDismiss = onCloseDelete,
+        onConfirmFiles = { remove(true) }
+    )
 }
 
 /** The snackbar the library's messages show in. */
