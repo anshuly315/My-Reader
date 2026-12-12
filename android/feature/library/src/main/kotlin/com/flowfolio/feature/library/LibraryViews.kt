@@ -103,6 +103,7 @@ internal fun BookTile(item: LibraryItem, origin: String, actions: LibraryActions
     var menu by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    val selection = actions.selection
     Column(
         modifier
             .semantics { contentDescription = book.title }
@@ -111,10 +112,12 @@ internal fun BookTile(item: LibraryItem, origin: String, actions: LibraryActions
                 interactionSource = source,
                 indication = null,
                 onClick = {
-                    if (item.availability != Availability.MISSING) flights?.launch(spot, detailsCoverKey(book.id))
-                    actions.onOpen(item, origin)
+                    selection.tickOr(book.id) {
+                        if (item.availability != Availability.MISSING) flights?.launch(spot, detailsCoverKey(book.id))
+                        actions.onOpen(item, origin)
+                    }
                 },
-                onLongClick = { menu = true }
+                onLongClick = { selection.tickOr(book.id) { menu = true } }
             )
     ) {
         Box {
@@ -131,6 +134,7 @@ internal fun BookTile(item: LibraryItem, origin: String, actions: LibraryActions
             item.statusLabel()?.let { label ->
                 FlowFolioPill(stringResource(label), FlowFolio.subItem, Modifier.padding(4.dp))
             }
+            selection?.let { SelectionMark(it, book.id) }
             BookMenu(item, origin, menu, actions) { menu = false }
         }
         Text(
@@ -309,12 +313,16 @@ private fun BookListRow(
     val book = item.book
     val cover by rememberCover(book)
     var menu by remember { mutableStateOf(false) }
+    val selection = actions.selection
     Row(
         modifier
             .fillMaxWidth()
             .semantics { contentDescription = book.title }
             .testTag(LibraryTestTags.book(book.id))
-            .combinedClickable(onClick = { actions.onOpen(item, LIST_ORIGIN) }, onLongClick = { menu = true })
+            .combinedClickable(
+                onClick = { selection.tickOr(book.id) { actions.onOpen(item, LIST_ORIGIN) } },
+                onLongClick = { selection.tickOr(book.id) { menu = true } }
+            )
             .drawBehind {
                 val h = 1.dp.toPx()
                 drawRect(p.line, Offset(0f, size.height - h), Size(size.width, h))
@@ -349,15 +357,31 @@ private fun BookListRow(
                 FlowFolioProgressBar(book.progress, Modifier.padding(top = 6.dp).fillMaxWidth(LIST_BAR))
             }
         }
-        Text(
-            when {
-                book.finished -> stringResource(R.string.tile_finished)
-                book.started() -> stringResource(R.string.hero_percent, (book.progress * 100).roundToInt())
-                else -> stringResource(R.string.tile_new)
-            },
-            style = FlowFolioType.body.copy(fontSize = 12.sp, color = if (book.finished) p.ok else p.ink3)
-        )
+        ListRowEnd(book, selection)
     }
+}
+
+/** A list row's end: where the book stands, or in select mode its tick. */
+@Composable
+private fun ListRowEnd(book: Book, selection: com.flowfolio.core.designsystem.Selection?) {
+    val p = FlowFolio.palette
+    if (selection?.active == true) {
+        com.flowfolio.core.designsystem.SelectionCheck(selection.isChosen(book.id))
+        return
+    }
+    Text(
+        when {
+            book.finished -> stringResource(R.string.tile_finished)
+            book.started() -> stringResource(R.string.hero_percent, (book.progress * 100).roundToInt())
+            else -> stringResource(R.string.tile_new)
+        },
+        style = FlowFolioType.body.copy(fontSize = 12.sp, color = if (book.finished) p.ok else p.ink3)
+    )
+}
+
+/** In select mode a tap or a press and hold ticks the book [id]; otherwise it does [otherwise]. */
+private inline fun com.flowfolio.core.designsystem.Selection?.tickOr(id: String, otherwise: () -> Unit) {
+    if (this?.active == true) toggle(id) else otherwise()
 }
 
 internal const val LIST_ORIGIN = "list"

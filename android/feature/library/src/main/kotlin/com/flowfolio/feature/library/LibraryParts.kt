@@ -102,7 +102,9 @@ internal fun LibraryHeader(
     state: LibraryUiState,
     wide: Boolean,
     actions: LibraryActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Whether "Select" shows in the sort and view menu: there are books under the chip to choose from. */
+    canSelect: Boolean = false
 ) {
     Row(modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -128,7 +130,7 @@ internal fun LibraryHeader(
                         FlowFolioGlyph(Glyph.ReadingGoal, null, size = 20.dp)
                     }
                 }
-                SortViewMenu(state.sort, state.view, actions)
+                SortViewMenu(state.sort, state.view, actions, canSelect)
             }
             CoachMark(
                 visible = actions.welcomeVisible,
@@ -225,8 +227,20 @@ internal fun FilterChips(
     gutter: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier
 ) {
+    val row = androidx.compose.foundation.lazy.rememberLazyListState()
+    // A swipe across the library changes the chip (owner, 2026-12-12): bring the new one into sight.
+    LaunchedEffect(selected) {
+        val index = filters.indexOf(selected)
+        if (index < 0) return@LaunchedEffect
+        val seen = row.layoutInfo.visibleItemsInfo
+        val whole = seen.firstOrNull { it.index == index }?.let {
+            it.offset >= row.layoutInfo.viewportStartOffset && it.offset + it.size <= row.layoutInfo.viewportEndOffset
+        } == true
+        if (!whole) row.animateScrollToItem((index - 1).coerceAtLeast(0))
+    }
     LazyRow(
         modifier.fillMaxWidth(),
+        state = row,
         contentPadding = PaddingValues(start = gutter, end = gutter, top = 18.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
