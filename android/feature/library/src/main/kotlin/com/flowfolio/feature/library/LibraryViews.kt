@@ -103,6 +103,8 @@ internal fun BookTile(item: LibraryItem, origin: String, actions: LibraryActions
     var menu by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    val selection = actions.selection
+    val selecting = selection?.active == true
     Column(
         modifier
             .semantics { contentDescription = book.title }
@@ -111,10 +113,14 @@ internal fun BookTile(item: LibraryItem, origin: String, actions: LibraryActions
                 interactionSource = source,
                 indication = null,
                 onClick = {
-                    if (item.availability != Availability.MISSING) flights?.launch(spot, detailsCoverKey(book.id))
-                    actions.onOpen(item, origin)
+                    if (selection != null && selecting) {
+                        selection.toggle(book.id)
+                    } else {
+                        if (item.availability != Availability.MISSING) flights?.launch(spot, detailsCoverKey(book.id))
+                        actions.onOpen(item, origin)
+                    }
                 },
-                onLongClick = { menu = true }
+                onLongClick = { if (selection != null && selecting) selection.toggle(book.id) else menu = true }
             )
     ) {
         Box {
@@ -131,6 +137,7 @@ internal fun BookTile(item: LibraryItem, origin: String, actions: LibraryActions
             item.statusLabel()?.let { label ->
                 FlowFolioPill(stringResource(label), FlowFolio.subItem, Modifier.padding(4.dp))
             }
+            selection?.let { SelectionMark(it, book.id) }
             BookMenu(item, origin, menu, actions) { menu = false }
         }
         Text(
@@ -309,12 +316,19 @@ private fun BookListRow(
     val book = item.book
     val cover by rememberCover(book)
     var menu by remember { mutableStateOf(false) }
+    val selection = actions.selection
+    val selecting = selection?.active == true
     Row(
         modifier
             .fillMaxWidth()
             .semantics { contentDescription = book.title }
             .testTag(LibraryTestTags.book(book.id))
-            .combinedClickable(onClick = { actions.onOpen(item, LIST_ORIGIN) }, onLongClick = { menu = true })
+            .combinedClickable(
+                onClick = {
+                    if (selection != null && selecting) selection.toggle(book.id) else actions.onOpen(item, LIST_ORIGIN)
+                },
+                onLongClick = { if (selection != null && selecting) selection.toggle(book.id) else menu = true }
+            )
             .drawBehind {
                 val h = 1.dp.toPx()
                 drawRect(p.line, Offset(0f, size.height - h), Size(size.width, h))
@@ -349,14 +363,19 @@ private fun BookListRow(
                 FlowFolioProgressBar(book.progress, Modifier.padding(top = 6.dp).fillMaxWidth(LIST_BAR))
             }
         }
-        Text(
-            when {
-                book.finished -> stringResource(R.string.tile_finished)
-                book.started() -> stringResource(R.string.hero_percent, (book.progress * 100).roundToInt())
-                else -> stringResource(R.string.tile_new)
-            },
-            style = FlowFolioType.body.copy(fontSize = 12.sp, color = if (book.finished) p.ok else p.ink3)
-        )
+        if (selection != null && selecting) {
+            // Select mode: the row's tick where its progress was.
+            com.flowfolio.core.designsystem.SelectionCheck(selection.isChosen(book.id))
+        } else {
+            Text(
+                when {
+                    book.finished -> stringResource(R.string.tile_finished)
+                    book.started() -> stringResource(R.string.hero_percent, (book.progress * 100).roundToInt())
+                    else -> stringResource(R.string.tile_new)
+                },
+                style = FlowFolioType.body.copy(fontSize = 12.sp, color = if (book.finished) p.ok else p.ink3)
+            )
+        }
     }
 }
 

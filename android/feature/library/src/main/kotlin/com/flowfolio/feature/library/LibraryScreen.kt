@@ -1,6 +1,7 @@
 package com.flowfolio.feature.library
 
 import android.text.format.Formatter
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -58,6 +60,7 @@ import com.flowfolio.core.designsystem.ScrollToTopOnTab
 import com.flowfolio.core.designsystem.Selection
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.color
+import com.flowfolio.core.designsystem.rememberSelection
 import com.flowfolio.core.designsystem.reveal
 import com.flowfolio.core.model.Availability
 import com.flowfolio.core.model.Book
@@ -127,6 +130,10 @@ data class LibraryActions(
     val selection: Selection? = null,
     /** Asks to remove the chosen books. */
     val onDeleteChosen: () -> Unit = {},
+    /** Select mode's "Add to shelf" for the chosen books; null hides it. */
+    val onShelveChosen: (() -> Unit)? = null,
+    /** Pinch on the covers: saves a layout option (cover size or columns, [com.flowfolio.core.model.Options]). */
+    val onLayoutOption: (String, String) -> Unit = { _, _ -> },
     /** Whether the welcome coach mark should point at the import button, and its actions. */
     val welcomeVisible: Boolean = false,
     val onWelcomeSeen: () -> Unit = {},
@@ -162,6 +169,11 @@ fun LibraryScreen(
     val welcome = guideSettings?.takeIf { TOUR_SEEN in it.seenGuides }?.let { Guide.Welcome.unseen(it) } == true
     val found by searchViewModel.results.collectAsStateWithLifecycle()
     var shelving by remember { mutableStateOf<Book?>(null) }
+    // Select mode on the library itself (owner, 2026-12-12): Select all, Add to shelf and Delete for the books shown.
+    val selection = rememberSelection()
+    var confirmBulk by remember { mutableStateOf(false) }
+    var shelvingChosen by remember { mutableStateOf<List<String>?>(null) }
+    BackHandler(selection.active) { selection.done() }
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         viewModel.onFilesPicked(uris.map { it.toString() })
     }
@@ -240,6 +252,10 @@ fun LibraryScreen(
                 onStatsBand = viewModel::onStatsBand,
                 onFilter = viewModel::onFilter,
                 onQuery = viewModel::onQuery,
+                selection = selection,
+                onDeleteChosen = { if (selection.chosen.isNotEmpty()) confirmBulk = true },
+                onShelveChosen = { shelvingChosen = selection.chosen.toList() },
+                onLayoutOption = viewModel::onLayoutOption,
                 heroSpot = heroSpot,
                 welcomeVisible = welcome,
                 onWelcomeSeen = { viewModel.markGuideSeen(Guide.Welcome.id) },
@@ -252,6 +268,31 @@ fun LibraryScreen(
     }
     LibraryDialogs(state.dialog, viewModel)
     shelving?.let { ShelveBookFlow(it, state.shelves, shelves) { shelving = null } }
+    shelvingChosen?.let { ids ->
+        ShelveBooksFlow(ids, state.shelves, shelves) {
+            shelvingChosen = null
+            selection.done()
+        }
+    }
+    if (confirmBulk) {
+        val n = selection.chosen.size
+        val close = { confirmBulk = false }
+        BulkDeleteDialog(
+            pluralStringResource(R.plurals.delete_books_title, n, n),
+            stringResource(R.string.delete_books_body),
+            onConfirm = {
+                viewModel.deleteChosen(selection.chosen.toSet())
+                selection.done()
+                close()
+            },
+            onDismiss = close,
+            onConfirmFiles = {
+                viewModel.deleteChosen(selection.chosen.toSet(), eraseFiles = true)
+                selection.done()
+                close()
+            }
+        )
+    }
 }
 
 /** The snackbar the library's messages show in. */
@@ -316,11 +357,16 @@ fun LibraryContent(
     val list = rememberLazyListState()
     val wide = libraryWide()
     val fixedColumns = com.flowfolio.core.designsystem.LocalLibraryColumns.current
+    val coverScale = com.flowfolio.core.designsystem.LocalCoverScale.current
     val perRow = if (fixedColumns > 0) {
         fixedColumns
     } else {
-        (booksPerRow() / com.flowfolio.core.designsystem.LocalCoverScale.current).toInt().coerceIn(1, 8)
+        (booksPerRow() / coverScale).toInt().coerceIn(1, 8)
     }
+    val selection = actions.selection
+    // Select mode covers the books shown under the chip (none under Folders, which lists folders).
+    val selectable = if (state.filter == LibraryFilter.FOLDERS) emptyList() else state.items.map { it.book.id }
+    val pinch = remember { PinchPreview() }
     val gutter = libraryGutter()
     // A tap on the Library tab shows the page from the top (owner, M4c).
     ScrollToTopOnTab("library", list)
@@ -332,9 +378,27 @@ fun LibraryContent(
         if (index != null) list.animateScrollToItem(index)
         onScrolledToShelf()
     }
-    Box(Modifier.fillMaxSize().chromeStart().pinchToChangeView(state.view, actions.onView)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .chromeStart()
+            .pinchToResize(
+                state.view,
+                com.flowfolio.core.model.Options.coverSizes.indexOf(coverScale).coerceAtLeast(0),
+                fixedColumns,
+                actions.onView,
+                actions.onLayoutOption,
+                pinch
+            )
+            .swipeBetweenFilters(
+                state.filters,
+                state.filter,
+                enabled = !searching && selection?.active != true && !state.libraryEmpty,
+                onFilter = actions.onFilter
+            )
+    ) {
         LazyColumn(
-            Modifier.fillMaxSize().testTag(LibraryTestTags.GRID),
+            Modifier.fillMaxSize().followPinch(pinch).testTag(LibraryTestTags.GRID),
             state = list,
             contentPadding = PaddingValues(
                 top = insets.calculateTopPadding(),
@@ -343,7 +407,10 @@ fun LibraryContent(
         ) {
             item(key = "header") {
                 Column(Modifier.padding(horizontal = gutter).reveal(0)) {
-                    LibraryHeader(state, wide, actions)
+                    LibraryHeader(state, wide, actions, canSelect = selectable.isNotEmpty())
+                    selection?.let {
+                        SelectionRow(it, selectable, actions.onDeleteChosen, onAddToShelf = actions.onShelveChosen)
+                    }
                     if (!state.libraryEmpty) {
                         LibrarySearchBar(onOpen = { searching = true }, Modifier.padding(top = 16.dp))
                     }

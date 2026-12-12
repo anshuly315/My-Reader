@@ -181,7 +181,7 @@ internal fun BookMenu(item: LibraryItem, origin: String, open: Boolean, actions:
 
 /** Sort and view (ADR-0052): the library's six orders, then Shelf, Grid or List; both remembered. */
 @Composable
-internal fun SortViewMenu(sort: LibrarySort, view: LibraryView, actions: LibraryActions) {
+internal fun SortViewMenu(sort: LibrarySort, view: LibraryView, actions: LibraryActions, canSelect: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     Box {
         FlowFolioIconButton(
@@ -192,6 +192,14 @@ internal fun SortViewMenu(sort: LibrarySort, view: LibraryView, actions: Library
             FlowFolioGlyph(Glyph.Sort, null, size = 20.dp)
         }
         FlowFolioMenu(expanded = open, onDismissRequest = { open = false }) {
+            // Select mode for the books shown (owner, 2026-12-12); the bar under the title then offers Select all.
+            actions.selection?.takeIf { canSelect }?.let { sel ->
+                FlowFolioMenuItem(stringResource(R.string.action_select), {
+                    open = false
+                    sel.start()
+                }, glyph = Glyph.Select, modifier = Modifier.testTag(LibraryTestTags.SELECT))
+                FlowFolioMenuDivider()
+            }
             FlowFolioMenuHeader(stringResource(R.string.library_sort_by))
             LibrarySort.entries.forEach { s ->
                 FlowFolioMenuItem(stringResource(s.label), {

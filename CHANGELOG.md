@@ -13,6 +13,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - **PDF tools.** A new Tools tab runs seventeen tools on the phone, with nothing uploaded: merge, split, extract and
   delete pages, rotate, reorder, watermark, page numbers, compress, add and remove a password, edit details, crop,
   flatten forms, pictures to PDF, PDF to pictures and extract text.
+- **Select all in the Library.** Sort and view → Select (or press and hold a book → Select) chooses books in the
+  Library itself; the bar under the title offers Select all, Add to shelf and Delete for the books under the chip.
+- **Swipe between the Library's chips.** Swipe left or right across the Library to move to the next or previous
+  chip (All, In progress, Favourites…); the chip row follows. Shelf rows and the chips still scroll sideways.
+- **Pinch to resize covers.** In Shelf, Grid and Covers views a pinch out makes the covers bigger and a pinch in
+  smaller (the columns, when Settings fixes them), with the page following the fingers; past the smallest or biggest
+  size the pinch changes the view as before.
 
 ### Under the hood
 - `:core:ai` (providers behind `AiProvider`, `AiService`, `AiPrompts`, Keystore-sealed API key, pinned on-device model
