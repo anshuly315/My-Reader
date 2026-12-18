@@ -40,14 +40,6 @@ gradlePlugin {
             id = "flowfolio.pdfium"
             implementationClass = "PdfiumConventionPlugin"
         }
-        register("onnxRuntime") {
-            id = "flowfolio.onnxruntime"
-            implementationClass = "OnnxRuntimeConventionPlugin"
-        }
-        register("tesseract") {
-            id = "flowfolio.tesseract"
-            implementationClass = "TesseractConventionPlugin"
-        }
         register("hilt") {
             id = "flowfolio.hilt"
             implementationClass = "HiltConventionPlugin"

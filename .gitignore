@@ -53,11 +53,11 @@ android/tools/results/
 .claude/launch.json
 .claude/settings.local.json
 
-# Spike raw results (summaries go to docs/spikes/)
-android/spikes/*/results/
-
 # Superpowers plan workspaces (scratch ledgers/briefs/reviews)
 .superpowers/
 
 # UX review working material (owner, 2026-11-09): mocks, captures and before/after shots stay local
 docs/ux-review/
+
+# IDE (Eclipse/VS Code Java) build copies
+android/**/bin/

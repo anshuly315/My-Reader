@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -70,8 +69,8 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    /** Dynamic Flow's notices for the app's banner (ADR-0045); the scan question is a dialog of its own. */
-    val flowNotices: Flow<FlowNotice> = flow.notices.filter { it !is FlowNotice.ScanAsk }
+    /** Dynamic Flow's notices for the app's banner (ADR-0045). */
+    val flowNotices: Flow<FlowNotice> = flow.notices
 
     /** How far each converting book is, for the bar on its cover (TM1). */
     val conversionProgress: StateFlow<Map<String, Float>> = flow.statuses
@@ -86,18 +85,11 @@ class AppViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(STOP_MS), emptyMap())
 
-    /** A scanned book waiting for the reader's go-ahead before OCR (TM1); null when nothing is asked. */
-    private val _scanAsk = MutableStateFlow<FlowNotice.ScanAsk?>(null)
-    val scanAsk: StateFlow<FlowNotice.ScanAsk?> = _scanAsk.asStateFlow()
-
     init {
         // Settings → Backup and sync → "Sync when the app opens": quietly, once per start.
         viewModelScope.launch {
             val o = settings.settings.first().options
             if (o[com.flowfolio.core.model.Options.SYNC_ON_OPEN] == "1") runCatching { folderBackup.syncSaved() }
-        }
-        viewModelScope.launch {
-            flow.notices.collect { if (it is FlowNotice.ScanAsk) _scanAsk.value = it }
         }
     }
 
@@ -124,13 +116,6 @@ class AppViewModel @Inject constructor(
             }
         }
         Options.startTab(o).takeIf { it != "library" }?.let { startRoute.send(it) }
-    }
-
-    /** The scan question's answer: convert now or not, and whether to ask again for other books. */
-    fun answerScan(convert: Boolean, dontAsk: Boolean) {
-        val ask = _scanAsk.value ?: return
-        _scanAsk.value = null
-        viewModelScope.launch { flow.answerScan(ask.bookId, convert, dontAsk) }
     }
 
     /** A newer build found by the automatic check, shown as a banner; null once dismissed or when up to date. */

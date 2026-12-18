@@ -24,7 +24,7 @@ class Document(val title: String, val author: String?, val pages: List<Page>, va
 /** An outline entry: [depth] from 0, its [title], and the 0-based [page] it points at (-1 when it points nowhere). */
 data class OutlineEntry(val depth: Int, val title: String, val page: Int)
 
-/** What kind of page this is (Stage A). Scanned pages are kept as images until Phase 9's OCR. */
+/** What kind of page this is (Stage A). Scanned pages are kept as images. */
 enum class PageKind { BORN_DIGITAL, SCANNED, EMPTY }
 
 // Plain data from the PDF and the stages; grouping fields into more classes would add nothing.
@@ -62,12 +62,6 @@ class Page(
 
     /** The whole page went out as an image: its text could not be accounted for, or it is scanned. */
     var fallback: Boolean = false
-
-    /** A scanned page read by OCR: the engine and its confidence (ADR-0054); null when not read. */
-    var ocr: String? = null
-
-    /** A scanned page OCR read but did not trust, so it stays a picture. */
-    var ocrRejected: Boolean = false
 
     /** A cover: a full-page picture with a little text on it, kept as one image rather than converted (Phase 4 M3). */
     var cover: Boolean = false
