@@ -53,9 +53,6 @@ android/tools/results/
 .claude/launch.json
 .claude/settings.local.json
 
-# Spike raw results (summaries go to docs/spikes/)
-android/spikes/*/results/
-
 # Superpowers plan workspaces (scratch ledgers/briefs/reviews)
 .superpowers/
 
