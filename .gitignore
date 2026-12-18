@@ -58,3 +58,6 @@ android/tools/results/
 
 # UX review working material (owner, 2026-11-09): mocks, captures and before/after shots stay local
 docs/ux-review/
+
+# IDE (Eclipse/VS Code Java) build copies
+android/**/bin/

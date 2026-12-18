@@ -830,13 +830,6 @@
     <string name="narrator_skip_page">Page</string>
     <string name="narrator_skip_chapter">Chapter</string>
     <string name="narrator_skip_subchapter">Subchapter</string>
-    <string name="settings_scanned">Scanned books</string>
-    <string name="settings_scanned_detail">Lets Dynamic Flow read pages that are pictures of text, in English and other Latin-script languages and in Arabic. A %1$s download.</string>
-    <string name="settings_scanned_ready">Installed. Scanned pages Dynamic Flow can read become text; the rest stay pictures.</string>
-    <string name="settings_scanned_downloading">Downloading… %1$d%%</string>
-    <string name="settings_scanned_failed">The download did not arrive whole. Try again.</string>
-    <string name="settings_scanned_download">Download</string>
-    <string name="settings_scanned_remove">Remove</string>
     <!-- TM2: pull to refresh the imported folders. -->
     <string name="msg_folders_up_to_date">Your folders are up to date</string>
     <plurals name="msg_folders_added">
@@ -846,8 +839,6 @@
     <!-- TM2: the optional downloads offered after the first launch. -->
     <string name="resources_title">Make FlowFolio yours</string>
     <string name="resources_subtitle">FlowFolio comes light. Add any of these whenever you like; they stay on this phone and work offline.</string>
-    <string name="resources_scanned">Scanned books</string>
-    <string name="resources_scanned_text">Read books that are pictures of pages: their text reflows to your screen, in English and Arabic.</string>
     <string name="resources_dictionary">Dictionary</string>
     <string name="resources_dictionary_text">Princeton WordNet for Define: clear definitions for words you meet, without a connection.</string>
     <string name="resources_total">Download size: %1$s</string>

@@ -131,15 +131,13 @@ jobs:
           retention-days: 7
 
   corpus:
-    # The converter's quality gate (Phase 3 M3 and Phase 7 M3): the CC BY books of the corpus, converted on the JVM
-    # and checked against samples/golden/ (EPUBCheck, the sidecar schema, the baselines and the hand-labelled pages),
-    # plus the scanned-books gate (OcrCorpusTest: word recall and CER against proofread ground truth). The CC BY-NC-SA
-    # books stay a local check (CLAUDE.md, known issue 10).
+    # The converter's quality gate (Phase 3 M3): the CC BY books of the corpus, converted on the JVM and checked
+    # against samples/golden/ (EPUBCheck, the sidecar schema, the baselines and the hand-labelled pages). The
+    # CC BY-NC-SA books stay a local check (CLAUDE.md, known issue 10).
     name: Converter corpus
     needs: changes
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
-    # The scanned pages come from Wikisource, which rate-limits; the first run is slow, later runs hit the cache.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -157,42 +155,9 @@ jobs:
       - name: Fetch the CC BY books
         # Skips books already cached with the right hash; fails on a hash mismatch.
         run: python3 -I tools/corpus/fetch_corpus.py --only physics,high-school-statistics,introduction-intellectual-property
-      - name: Restore the OCR scans
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: samples/corpus/cache/ocr
-          key: corpus-ocr-${{ hashFiles('samples/golden/ocr/manifest.txt') }}
-      - name: Fetch the OCR pages
-        # The scanned corpus (ADR-0054); skips pages already cached with the right hash.
-        run: python3 -I tools/corpus/fetch_ocr_corpus.py
-      - name: Fetch the OCR models
-        # The phone's own models, from FlowFolio's mirror and checked against the hashes OcrPack pins: tessdata_best
-        # `ara` (12.6 MB), not Ubuntu's smaller tesseract-ocr-ara, so the gate measures what readers get.
-        run: |
-          mkdir -p samples/corpus/cache/ocr-models
-          cd samples/corpus/cache/ocr-models
-          base=https://github.com/mgmourad/FlowFolio/releases/download/ocr-models-v1
-          for f in PP-OCRv6_det_small.onnx PP-OCRv6_rec_small.onnx arabic_PP-OCRv5_rec_mobile.onnx ara.traineddata; do
-            [ -f "$f" ] || curl -fsSLO "$base/$f"
-          done
-          sha256sum -c - <<'SUMS'
-          090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f  PP-OCRv6_det_small.onnx
-          6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884  PP-OCRv6_rec_small.onnx
-          c1192e632d0baa9146ae5b756a0e635e3dc63c1733737ebfd1629e87144e9295  arabic_PP-OCRv5_rec_mobile.onnx
-          ab9d157d8e38ca00e7e39c7d5363a5239e053f5b0dbdb3167dde9d8124335896  ara.traineddata
-          SUMS
-      - name: Install Tesseract for OCR tests
-        # tess4j calls libtesseract through JNA (ADR-0054); the model comes from the mirror above.
-        run: sudo apt-get update && sudo apt-get install -y libtesseract-dev
       - name: Convert and check against the baselines
         working-directory: android
-        env:
-          # Absolute: Gradle runs tests in the module's folder, where a relative path silently pointed nowhere and
-          # every OCR test skipped (found 2026-11-12).
-          FLOWFOLIO_OCR_PAGES: ${{ github.workspace }}/samples/corpus/cache/ocr
-          FLOWFOLIO_OCR_MODELS: ${{ github.workspace }}/samples/corpus/cache/ocr-models
-          FLOWFOLIO_TESSDATA: ${{ github.workspace }}/samples/corpus/cache/ocr-models
-        run: ./gradlew :tools:convert:test --tests "*CorpusTest*" --tests "*OcrCorpusTest*"
+        run: ./gradlew :tools:convert:test --tests "*CorpusTest*"
       - name: Upload the corpus report
         if: always()
         continue-on-error: true
