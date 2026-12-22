@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.flowfolio.feature.reader
 
 import android.Manifest
@@ -142,12 +144,13 @@ internal class Annotating(
 
     /** A little of the page's text on each side of the selection, so the AI sees the sentence a word sits in. */
     fun surroundingText(): String? {
-        val text = pick.text ?: return null
-        val range = pick.range ?: return null
+        val text = pick.text
+        val range = pick.range
+        if (text == null || range == null) return null
         val from = (range.first - AI_CONTEXT).coerceAtLeast(0)
         val to = (range.last + 1 + AI_CONTEXT).coerceAtMost(text.length)
-        if (from >= to) return null
-        return text.text.substring(from, to).replace(Regex("\\s+"), " ").trim().ifEmpty { null }
+        val around = if (from < to) text.text.substring(from, to) else ""
+        return around.replace(Regex("\\s+"), " ").trim().ifEmpty { null }
     }
 
     /** The book, for the reference under a shared quote. */
@@ -339,62 +342,69 @@ internal fun BoxScope.AnnotatingLayer(
         androidx.compose.runtime.CompositionLocalProvider(
             com.flowfolio.core.designsystem.LocalGlassStyle provides readerChromeGlass()
         ) {
-            val note = annotating.note
-            val voiceMark = annotating.voiceMarking
-            val editing = pick.editing
-            val translating = annotating.translating
-            val defining = annotating.defining
-            val asking = annotating.asking
-            val openAiSettings = LocalOpenAiSettings.current
-            when {
-                asking != null -> {
-                    SelectionCatcher { annotating.asking = null }
-                    AiAssistantSheet(
-                        request = asking,
-                        onDismiss = { annotating.asking = null },
-                        onOpenSettings = {
-                            annotating.asking = null
-                            openAiSettings()
-                        }
-                    )
-                }
-
-                // ADR-0052: Define and Translate open the one Words panel, on their own tab.
-                defining != null -> {
-                    SelectionCatcher { annotating.defining = null }
-                    WordsSheet(
-                        WordsTarget(defining.word, defining.page, defining.locator),
-                        WordsTab.DEFINE,
-                        navigation,
-                        { page ->
-                            annotating.defining = null
-                            onGo(page)
-                        }
-                    ) { annotating.defining = null }
-                }
-
-                translating != null -> {
-                    SelectionCatcher { annotating.translating = null }
-                    WordsSheet(
-                        WordsTarget(translating.text, translating.page, translating.locator),
-                        WordsTab.TRANSLATE,
-                        navigation,
-                        { page ->
-                            annotating.translating = null
-                            onGo(page)
-                        }
-                    ) { annotating.translating = null }
-                }
-
-                voiceMark != null -> VoiceMarkLayer(annotating, voiceMark)
-
-                note != null -> NoteLayer(annotating, note)
-
-                editing != null -> EditingBar(annotating, editing)
-
-                !annotating.dragging -> SelectionBar(annotating)
-            }
+            AnnotatingPanels(annotating, navigation, onGo)
         }
+    }
+}
+
+/** The one panel or bar open over the selection: Ask AI, Words, a voice mark, a note, or the selection's bars. */
+@Composable
+private fun BoxScope.AnnotatingPanels(annotating: Annotating, navigation: BookNavigation, onGo: (Int) -> Unit) {
+    val pick = annotating.pick
+    val note = annotating.note
+    val voiceMark = annotating.voiceMarking
+    val editing = pick.editing
+    val translating = annotating.translating
+    val defining = annotating.defining
+    val asking = annotating.asking
+    val openAiSettings = LocalOpenAiSettings.current
+    when {
+        asking != null -> {
+            SelectionCatcher { annotating.asking = null }
+            AiAssistantSheet(
+                request = asking,
+                onDismiss = { annotating.asking = null },
+                onOpenSettings = {
+                    annotating.asking = null
+                    openAiSettings()
+                }
+            )
+        }
+
+        // ADR-0052: Define and Translate open the one Words panel, on their own tab.
+        defining != null -> {
+            SelectionCatcher { annotating.defining = null }
+            WordsSheet(
+                WordsTarget(defining.word, defining.page, defining.locator),
+                WordsTab.DEFINE,
+                navigation,
+                { page ->
+                    annotating.defining = null
+                    onGo(page)
+                }
+            ) { annotating.defining = null }
+        }
+
+        translating != null -> {
+            SelectionCatcher { annotating.translating = null }
+            WordsSheet(
+                WordsTarget(translating.text, translating.page, translating.locator),
+                WordsTab.TRANSLATE,
+                navigation,
+                { page ->
+                    annotating.translating = null
+                    onGo(page)
+                }
+            ) { annotating.translating = null }
+        }
+
+        voiceMark != null -> VoiceMarkLayer(annotating, voiceMark)
+
+        note != null -> NoteLayer(annotating, note)
+
+        editing != null -> EditingBar(annotating, editing)
+
+        !annotating.dragging -> SelectionBar(annotating)
     }
 }
 
