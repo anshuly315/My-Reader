@@ -202,12 +202,13 @@ class PdfToolkitTest {
     }
 
     @Test
-    fun compressToSizeCopiesAFileAlreadyUnderTheTarget() {
+    fun compressToSizeLeavesAFileAlreadyUnderTheTarget() {
         val input = pdf("small.pdf", 2)
         val out = File(tmp.root, "small-out.pdf")
         val r = kit.compressToSize(input, out, input.length() + 1)
         assertTrue(r.reached)
-        assertEquals(input.length(), out.length())
+        assertEquals(input.length(), r.bytes)
+        assertTrue(!out.exists())
     }
 
     @Test

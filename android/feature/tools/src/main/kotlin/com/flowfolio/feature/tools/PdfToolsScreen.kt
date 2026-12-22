@@ -264,7 +264,7 @@ private fun ToolDetail(tool: PdfTool, state: ToolsState, vm: ToolsViewModel, mod
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
-                if (tool.input != ToolInput.ONE_PDF && state.files.size > 1) {
+                if (tool.usesOrder && state.files.size > 1) {
                     FlowFolioIconButton(onClick = {
                         vm.moveFile(i, -1)
                     }, size = 32.dp, ghost = true, tooltip = stringResource(R.string.tools_up)) {
@@ -341,8 +341,12 @@ private fun ToolDetail(tool: PdfTool, state: ToolsState, vm: ToolsViewModel, mod
             var previewing by remember { mutableStateOf<java.io.File?>(null) }
             state.results.take(MAX_LISTED).forEach { f ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                    val size = sizeOf(f.length())
+                    val was = state.before[f]?.let {
+                        "\n" + stringResource(R.string.tools_was, sizeOf(it), saved(it, f.length()))
+                    }
                     Text(
-                        "${f.name}  ·  ${sizeOf(f.length())}",
+                        "${f.name}  ·  $size${was.orEmpty()}",
                         style = FlowFolioType.body.copy(color = p.ink),
                         modifier = Modifier.weight(1f)
                     )
@@ -402,25 +406,7 @@ private fun Options(tool: PdfTool, o: ToolOptions, vm: ToolsViewModel) {
             }
         }
 
-        PdfTool.COMPRESS -> {
-            ToolField(stringResource(R.string.opt_target_size), o.targetMb, { v ->
-                vm.options { it.copy(targetMb = v) }
-            }, number = true)
-            // Redrawing pages as pictures reaches small sizes but loses search, selection and links.
-            SectionLabel(stringResource(R.string.opt_if_needed))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FlowFolioChip(
-                    stringResource(R.string.opt_keep_text),
-                    o.keepText,
-                    { vm.options { it.copy(keepText = true) } }
-                )
-                FlowFolioChip(
-                    stringResource(R.string.opt_allow_pictures),
-                    !o.keepText,
-                    { vm.options { it.copy(keepText = false) } }
-                )
-            }
-        }
+        PdfTool.COMPRESS -> CompressOptions(o, vm::options)
 
         PdfTool.PROTECT -> {
             ToolField(stringResource(R.string.opt_password), o.password, { v ->
@@ -466,6 +452,68 @@ private fun Options(tool: PdfTool, o: ToolOptions, vm: ToolsViewModel) {
         else -> Unit
     }
 }
+
+/** How small to go: a size to reach, one of three strengths, or the reader's own picture settings. */
+@Composable
+private fun CompressOptions(o: ToolOptions, change: ((ToolOptions) -> ToolOptions) -> Unit) {
+    SectionLabel(stringResource(R.string.opt_compress))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CompressMode.entries.forEach { mode ->
+            FlowFolioChip(stringResource(mode.title), o.compress == mode, { change { it.copy(compress = mode) } })
+        }
+    }
+    Text(
+        stringResource(o.compress.help),
+        style = FlowFolioType.rowDetail.copy(color = FlowFolio.palette.ink2),
+        modifier = Modifier.padding(vertical = 8.dp)
+    )
+    when (o.compress) {
+        CompressMode.TARGET -> {
+            ToolField(stringResource(R.string.opt_target_size), o.targetMb, { v ->
+                change { it.copy(targetMb = v) }
+            }, number = true)
+            // Redrawing pages as pictures reaches small sizes but loses search, selection and links.
+            SectionLabel(stringResource(R.string.opt_if_needed))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowFolioChip(stringResource(R.string.opt_keep_text), o.keepText, {
+                    change { it.copy(keepText = true) }
+                })
+                FlowFolioChip(stringResource(R.string.opt_allow_pictures), !o.keepText, {
+                    change { it.copy(keepText = false) }
+                })
+            }
+        }
+
+        CompressMode.CUSTOM -> {
+            ToolField(stringResource(R.string.opt_picture_dpi), o.pictureDpi, { v ->
+                change { it.copy(pictureDpi = v) }
+            }, number = true)
+            ToolField(stringResource(R.string.opt_picture_quality), o.pictureQuality, { v ->
+                change { it.copy(pictureQuality = v) }
+            }, number = true)
+        }
+
+        else -> Unit
+    }
+}
+
+private val CompressMode.title: Int
+    get() = when (this) {
+        CompressMode.TARGET -> R.string.compress_target
+        CompressMode.LIGHT -> R.string.compress_light
+        CompressMode.BALANCED -> R.string.compress_balanced
+        CompressMode.STRONG -> R.string.compress_strong
+        CompressMode.CUSTOM -> R.string.compress_custom
+    }
+
+private val CompressMode.help: Int
+    get() = when (this) {
+        CompressMode.TARGET -> R.string.compress_target_help
+        CompressMode.LIGHT -> R.string.compress_light_help
+        CompressMode.BALANCED -> R.string.compress_balanced_help
+        CompressMode.STRONG -> R.string.compress_strong_help
+        CompressMode.CUSTOM -> R.string.compress_custom_help
+    }
 
 /** The back chevron turned to point up or down. */
 private fun Modifier.rotateUp(): Modifier = rotate(90f)
