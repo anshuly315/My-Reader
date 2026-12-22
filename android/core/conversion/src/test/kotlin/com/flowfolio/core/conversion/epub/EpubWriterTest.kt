@@ -47,6 +47,15 @@ class EpubWriterTest {
     }
 
     @Test
+    fun entriesCarryTheBooksModifiedTimeNotTheClock() {
+        val doc = threeChapterDoc()
+        val expected = java.time.Instant.parse(modified).toEpochMilli()
+        ZipInputStream(ByteArrayInputStream(write(doc, doc.chapters))).use { zip ->
+            generateSequence { zip.nextEntry }.forEach { assertEquals(it.name, expected, it.time) }
+        }
+    }
+
+    @Test
     fun anArabicBookWritesRightToLeft() {
         val doc = threeChapterDoc().also { it.language = "ar" }
         val entries = zipEntries(write(doc, doc.chapters))
