@@ -1,9 +1,11 @@
 package com.flowfolio.core.catalog
 
-import java.io.File
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.Calendar
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -12,12 +14,11 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /** A file a book can be downloaded as. */
 data class BookFile(val url: String, val format: String)
 
-/** A free book found in an online catalog, with whatever details the catalog gives. */
+/** A free book found in an online catalog, with whatever details the catalog gives. [source] is the catalog's id. */
 data class CatalogBook(
     val source: String,
     val id: String,
@@ -30,63 +31,88 @@ data class CatalogBook(
     val coverUrl: String? = null,
     val pageUrl: String? = null,
     val downloads: Int = 0,
-    val files: List<BookFile> = emptyList()
+    val files: List<BookFile> = emptyList(),
+    /** Where [CatalogSource.details] finds the download links when [files] is empty. */
+    val detailsUrl: String? = null
 ) {
     /** The best file for the reader: EPUB first, then PDF. */
     val preferred: BookFile? get() = files.firstOrNull { it.format == "EPUB" }
         ?: files.firstOrNull { it.format == "PDF" }
+
+    /** False when the catalog offers the book only in formats the reader does not open. */
+    val available: Boolean get() = preferred != null || detailsUrl != null
 }
 
-/** One page of search results. */
-data class CatalogPage(val books: List<CatalogBook>, val total: Int, val nextPage: Int?)
+/** A section of a catalog, opened by passing [url] as the page to [CatalogSource.search]. */
+data class CatalogFolder(val title: String, val url: String, val detail: String = "")
+
+/** One page of a catalog. [nextPage] goes back to [CatalogSource.search] unchanged. */
+data class CatalogPage(
+    val books: List<CatalogBook>,
+    val nextPage: String? = null,
+    val folders: List<CatalogFolder> = emptyList(),
+    val canSearch: Boolean = true
+)
 
 /** Something that returns text from a web address; replaced in tests. */
 fun interface Http {
     fun get(url: String): String
 }
 
-/** Plain `HttpURLConnection`, https only. */
+/** Plain `HttpURLConnection`, https only. Android follows redirects within https, never down to http. */
 object UrlHttp : Http {
-    override fun get(url: String): String {
+    override fun get(url: String): String = bytes(url).toString(Charsets.UTF_8)
+
+    /** A small file whole, such as a feed or a cover. Books go through [Downloader], which streams to disk. */
+    fun bytes(url: String): ByteArray {
+        val c = connect(url)
+        try {
+            check(c.responseCode in HTTP_OK) { "The catalog answered ${c.responseCode}." }
+            val out = ByteArrayOutputStream()
+            c.inputStream.forEachChunk { buffer, n ->
+                out.write(buffer, 0, n)
+                check(out.size() <= MAX_BYTES) { "The catalog's answer is too big." }
+            }
+            return out.toByteArray()
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    internal fun connect(url: String): HttpURLConnection {
         require(url.startsWith("https://")) { "Only https addresses are used." }
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = TIMEOUT
         c.readTimeout = TIMEOUT
         c.setRequestProperty("User-Agent", "FlowFolioReader/1.0 (free book catalogs)")
-        try {
-            check(c.responseCode in HTTP_OK) { "The catalog answered ${c.responseCode}." }
-            return c.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            c.disconnect()
-        }
-    }
-
-    /** The raw bytes of a file, for downloads. */
-    fun bytes(url: String): ByteArray {
-        require(url.startsWith("https://")) { "Only https addresses are used." }
-        val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = TIMEOUT
-        c.readTimeout = DOWNLOAD_TIMEOUT
-        c.setRequestProperty("User-Agent", "FlowFolioReader/1.0 (free book catalogs)")
-        try {
-            check(c.responseCode in HTTP_OK) { "The download answered ${c.responseCode}." }
-            return c.inputStream.use { it.readBytes() }
-        } finally {
-            c.disconnect()
-        }
+        return c
     }
 
     private const val TIMEOUT = 20_000
-    private const val DOWNLOAD_TIMEOUT = TIMEOUT * 3
+    private const val MAX_BYTES = 16 * 1024 * 1024
     private val HTTP_OK = 200..299
 }
 
-/** A website with free, public-domain books that can be searched. */
+/** Reads to the end and closes, handing over each buffer with how many of its bytes are new. */
+internal fun InputStream.forEachChunk(use: (ByteArray, Int) -> Unit) = use { input ->
+    val buffer = ByteArray(BUFFER)
+    while (true) {
+        val n = input.read(buffer)
+        if (n < 0) break
+        use(buffer, n)
+    }
+}
+
+private const val BUFFER = 64 * 1024
+
+/** A website with books to download. [id] stays the same for good; [name] is what the reader sees. */
 interface CatalogSource {
+    val id: String
     val name: String
     val about: String
 
-    fun search(query: String, page: Int = 1): CatalogPage
+    /** The first page for [query] (blank: what the catalog opens with), or the page or folder at [page]. */
+    fun search(query: String, page: String? = null): CatalogPage
 
     /** Fills in the download links of a book found by [search] when the catalog needs a second request. */
     fun details(book: CatalogBook): CatalogBook = book
@@ -98,155 +124,170 @@ internal fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
 internal fun JsonObject.text(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
 
-internal fun JsonObject.list(key: String): List<String> = (this[key] as? JsonArray)?.mapNotNull {
-    (it as? JsonPrimitive)?.contentOrNull
-}.orEmpty()
-
-/** Project Gutenberg, searched through the Gutendex service. About 70,000 books, most as EPUB. */
-class GutenbergSource(private val http: Http = UrlHttp, private val base: String = "https://gutendex.com") :
-    CatalogSource {
-    override val name = "Project Gutenberg"
-    override val about = "More than 70,000 public-domain books, with author details."
-
-    override fun search(query: String, page: Int): CatalogPage {
-        val q = if (query.isBlank()) "" else "&search=${enc(query.trim())}"
-        val root = json.parseToJsonElement(http.get("$base/books/?page=$page$q")).jsonObject
-        val books = root["results"]?.jsonArray.orEmpty().map { parse(it.jsonObject) }
-        val total = (root["count"] as? JsonPrimitive)?.intOrNull ?: books.size
-        val next = if (root["next"] is JsonPrimitive &&
-            root["next"]?.jsonPrimitive?.contentOrNull != null
-        ) {
-            page + 1
-        } else {
-            null
-        }
-        return CatalogPage(books, total, next)
-    }
-
-    internal fun parse(o: JsonObject): CatalogBook {
-        val id = o["id"]?.jsonPrimitive?.contentOrNull.orEmpty()
-        val authors = o["authors"]?.jsonArray.orEmpty().map { it.jsonObject }
-        val formats = o["formats"]?.jsonObject ?: JsonObject(emptyMap())
-        val files = buildList {
-            formats.forEach { (mime, url) ->
-                val u = url.jsonPrimitive.contentOrNull ?: return@forEach
-                when {
-                    mime.startsWith("application/epub") && !u.endsWith(".zip") -> add(BookFile(u, "EPUB"))
-                    mime.startsWith("application/pdf") -> add(BookFile(u, "PDF"))
-                    mime.startsWith("text/plain") -> add(BookFile(u, "TXT"))
-                }
-            }
-        }
-        return CatalogBook(
-            source = name,
-            id = id,
-            title = o.text("title"),
-            authors = authors.map { flipName(it.text("name")) },
-            authorYears = authors.firstOrNull()?.let { years(it) }.orEmpty(),
-            languages = o.list("languages"),
-            subjects = o.list("subjects"),
-            summary = o.list("summaries").firstOrNull().orEmpty(),
-            coverUrl = formats["image/jpeg"]?.jsonPrimitive?.contentOrNull,
-            pageUrl = "https://www.gutenberg.org/ebooks/$id",
-            downloads = (o["download_count"] as? JsonPrimitive)?.intOrNull ?: 0,
-            files = files
-        )
-    }
-
-    private fun years(a: JsonObject): String {
-        val born = (a["birth_year"] as? JsonPrimitive)?.intOrNull
-        val died = (a["death_year"] as? JsonPrimitive)?.intOrNull
-        return if (born == null && died == null) "" else "${born ?: "?"}–${died ?: "?"}"
-    }
-
-    /** Gutenberg lists "Austen, Jane"; readers expect "Jane Austen". */
-    internal fun flipName(name: String): String {
-        val parts = name.split(",", limit = 2).map { it.trim() }
-        return if (parts.size == 2 && parts[1].isNotEmpty()) "${parts[1]} ${parts[0]}" else name
-    }
+/** The values under [key], whether the catalog wrote one or a list. */
+internal fun JsonObject.list(key: String): List<String> = when (val v = this[key]) {
+    is JsonArray -> v.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+    is JsonPrimitive -> listOfNotNull(v.contentOrNull)
+    else -> emptyList()
 }
 
-/** The Internet Archive's texts, filtered to items that are free to borrow-less download. */
-class ArchiveSource(private val http: Http = UrlHttp) : CatalogSource {
-    override val name = "Internet Archive"
-    override val about = "Millions of scanned books and texts, many in the public domain."
+/**
+ * Project Gutenberg, through the OPDS feed it runs for reading apps (ADR-0060). A search lists books without their
+ * files; [details] reads those from the book's own feed when it is added.
+ */
+class GutenbergSource(private val http: Http = UrlHttp) : CatalogSource {
+    override val id = "gutenberg"
+    override val name = "Project Gutenberg"
+    override val about = "More than 70,000 free books, most of them classics."
 
-    override fun search(query: String, page: Int): CatalogPage {
-        val subject = if (query.isBlank()) "" else "(${query.trim()}) AND "
-        val q = enc("${subject}mediatype:texts AND NOT access-restricted-item:true AND (format:EPUB OR format:PDF)")
-        val url = "https://archive.org/advancedsearch.php?q=$q&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year" +
-            "&fl[]=downloads&fl[]=language&sort[]=downloads+desc&rows=$ROWS&page=$page&output=json"
-        val response = json.parseToJsonElement(http.get(url)).jsonObject["response"]?.jsonObject
-            ?: return CatalogPage(emptyList(), 0, null)
-        val docs = response["docs"]?.jsonArray.orEmpty().map { it.jsonObject }
-        val total = (response["numFound"] as? JsonPrimitive)?.intOrNull ?: docs.size
-        val books = docs.map { d ->
-            val id = d.text("identifier")
+    override fun search(query: String, page: String?): CatalogPage {
+        val q = if (query.isBlank()) "" else "&query=${enc(query.trim())}"
+        val url = page ?: "$BASE/ebooks/search.opds/?sort_order=downloads$q"
+        val feed = Opds.parse(http.get(url), url)
+        // The feed mixes books with links such as "Sort alphabetically"; only a book's address ends in its number.
+        val books = feed.folders.mapNotNull { f ->
+            val number = BOOK.find(f.url)?.groupValues?.get(1) ?: return@mapNotNull null
             CatalogBook(
-                source = name,
-                id = id,
-                title = d.text("title").ifEmpty { id },
-                authors = listOf(d["creator"]).filterNotNull().flatMap {
-                    if (it is JsonArray) {
-                        it.mapNotNull { x ->
-                            (x as? JsonPrimitive)?.contentOrNull
-                        }
-                    } else {
-                        listOf(it.jsonPrimitive.content)
-                    }
-                },
-                languages = listOf(d.text("language")).filter { it.isNotEmpty() },
-                coverUrl = "https://archive.org/services/img/$id",
-                pageUrl = "https://archive.org/details/$id",
-                downloads = (d["downloads"] as? JsonPrimitive)?.intOrNull ?: 0
+                source = id,
+                id = number,
+                title = f.title,
+                authors = listOf(f.detail).filter { it.isNotEmpty() },
+                coverUrl = "$BASE/cache/epub/$number/pg$number.cover.medium.jpg",
+                pageUrl = "$BASE/ebooks/$number",
+                detailsUrl = f.url
             )
         }
-        return CatalogPage(books, total, if (page * ROWS < total) page + 1 else null)
+        return CatalogPage(books, feed.next)
     }
 
-    /** The file list lives in a separate record. */
+    /** A book's feed has an edition without pictures as well, often first, and describes it in labelled paragraphs. */
     override fun details(book: CatalogBook): CatalogBook {
-        val meta = json.parseToJsonElement(http.get("https://archive.org/metadata/${enc(book.id)}")).jsonObject
-        val files = meta["files"]?.jsonArray.orEmpty().map { it.jsonObject }.mapNotNull { f ->
-            val file = f.text("name")
-            val fmt = when {
-                file.endsWith(".epub", true) -> "EPUB"
-                file.endsWith(".pdf", true) -> "PDF"
-                else -> return@mapNotNull null
-            }
-            BookFile(
-                "https://archive.org/download/${enc(book.id)}/${file.split('/').joinToString("/") {
-                    enc(it).replace("+", "%20")
-                }}",
-                fmt
-            )
-        }
-        val desc = meta["metadata"]?.jsonObject?.let { it.text("description") }.orEmpty()
+        val url = book.detailsUrl ?: return book
+        val editions = Opds.parse(http.get(url), url, id).books
+        val files = editions.flatMap { it.files }
+        val best = files.firstOrNull { it.url.endsWith(".epub3.images") }
+            ?: files.firstOrNull { it.url.endsWith(".epub.images") }
+        val about = editions.firstOrNull()
         return book.copy(
-            files = files,
-            summary = desc.replace(Regex("<[^>]+>"), " ").replace(Regex("\\s+"), " ").trim().take(MAX_SUMMARY)
+            files = listOfNotNull(best) + (files - setOfNotNull(best)),
+            languages = about?.languages.orEmpty(),
+            subjects = about?.subjects.orEmpty(),
+            summary = about?.let { SUMMARY.find(it.summary)?.groupValues?.get(1) }.orEmpty().take(MAX_SUMMARY)
         )
     }
 
     private companion object {
-        const val ROWS = 24
-        const val MAX_SUMMARY = 600
+        const val BASE = "https://www.gutenberg.org"
+        val SUMMARY =
+            Regex("Summary: (.*?)(?: \\(This is an automatically generated summary|\\s+Reading Level:|\\s+Author:|$)")
+        val BOOK = Regex("/ebooks/(\\d+)\\.opds")
     }
 }
 
-/** Downloads a book's file into [dir]; returns the saved file. */
-fun download(book: CatalogBook, dir: File, fetch: (String) -> ByteArray = UrlHttp::bytes): File {
-    val file = book.preferred ?: error("This book has no EPUB or PDF to download.")
-    require(file.url.startsWith("https://")) { "Only https addresses are used." }
-    dir.mkdirs()
-    val safe =
-        (book.title.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().take(MAX_FILE_NAME).ifEmpty { book.id }) + "." +
-            file.format.lowercase()
-    return File(dir, safe).also { it.writeBytes(fetch(file.url)) }
+/** This book with the files and details at its [CatalogBook.detailsUrl]; what it already has wins, bar the files. */
+internal fun CatalogBook.withDetails(http: Http): CatalogBook {
+    val full = detailsUrl?.let { url ->
+        Opds.parse(http.get(url), url, source).books.firstOrNull { it.files.isNotEmpty() }
+    } ?: return this
+    return copy(
+        files = full.files,
+        authors = authors.ifEmpty { full.authors },
+        languages = languages.ifEmpty { full.languages },
+        subjects = subjects.ifEmpty { full.subjects },
+        summary = summary.ifEmpty { full.summary }.take(MAX_SUMMARY),
+        coverUrl = coverUrl ?: full.coverUrl
+    )
 }
 
-/** The catalogs the app offers. */
-fun defaultSources(): List<CatalogSource> = listOf(GutenbergSource(), ArchiveSource())
+/**
+ * The Internet Archive's texts published more than 95 years ago, which are public domain in the US. Anyone can upload
+ * there, and recent bestsellers are among the items marked public domain or Creative Commons, so those marks do not
+ * count.
+ */
+class ArchiveSource(
+    private val http: Http = UrlHttp,
+    private val thisYear: Int = Calendar.getInstance().get(Calendar.YEAR)
+) : CatalogSource {
+    override val id = "archive"
+    override val name = "Internet Archive"
+    override val about = "Books published more than 95 years ago, many of them scans."
 
-/** The longest title kept in a downloaded file's name. */
-private const val MAX_FILE_NAME = 80
+    override fun search(query: String, page: String?): CatalogPage {
+        val number = page?.toInt() ?: 1
+        val words = searchWords(query)
+        val subject = if (words.isEmpty()) "" else "($words) AND "
+        val free = "date:[1000-01-01 TO ${thisYear - COPYRIGHT_YEARS - 1}-12-31]"
+        val q = enc(
+            "${subject}mediatype:texts AND NOT access-restricted-item:true AND (format:EPUB OR format:PDF) AND $free"
+        )
+        val url = "https://archive.org/advancedsearch.php?q=$q&fl[]=identifier&fl[]=title&fl[]=creator" +
+            "&fl[]=downloads&fl[]=language&sort[]=downloads+desc&rows=$ROWS&page=$number&output=json"
+        val response = json.parseToJsonElement(http.get(url)).jsonObject["response"]?.jsonObject
+            ?: error("The Internet Archive could not run this search.")
+        val docs = response["docs"]?.jsonArray.orEmpty().map { it.jsonObject }
+        val total = (response["numFound"] as? JsonPrimitive)?.intOrNull ?: docs.size
+        val books = docs.map { d ->
+            val item = d.text("identifier")
+            CatalogBook(
+                source = id,
+                id = item,
+                title = d.list("title").firstOrNull() ?: item,
+                authors = d.list("creator").map(::plainName),
+                languages = d.list("language"),
+                coverUrl = "https://archive.org/services/img/$item",
+                pageUrl = "https://archive.org/details/$item",
+                downloads = (d["downloads"] as? JsonPrimitive)?.intOrNull ?: 0,
+                detailsUrl = "https://archive.org/metadata/${enc(item)}"
+            )
+        }
+        return CatalogPage(books, if (number * ROWS < total) "${number + 1}" else null)
+    }
+
+    /** The file list lives in a separate record. */
+    override fun details(book: CatalogBook): CatalogBook {
+        val meta = json.parseToJsonElement(http.get(book.detailsUrl ?: return book)).jsonObject
+        val files = meta["files"]?.jsonArray.orEmpty().map { it.jsonObject }.mapNotNull { f ->
+            val file = f.text("name")
+            val format = when {
+                f.text("private") == "true" || LOCKED.containsMatchIn(file) -> null
+                file.endsWith(".epub", true) -> "EPUB"
+                file.endsWith(".pdf", true) -> "PDF"
+                else -> null
+            } ?: return@mapNotNull null
+            val path = file.split('/').joinToString("/") { enc(it).replace("+", "%20") }
+            BookFile("https://archive.org/download/${enc(book.id)}/$path", format)
+        }
+        val about = (meta["metadata"] as? JsonObject)?.list("description")?.joinToString(" ").orEmpty()
+        return book.copy(files = files, summary = plainText(about).take(MAX_SUMMARY))
+    }
+
+    /** The query as plain words: its search language gives `:`, brackets and AND/OR/NOT a meaning of their own. */
+    private fun searchWords(query: String): String =
+        query.replace(SYNTAX, " ").trim().split(SPACES).filter { it.isNotEmpty() }.joinToString(" ") {
+            if (it in OPERATORS) it.lowercase() else it
+        }
+
+    private companion object {
+        const val ROWS = 24
+        const val COPYRIGHT_YEARS = 95
+        val SYNTAX = Regex("[^\\p{L}\\p{M}\\p{N}'’.]+")
+        val OPERATORS = setOf("AND", "OR", "NOT", "TO")
+        val LOCKED = Regex("_(encrypted|lcp)\\.(pdf|epub)$", RegexOption.IGNORE_CASE)
+    }
+}
+
+private const val MAX_SUMMARY = 600
+private val TAGS = Regex("<[^>]+>")
+private val SPACES = Regex("\\s+")
+
+/** [html] without its tags, on one line. */
+internal fun plainText(html: String): String = html.replace(TAGS, " ").replace(SPACES, " ").trim()
+
+private val LIBRARY_NAME = Regex("([^,]+), ([^,]+?)(?:, (?:b\\. |ca\\. )?\\d{3,4}\\??-?(?:\\d{3,4}\\??)?)?")
+
+/** "Carroll, Lewis, 1832-1898", as libraries file it, is "Lewis Carroll"; any other name stays as it is. */
+internal fun plainName(name: String): String =
+    LIBRARY_NAME.matchEntire(name.trim())?.let { "${it.groupValues[2]} ${it.groupValues[1]}" } ?: name
+
+/** The catalogs every reader has; their own come after these. */
+fun defaultSources(): List<CatalogSource> = listOf(GutenbergSource(), ArchiveSource())
