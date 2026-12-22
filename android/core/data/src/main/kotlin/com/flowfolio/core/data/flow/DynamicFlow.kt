@@ -72,17 +72,8 @@ interface DynamicFlow {
     /** The conversion's health for the book (M2), or null when it has no bundle. */
     fun health(bookId: String): BookHealth?
 
-    /**
-     * Converts [bookId] in the background unless it is converted or converting already. A scanned book never converted
-     * before asks first ([FlowNotice.ScanAsk]) and converts once [answerScan] says so.
-     */
+    /** Converts [bookId] in the background unless it is converted or converting already. */
     suspend fun convert(bookId: String)
-
-    /**
-     * The answer to [FlowNotice.ScanAsk]: [convert] reads the book by OCR now; otherwise the book goes back to its PDF,
-     * so it does not ask every time it opens. [dontAsk] stops asking for every book.
-     */
-    suspend fun answerScan(bookId: String, convert: Boolean, dontAsk: Boolean) = Unit
 
     /**
      * Sets the book's view (true Dynamic Flow); turning it on converts the book when it has no bundle yet. With [carry]
@@ -154,8 +145,7 @@ class DefaultDynamicFlow @Inject constructor(
     @IoDispatcher private val io: CoroutineDispatcher,
     // Lazy: the carrier tells this class what it carried, so neither can be made inside the other.
     private val carrier: dagger.Lazy<AnnotationCarrier>,
-    private val pdf: com.flowfolio.core.pdf.PdfEngine,
-    private val settings: com.flowfolio.core.data.SettingsRepository
+    private val pdf: com.flowfolio.core.pdf.PdfEngine
 ) : DynamicFlow {
     private val files = FlowFiles(context.filesDir)
     private val scope = CoroutineScope(SupervisorJob() + io)
@@ -166,9 +156,6 @@ class DefaultDynamicFlow @Inject constructor(
     private val _wantsNotificationPermission = MutableStateFlow(false)
     override val wantsNotificationPermission: StateFlow<Boolean> = _wantsNotificationPermission.asStateFlow()
     private val titles = java.util.concurrent.ConcurrentHashMap<String, String>()
-
-    /** Scanned books the reader agreed to have read by OCR (TM1): they convert without asking again. */
-    private val agreed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     /** Books whose PDF changes go into their Dynamic Flow once it is converted. */
     private val carryWhenReady = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -303,7 +290,7 @@ class DefaultDynamicFlow @Inject constructor(
         val current = _statuses.value[bookId]
         val started = current is FlowStatus.Converting || current == FlowStatus.Queued || files.ready(bookId)
         val book = if (started) null else withContext(io) { books.get(bookId)?.toBook() }
-        if (book?.format != BookFormat.PDF || asksFirst(book)) return
+        if (book?.format != BookFormat.PDF) return
         titles[bookId] = book.title
         if (files.outdated(bookId)) reanchorWhenReady += bookId
         set(bookId, FlowStatus.Converting(0f))
@@ -334,23 +321,6 @@ class DefaultDynamicFlow @Inject constructor(
         }
         if (on) convert(bookId)
     }
-
-    override suspend fun answerScan(bookId: String, convert: Boolean, dontAsk: Boolean) {
-        if (dontAsk) settings.setScanNotice(false)
-        if (convert) {
-            agreed += bookId
-            convert(bookId)
-        } else {
-            withContext(io) { reading.setFlowMode(bookId, false) }
-        }
-    }
-
-    /**
-     * Scanned books are no longer read by OCR (removed 2026-11-23 to make the app smaller): a scan converts quickly to
-     * its page pictures, so there is nothing to ask first.
-     */
-    @Suppress("FunctionOnlyReturningConstant", "UnusedParameter")
-    private fun asksFirst(book: com.flowfolio.core.model.Book): Boolean = false
 
     override suspend fun saveFlowPlace(bookId: String, locator: String, pdfPage: Int?) = withContext(io) {
         if (pdfPage ==

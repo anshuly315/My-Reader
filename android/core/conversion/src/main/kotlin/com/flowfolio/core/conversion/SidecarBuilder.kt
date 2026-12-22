@@ -37,14 +37,10 @@ object SidecarBuilder {
                 pageLabel = p.label,
                 width = p.width,
                 height = p.height,
-                kind = when {
-                    p.ocr != null -> "scanned"
-                    else -> kindOf(p.kind)
-                },
+                kind = kindOf(p.kind),
                 xhtml = "${fileOf[p.index] ?: doc.chapters.firstOrNull()?.file.orEmpty()}#page-${p.index + 1}"
             )
         }
-        val ocrPage = doc.pages.associate { it.index to it.ocr }
         val blocks = doc.pages.flatMap { it.blocks }.map { b ->
             SidecarBlock(
                 blockId = b.id,
@@ -53,8 +49,7 @@ object SidecarBuilder {
                 bbox = listOf(b.box.left, b.box.top, b.box.right, b.box.bottom).map(::hundredths),
                 xhtml = "${blockFile[b.id].orEmpty()}#${b.id}",
                 confidence = b.confidence,
-                // Text read from a scan says so (spec: `ocr:<engine>`), with the engine's confidence.
-                method = ocrPage[b.page]?.takeIf { b.type != BlockType.FALLBACK } ?: b.method,
+                method = b.method,
                 continuesFrom = b.continuesFrom
             )
         }
@@ -75,7 +70,7 @@ object SidecarBuilder {
             pages = doc.pages.size,
             pagesBelowThreshold = doc.pages.count { it.coverage < threshold },
             fallbackPages = doc.pages.count { it.fallback },
-            scannedPages = doc.pages.count { it.kind == PageKind.SCANNED || it.ocr != null },
+            scannedPages = doc.pages.count { it.kind == PageKind.SCANNED },
             chapters = doc.chapters.size,
             chaptersFrom = when {
                 doc.outline.count { it.depth == 0 && it.page >= 0 } >= 2 -> "outline"

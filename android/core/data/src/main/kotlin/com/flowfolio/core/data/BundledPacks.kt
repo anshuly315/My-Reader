@@ -9,13 +9,12 @@ import java.util.zip.GZIPInputStream
 
 /**
  * The Full edition (2026-11-12, owner): the same app with the optional packs inside it, under
- * `assets/packs/<group>/<served file name>`, exactly as `resources-v1` and `ocr-models-v1` serve them. On first start
+ * `assets/packs/<group>/<served file name>`, exactly as `resources-v1` serves them. On first start
  * they are copied to where the downloads would have put them, so nothing is fetched. The Essential edition has no
  * `assets/packs` and downloads them on request.
  */
 object BundledPacks {
     const val ROOT = "packs"
-    const val OCR = "ocr"
     const val DICTIONARY = "dictionary"
 
     /** True in the Full edition. */
