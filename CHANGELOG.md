@@ -31,6 +31,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   opening screen and in notifications.
 - **Clearer icons** for Tools, Shelves and Fit text to screen.
 - **Updates come from Pagewell's own builds**, no longer from FlowFolio's releases.
+- **Your own book catalogs.** Free books now has "Add a catalog": type the address of any OPDS catalog that works
+  without signing in, then browse its folders, search it and add its EPUBs and PDFs to your library.
+- **Free books from the source.** Project Gutenberg is searched on its own site, and the Internet Archive shows only
+  books published more than 95 years ago.
+- **Downloads that carry on.** A book shows how much has arrived, and continues where it stopped if the connection
+  drops.
 - **Ask AI.** Select text and tap the sparkle beside Define and Translate: the passage is explained, defined in its
   sentence, translated, summarized, or asked about, with follow-up questions in the same sheet. It runs on a provider
   you choose in Settings → AI: Anthropic, OpenAI, Google Gemini, OpenRouter, Groq or any https OpenAI-compatible
@@ -59,6 +65,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - ADR-0060: the display name changes, while the application id, the `com.flowfolio` packages, the database, and the
   backup and sync file names stay. Cloud builds number themselves (`versionCode` plus the run number).
 - `docs/brand/pagewell-icon/make_icon.py` draws the launcher layers and the notification glyph (standard library only).
+- `:core:catalog` reads OPDS 1.x and 2.0 (`Opds`, `OpdsSource`) and streams downloads to disk (`Downloader`);
+  Gutendex is gone (ADR-0060).
 - Compress: `PdfCompressor`, `PictureShrinker` (in place; only grey, RGB and palette pictures, since PDFBox for Android
   misreads print colours), `PictureSizes` (drawn size from the page content) and `CompactPdfWriter` (object streams, an
   xref stream and shared duplicate streams, which PDFBox 2 can't write).
