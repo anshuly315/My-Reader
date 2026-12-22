@@ -122,7 +122,7 @@ class LibraryUiTest {
         compose.onNodeWithText(res.getString(R.string.storage_link_disclaimer)).assertExists()
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val size = android.text.format.Formatter.formatShortFileSize(context, 2_500_000)
-        compose.onNodeWithText("FlowFolio stores its own copy of this book ($size)", substring = true).assertExists()
+        compose.onNodeWithText("Pagewell stores its own copy of this book ($size)", substring = true).assertExists()
         compose.onNodeWithText(res.getString(R.string.storage_shared_note)).assertExists()
         compose.onNodeWithText(res.getString(R.string.storage_link)).performClick()
         compose.onNodeWithText(res.getString(R.string.action_continue)).performClick()

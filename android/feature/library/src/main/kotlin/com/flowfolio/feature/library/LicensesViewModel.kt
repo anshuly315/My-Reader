@@ -34,6 +34,17 @@ class LicensesViewModel @Inject constructor(@ApplicationContext private val cont
         val assets = context.assets
         return listOf(
             LicenseSection(
+                R.string.licenses_based_on,
+                listOf(
+                    LicenseEntry(
+                        "FlowFolio",
+                        "MIT",
+                        "The open-source reader this app is based on. \u00A9 2026 The FlowFolio Authors",
+                        readAsset(assets, "third_party_licenses/flowfolio/LICENSE")
+                    )
+                )
+            ),
+            LicenseSection(
                 R.string.licenses_fonts,
                 FONTS.map { font ->
                     LicenseEntry(

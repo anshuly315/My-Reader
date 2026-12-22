@@ -384,7 +384,7 @@ private fun shareText(entry: NotebookEntry, book: Book?): String = buildString {
         a.note?.takeIf { it.isNotBlank() }?.let { append("\n— ").append(it) }
     }
     entry.word?.let { w -> append(w.word).append(": ").append(w.definition ?: w.translation ?: "") }
-    if (entry.kind == MarkKind.BOOKMARK) append("Ribbon")
+    if (entry.kind == MarkKind.BOOKMARK) append("Bookmark")
     book?.let { append("\n\n").append(it.title) }
     entry.page?.let { append(", p. ").append(it + 1) }
 }

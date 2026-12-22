@@ -761,7 +761,7 @@ private fun HelpGroup(settings: UserSettings, version: String, actions: Settings
 }
 
 /** Where feedback goes: the project's public issues. */
-private const val FEEDBACK_URL = "https://github.com/mgmourad/FlowFolio/issues"
+private const val FEEDBACK_URL = "https://github.com/anshuly315/My-Reader/issues"
 
 @Composable
 private fun LibraryGroup(settings: UserSettings, actions: SettingsActions) {

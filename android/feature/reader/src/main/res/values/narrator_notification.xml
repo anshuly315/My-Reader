@@ -20,14 +20,14 @@
         <item name="android:textAppearance">@android:style/TextAppearance.Material.Notification.Title</item>
     </style>
 
-    <string name="narrator_channel">Narrator</string>
-    <string name="narrator_channel_detail">Narrator Mode\'s player while it reads a book aloud</string>
+    <string name="narrator_channel">Read aloud</string>
+    <string name="narrator_channel_detail">The player shown while a book is read aloud</string>
     <string name="narrator_previous">Previous</string>
     <string name="narrator_next">Next</string>
     <string name="narrator_play">Play</string>
     <string name="narrator_pause">Pause</string>
     <string name="narrator_close">Close</string>
     <string name="narrator_speed_action">Speed %1$s</string>
-    <string name="narrator_status">Narrator Mode · %1$s</string>
-    <string name="narrator_status_paused">Narrator Mode · paused · %1$s</string>
+    <string name="narrator_status">Reading aloud · %1$s</string>
+    <string name="narrator_status_paused">Read aloud · paused · %1$s</string>
 </resources>

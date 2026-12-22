@@ -33,7 +33,13 @@ enum class Glyph(internal val pathData: String, internal val stroke: Float = 2f,
     Bookmark("M6 3h12v18l-6-4-6 4V3z", stroke = 2.2f),
     Play("M7 4v16l13-8z", filled = true),
     Library("M4 19V5a1 1 0 0 1 1-1h3v15 M8 19V4h4v15 M13.5 5.2l3.9-1 3.6 14.6-3.9 1z M3 20h18", stroke = 1.9f),
-    Shelves("M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z M3 10h18 M3 16h18", stroke = 1.9f),
+
+    /** Books standing on two shelves. */
+    Shelves(
+        "M3 11h18 M3 21h18 M6 11V4.5 M10 11V3.5 M14 11V5.5 M19 11l-2-6 " +
+            "M6 21v-5.5 M10.5 21l2-5.5 M16 21v-6 M19.5 21v-4.5",
+        stroke = 1.9f
+    ),
     Settings(
         "M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0z " +
             "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21" +
@@ -87,10 +93,13 @@ enum class Glyph(internal val pathData: String, internal val stroke: Float = 2f,
             "M16.5 3v2.5c0 3-4.5 4.5-4.5 6.5s4.5 3.5 4.5 6.5V21"
     ),
 
-    /** A page whose lines flow into waves: Dynamic Flow, the book reflowed to fit the screen (ADR-0045). */
-    DynamicFlow(
-        "M6 3h8.5L19 7.5V21H6z M14.5 3v4.5H19 M8.5 7.5h3.5 " +
-            "M8.5 11.5c1.3-1 2.7-1 4 0s2.7 1 4 0 M8.5 15.5c1.3-1 2.7-1 4 0s2.7 1 4 0"
+    /** Text wrapping onto the next line: "Fit text to screen", the book reflowed (ADR-0045, ADR-0062). */
+    DynamicFlow("M4 5.5h16 M4 11.5h12.5a3.2 3.2 0 0 1 0 6.4H12 M14.5 15.4L12 17.9l2.5 2.5 M4 17.9h4"),
+
+    /** A wrench: the Tools tab. */
+    Tools(
+        "M20.3 7.2a5 5 0 0 1-6.7 6.1L7.3 19.6a2 2 0 0 1-2.9-2.9l6.3-6.3a5 5 0 0 1 6.1-6.7L13.9 6.6l.7 2.8 2.8.7z",
+        stroke = 1.9f
     ),
 
     /** A stopwatch: time spent reading. */

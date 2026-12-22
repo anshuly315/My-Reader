@@ -25,7 +25,7 @@ val LocalConversionProgress = compositionLocalOf<Map<String, Float>> { emptyMap(
 
 /**
  * Live progress on a book's cover while its Dynamic Flow converts (TM1; made unmissable 2026-11-12, owner: "a very
- * informative cue"): the foot of the cover darkens, and over it sit "Dynamic Flow · 42%" and a bar in the accent,
+ * informative cue"): the foot of the cover darkens, and over it sit "Fitting text · 42%" and a bar in the accent,
  * so it reads on light and dark covers alike. A cover too narrow for words (the list view) keeps the bar alone.
  * Nothing when the book is not converting.
  */
@@ -64,7 +64,7 @@ fun Modifier.conversionBar(bookId: String): Modifier = composed {
         if (labelled) {
             val percent = "${(progress * PERCENT).roundToInt()}%"
             val style = TextStyle(color = Color.White, fontSize = LABEL_SIZE, fontWeight = FontWeight.SemiBold)
-            // "Dynamic Flow · 42%" where it fits, else the percentage alone (a shelf's narrow covers).
+            // "Fitting text · 42%" where it fits, else the percentage alone (a shelf's narrow covers).
             val label = measurer.measure("$LABEL · $percent", style, maxLines = 1)
                 .takeIf { it.size.width <= width }
                 ?: measurer.measure(percent, style, maxLines = 1)
@@ -73,7 +73,7 @@ fun Modifier.conversionBar(bookId: String): Modifier = composed {
     }
 }
 
-private const val LABEL = "Dynamic Flow"
+private const val LABEL = "Fitting text"
 private val COVER_CORNER = 4.dp
 private val BAR_HEIGHT = 5.dp
 private val BAR_INSET = 7.dp

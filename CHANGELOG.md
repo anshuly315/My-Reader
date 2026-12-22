@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **The app is now called Pagewell.** Your library, settings and highlights stay as they are. Pagewell is based on
+  FlowFolio, which is credited in Settings → About → Open-source licences.
+- **Plainer names.** Dynamic Flow is now Fit text to screen, Narrator Mode is Read aloud, a VoiceMark is a voice note,
+  a ribbon is a bookmark, the riffle bar is the page slider, and a detour mark is a return point.
+- **A new app icon**, two leaves open like a book with a bookmark between them, on the home screen, the
+  opening screen and in notifications.
+- **Clearer icons** for Tools, Shelves and Fit text to screen.
+- **Updates come from Pagewell's own builds**, no longer from FlowFolio's releases.
 - **Your own book catalogs.** Free books now has "Add a catalog": type the address of any OPDS catalog that works
   without signing in, then browse its folders, search it and add its EPUBs and PDFs to your library.
 - **Free books from the source.** Project Gutenberg is searched on its own site, and the Internet Archive shows only
@@ -34,6 +42,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - **A smaller app.** The download loses about 7 MB of files the app never used. Nothing you can use has gone.
 
 ### Under the hood
+- ADR-0062: the display name changes, while the application id, the `com.flowfolio` packages, the database, and the
+  backup and sync file names stay. Cloud builds number themselves (`versionCode` plus the run number).
+- `docs/brand/pagewell-icon/make_icon.py` draws the launcher layers and the notification glyph (standard library only).
 - `:core:catalog` reads OPDS 1.x and 2.0 (`Opds`, `OpdsSource`) and streams downloads to disk (`Downloader`);
   Gutendex is gone (ADR-0060).
 - Compress: `PdfCompressor`, `PictureShrinker` (in place; only grey, RGB and palette pictures, since PDFBox for Android

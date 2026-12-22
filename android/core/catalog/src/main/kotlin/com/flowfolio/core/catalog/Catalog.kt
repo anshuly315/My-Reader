@@ -84,7 +84,7 @@ object UrlHttp : Http {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = TIMEOUT
         c.readTimeout = TIMEOUT
-        c.setRequestProperty("User-Agent", "FlowFolioReader/1.0 (free book catalogs)")
+        c.setRequestProperty("User-Agent", "Pagewell/1.0 (free book catalogs)")
         return c
     }
 

@@ -47,7 +47,7 @@ object CrashLog {
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
         val text = buildString {
-            appendLine("FlowFolio crash report")
+            appendLine("Pagewell crash report")
             appendLine("When: $stamp")
             appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("Phone: ${Build.MANUFACTURER} ${Build.MODEL}")
@@ -77,7 +77,7 @@ object CrashLog {
     fun share(context: Context, report: String) {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "FlowFolio crash report")
+            putExtra(Intent.EXTRA_SUBJECT, "Pagewell crash report")
             putExtra(Intent.EXTRA_TEXT, report)
         }
         context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

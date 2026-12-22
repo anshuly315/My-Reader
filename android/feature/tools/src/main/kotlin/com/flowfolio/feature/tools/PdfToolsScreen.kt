@@ -137,7 +137,7 @@ private fun AiCard(provider: String, ready: Boolean, onClick: () -> Unit) {
         padding = androidx.compose.foundation.layout.PaddingValues(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            FlowFolioGlyph(Glyph.Sparkle, null, color = p.accent, size = 30.dp)
+            FlowFolioGlyph(Glyph.Tools, null, color = p.accent, size = 30.dp)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.ai_title), style = FlowFolioType.rowLabel.copy(color = p.ink))
                 Text(

@@ -10,7 +10,7 @@
     <string name="reader_picture_zoom">Zoomed picture</string>
     <string name="reader_island_zoom_hint">Pinch to zoom · Tap to close</string>
     <string name="reader_picture_hint">Open picture</string>
-    <string name="reader_damaged_epub">This EPUB is damaged or isn\'t a book FlowFolio can read. It stays in your library.</string>
+    <string name="reader_damaged_epub">This EPUB is damaged or isn\'t a book Pagewell can read. It stays in your library.</string>
     <string name="reader_password_title">This PDF is password-protected</string>
     <string name="reader_password_label">Password</string>
     <string name="reader_password_wrong">That password didn\'t work. Try again.</string>
@@ -27,8 +27,8 @@
     <string name="reader_chip_spreads">Two pages side by side</string>
     <string name="reader_chip_cover">Cover on its own</string>
     <string name="reader_chip_turn_sound">Page-turn sound</string>
-    <string name="reader_chip_riffle_sound">Riffle sound</string>
-    <string name="reader_chip_haptics">Riffle haptics</string>
+    <string name="reader_chip_riffle_sound">Slider sound</string>
+    <string name="reader_chip_haptics">Slider vibration</string>
     <string name="reader_direction_ltr_short">Left → right</string>
     <string name="reader_direction_rtl_short">Right → left</string>
     <string name="reader_text_size">Size</string>
@@ -59,8 +59,8 @@
     <string name="reader_search">Search in this book</string>
     <string name="reader_search_hint">Search in this book</string>
     <string name="reader_search_empty">No matches</string>
-    <string name="reader_narrator">Narrator Mode</string>
-    <string name="reader_narrator_play">Read aloud</string>
+    <string name="reader_narrator">Read aloud</string>
+    <string name="reader_narrator_play">Start reading</string>
     <string name="reader_narrator_pause">Pause</string>
     <string name="reader_narrator_rate">Speed</string>
     <string name="reader_narrator_continuous">Turn pages as it reads</string>
@@ -101,7 +101,7 @@
     <string name="reader_turn_slide">Slide</string>
     <string name="reader_turn_scroll">Scroll</string>
     <string name="reader_layout">Layout</string>
-    <string name="reader_ribbons_in_book">Ribbons in this book</string>
+    <string name="reader_ribbons_in_book">Bookmarks in this book</string>
     <string name="reader_direction">Direction</string>
     <string name="reader_direction_ltr">Left to right</string>
     <string name="reader_direction_rtl">Right to left</string>
@@ -115,11 +115,11 @@
     <string name="reader_turn_sound">Page turn sound</string>
     <string name="reader_turn_sound_detail">A page flip with every turn. Silent when the phone is on silent.</string>
     <string name="reader_turn_volume">Page turn volume</string>
-    <string name="reader_riffle_sound">Riffle sound</string>
-    <string name="reader_riffle_sound_detail">Pages riffling while you drag the ribbon.</string>
-    <string name="reader_riffle_volume">Riffle volume</string>
-    <string name="reader_scrub_haptics">Riffle haptics</string>
-    <string name="reader_scrub_haptics_detail">Ticks for pages, chapters and bookmarks as you riffle.</string>
+    <string name="reader_riffle_sound">Page slider sound</string>
+    <string name="reader_riffle_sound_detail">Pages flicking past while you drag the page slider.</string>
+    <string name="reader_riffle_volume">Page slider volume</string>
+    <string name="reader_scrub_haptics">Page slider vibration</string>
+    <string name="reader_scrub_haptics_detail">Ticks for pages, chapters and bookmarks as you drag.</string>
     <string name="reader_direction_note">For Arabic, Hebrew and other right-to-left books. Applies to this book only.</string>
     <string name="reader_annotations">Annotations</string>
     <string name="reader_annotations_empty">Press and hold on a word to select it, drag to select more, then pick a highlighter colour or add a note.</string>
@@ -152,7 +152,7 @@
     <string name="reader_font_book">Book’s font</string>
     <string name="reader_font_book_none">Book’s (none)</string>
     <!-- Dynamic Flow (ADR-0045): the "Aa" sheet's card and the notices when switching views. -->
-    <string name="flow_title">Dynamic Flow</string>
+    <string name="flow_title">Fit text to screen</string>
     <string name="flow_status_off">Reflow this book to fit your screen</string>
     <string name="flow_status_converting">Preparing… %1$d%%</string>
     <string name="flow_status_chapters">Chapter %1$d of %2$d ready</string>
@@ -162,11 +162,11 @@
     <string name="flow_health_poor">Many pages are pictures · %1$d%% text</string>
     <!-- The first-book demo (owner, 2026-11-07). -->
     <string name="reader_demo_title">Your first book</string>
-    <string name="reader_demo_body">Tap the sides to turn pages, the middle for the menus, and drag the bar at the bottom to riffle through.</string>
+    <string name="reader_demo_body">Tap the sides to turn pages, the middle for the menus, and drag the page slider at the bottom to flick through.</string>
     <string name="reader_demo_back">Back</string>
     <string name="reader_demo_forward">Forward</string>
     <string name="reader_demo_menus">Tap for the menus</string>
-    <string name="reader_demo_riffle">Riffle bar</string>
+    <string name="reader_demo_riffle">Page slider</string>
     <string name="reader_demo_got_it">Got it</string>
     <string name="reader_demo_never">Never show tips again</string>
     <!-- First-use guides on the reader's buttons (owner, 2026-11-07). -->
@@ -177,7 +177,7 @@
     <string name="reader_guide_settings_title">Reading settings</string>
     <string name="reader_guide_settings_body">Text size, font, paper, page turns and more.</string>
     <string name="reader_guide_mark_title">Bookmark</string>
-    <string name="reader_guide_mark_body">Put a ribbon on this page. Its colour follows your theme.</string>
+    <string name="reader_guide_mark_body">Put a bookmark on this page. Its colour follows your theme.</string>
     <string name="reader_guide_annotations_title">Annotations</string>
     <string name="reader_guide_annotations_body">This book\'s highlights and notes, newest first.</string>
     <string name="reader_guide_dictionary_title">Words</string>
@@ -187,7 +187,7 @@
     <string name="flow_status_battery">Paused: the battery is low</string>
     <string name="flow_status_waiting">Paused while a quicker book converts</string>
     <string name="flow_status_failed">This book can\'t be reflowed. It stays a PDF.</string>
-    <string name="flow_status_interrupted">Stopped. Tap Dynamic Flow to retry.</string>
+    <string name="flow_status_interrupted">Stopped. Tap Fit text to screen to retry.</string>
     <string name="flow_status_on">On: the text flows to fit your screen</string>
     <string name="flow_status_ready">Ready whenever you want it</string>
     <string name="reader_define">Define</string>
@@ -217,23 +217,23 @@
     <!-- Voice notes (owner, M5). -->
     <string name="reader_voice_record">Record a voice note</string>
     <string name="reader_voice_stop">Stop recording</string>
-    <string name="reader_voice_denied">FlowFolio needs the microphone to record a voice note.</string>
+    <string name="reader_voice_denied">Pagewell needs the microphone to record a voice note.</string>
     <string name="reader_atmosphere">Atmosphere</string>
     <string name="reader_atmosphere_none">None</string>
     <!-- VoiceMark (owner, M5). -->
-    <string name="reader_voicemark">VoiceMark</string>
-    <string name="reader_voicemark_record">Record a VoiceMark</string>
+    <string name="reader_voicemark">Voice note</string>
+    <string name="reader_voicemark_record">Record a voice note</string>
     <string name="reader_voicemark_stop">Stop recording</string>
-    <string name="reader_voicemark_play">Play this VoiceMark</string>
+    <string name="reader_voicemark_play">Play this voice note</string>
     <string name="reader_voicemark_stop_playing">Stop playing</string>
     <string name="reader_annotation_delete">Delete this highlight</string>
     <string name="reader_definition_forget">Forget this definition</string>
     <string name="reader_translation_forget">Forget this translation</string>
     <string name="reader_voicemark_pause">Pause</string>
-    <string name="reader_voicemark_discard">Delete this VoiceMark</string>
+    <string name="reader_voicemark_discard">Delete this voice note</string>
     <string name="reader_tab_notes">Notes</string>
-    <string name="reader_voicemarks_empty">No VoiceMarks in this book yet. Select a passage and tap VoiceMark to speak one.</string>
-    <string name="reader_detour_marked">Detour marked \u2014 tap the mark to come back</string>
+    <string name="reader_voicemarks_empty">No voice notes in this book yet. Select a passage and tap Voice note to speak one.</string>
+    <string name="reader_detour_marked">Return point set \u2014 tap the mark to come back</string>
     <string name="reader_text_defaults">This book follows your default text (Settings → Text). Changing it here sets this book only.</string>
     <string name="reader_text_own">This book has text settings of its own.</string>
     <string name="reader_text_reset">Use defaults</string>
@@ -242,7 +242,7 @@
     <string name="reader_listen">Listen</string>
     <string name="reader_notebook">Notebook</string>
     <string name="reader_words">Words</string>
-    <string name="reader_ribbon_colour">Ribbon colour</string>
+    <string name="reader_ribbon_colour">Bookmark colour</string>
     <string name="reader_search_min">Type two or more letters.</string>
     <string name="reader_search_previous">Previous match</string>
     <string name="reader_search_next">Next match</string>
@@ -261,14 +261,14 @@
     <string name="reader_coach_skip">Skip</string>
     <string name="reader_coach_next">Next</string>
     <string name="reader_coach_done">Start reading</string>
-    <string name="reader_coach_ribbon_title">Drop a ribbon</string>
-    <string name="reader_coach_ribbon_body">Tap to mark this page. Hold to choose the ribbon’s colour. Ribbons show on the riffle strip and in your Notebook.</string>
-    <string name="reader_coach_strip_title">Riffle through the book</string>
-    <string name="reader_coach_strip_body">Drag along the page edges to flick through with a page preview. Taller ticks are chapters; tap a ribbon flag to jump to it. Hold the page numbers to drop a detour mark you can come straight back to.</string>
+    <string name="reader_coach_ribbon_title">Add a bookmark</string>
+    <string name="reader_coach_ribbon_body">Tap to mark this page. Hold to choose the bookmark’s colour. Bookmarks show on the page slider and in your Notebook.</string>
+    <string name="reader_coach_strip_title">Flick through the book</string>
+    <string name="reader_coach_strip_body">Drag along the page slider to flick through with a page preview. Taller ticks are chapters; tap a bookmark flag to jump to it. Hold the page numbers to set a return point you can come straight back to.</string>
     <string name="reader_coach_aa_title">Make it comfortable</string>
-    <string name="reader_coach_aa_body">Fonts, size, spacing, paper colour, page turn and, for PDFs, Dynamic Flow all live under Aa.</string>
+    <string name="reader_coach_aa_body">Fonts, size, spacing, paper colour, page turn and, for PDFs, Fit text to screen all live under Aa.</string>
     <string name="reader_coach_listen_title">Listen</string>
-    <string name="reader_coach_listen_body">Narrator Mode reads aloud with offline voices and turns the pages for you.</string>
+    <string name="reader_coach_listen_body">Read aloud uses your phone’s voices and turns the pages for you.</string>
     <string name="reader_coach_page_title">Tap to read</string>
     <string name="reader_coach_page_body">Tap the edges to turn, the middle to hide these controls, and press and hold any sentence to highlight, define or translate it.</string>
     <string name="reader_flow_preparing">Preparing</string>
@@ -292,8 +292,8 @@
     <string name="reader_minutes_left">%1$d min left</string>
     <string name="reader_view">View</string>
     <string name="reader_view_pdf">Original PDF</string>
-    <string name="reader_ribbons_tab">Ribbons</string>
-    <string name="reader_ribbons_none">No ribbons in this book yet. Tap the ribbon at the top to mark a page.</string>
+    <string name="reader_ribbons_tab">Bookmarks</string>
+    <string name="reader_ribbons_none">No bookmarks in this book yet. Tap the bookmark at the top to mark a page.</string>
     <string name="reader_demo_never_short">Never show again</string>
     <string name="reader_volume_keys">Volume buttons turn pages</string>
     <string name="reader_volume_off">Off</string>
