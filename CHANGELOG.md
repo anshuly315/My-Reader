@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **Your own book catalogs.** Free books now has "Add a catalog": type the address of any OPDS catalog that works
+  without signing in, then browse its folders, search it and add its EPUBs and PDFs to your library.
+- **Free books from the source.** Project Gutenberg is searched on its own site, and the Internet Archive shows only
+  books marked free to share or published more than 95 years ago.
+- **Downloads that carry on.** A book shows how much has arrived, and continues where it stopped if the connection
+  drops.
 - **Ask AI.** Select text and tap the sparkle beside Define and Translate: the passage is explained, defined in its
   sentence, translated, summarized, or asked about, with follow-up questions in the same sheet. It runs on a provider
   you choose in Settings → AI: Anthropic, OpenAI, Google Gemini, OpenRouter, Groq or any https OpenAI-compatible
@@ -22,6 +28,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   size the pinch changes the view as before.
 
 ### Under the hood
+- `:core:catalog` reads OPDS 1.x and 2.0 (`Opds`, `OpdsSource`) and streams downloads to disk (`Downloader`);
+  Gutendex is gone (ADR-0060).
 - `:core:ai` (providers behind `AiProvider`, `AiService`, `AiPrompts`, Keystore-sealed API key, pinned on-device model
   download), `:core:pdftools` (`PdfToolkit` on PDFBox for Android, `PageRanges`) and `:feature:tools` (Tools tab, AI
   settings, Ask AI sheet). New dependencies: PDFBox for Android 2.0.27.0 and LiteRT-LM 0.18.0 (Apache-2.0; `docs/licenses.md`).
