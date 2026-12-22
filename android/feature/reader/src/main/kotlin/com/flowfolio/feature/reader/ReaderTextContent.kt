@@ -53,6 +53,7 @@ import com.flowfolio.core.designsystem.displayName
 import com.flowfolio.core.designsystem.fontFamily
 import com.flowfolio.core.model.LineSpacing
 import com.flowfolio.core.model.PageMargins
+import com.flowfolio.core.model.ParagraphSpacing
 import com.flowfolio.core.model.ReaderText
 import com.flowfolio.core.model.ReadingFont
 
@@ -61,12 +62,14 @@ import com.flowfolio.core.model.ReadingFont
  * as small pictures, and justification and hyphenation as chips. Every change lays the book out again at the reader's
  * place.
  */
+@Suppress("LongMethod") // one row per choice
 @Composable
 internal fun TextChoice(text: ReaderText, bookFont: android.graphics.Typeface?, onChange: (ReaderText) -> Unit) {
     FlowFolioFontPicker(
-        text.font,
-        { onChange(text.copy(font = it)) },
+        text,
+        onChange,
         stringResource(if (bookFont == null) R.string.reader_font_book_none else R.string.reader_font_book),
+        stringResource(R.string.reader_font_add),
         Modifier.padding(bottom = 6.dp).testTag(ReaderTestTags.SETTING_FONT),
         bookFont = remember(bookFont) { bookFont?.let { FontFamily(Typeface(it)) } }
     )
@@ -85,6 +88,19 @@ internal fun TextChoice(text: ReaderText, bookFont: android.graphics.Typeface?, 
             LineSpacing.entries.indexOf(text.lineSpacing),
             { onChange(text.copy(lineSpacing = LineSpacing.entries[it])) },
             modifier = Modifier.testTag(ReaderTestTags.SETTING_SPACING)
+        )
+    }
+    OptRow(stringResource(R.string.reader_paragraphs)) {
+        FlowFolioSegmented(
+            listOf(
+                stringResource(R.string.reader_paragraphs_close),
+                stringResource(R.string.reader_paragraphs_standard),
+                stringResource(R.string.reader_paragraphs_open),
+                stringResource(R.string.reader_paragraphs_airy)
+            ),
+            ParagraphSpacing.entries.indexOf(text.paragraphs),
+            { onChange(text.copy(paragraphs = ParagraphSpacing.entries[it])) },
+            modifier = Modifier.testTag(ReaderTestTags.SETTING_PARAGRAPHS)
         )
     }
     OptRow(stringResource(R.string.reader_margins)) {

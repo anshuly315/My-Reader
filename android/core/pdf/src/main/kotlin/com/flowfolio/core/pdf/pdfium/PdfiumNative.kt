@@ -30,6 +30,8 @@ object PdfiumNative {
         pageHeight: Int,
         offsetX: Int,
         offsetY: Int,
+        /** Clockwise quarter turns, 0 to 3. */
+        turns: Int,
         /** 0: as printed; 1: tint; 2: invert lightness, then tint. */
         mode: Int,
         paper: Int,

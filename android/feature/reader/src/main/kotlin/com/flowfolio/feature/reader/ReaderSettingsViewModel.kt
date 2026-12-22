@@ -10,6 +10,7 @@ import com.flowfolio.core.data.SettingsRepository
 import com.flowfolio.core.data.effective
 import com.flowfolio.core.data.flow.DynamicFlow
 import com.flowfolio.core.model.ControlsAutoHide
+import com.flowfolio.core.model.Options
 import com.flowfolio.core.model.PageTurn
 import com.flowfolio.core.model.PaperStyle
 import com.flowfolio.core.model.ReaderText
@@ -56,6 +57,11 @@ class ReaderSettingsViewModel @Inject constructor(
         viewModelScope.launch { repository.setOption(key, value) }
     }
 
+    /** How this book's PDF pages are shown (margins cut, turned); each book has its own. */
+    fun pdfView(settings: UserSettings): Options.PdfView = Options.pdfView(settings.options, bookId)
+
+    fun setPdfView(view: Options.PdfView) = setOption(Options.pdfViewKey(bookId), Options.encode(view))
+
     /** Makes this book's text the default for every book that has none of its own. */
     fun useTextAsDefault() {
         viewModelScope.launch { repository.setReaderText(settings.value.text) }
@@ -100,7 +106,11 @@ class ReaderSettingsViewModel @Inject constructor(
     }
 
     fun setPaperStyle(style: PaperStyle) {
-        viewModelScope.launch { repository.setPaperStyle(style) }
+        viewModelScope.launch {
+            repository.setPaperStyle(style)
+            // A paper was chosen over the E-Ink look, which has its own.
+            if (Options.eInk(settings.value.options)) repository.setOption(Options.E_INK, "0")
+        }
     }
 
     fun setPageTurn(turn: PageTurn) {

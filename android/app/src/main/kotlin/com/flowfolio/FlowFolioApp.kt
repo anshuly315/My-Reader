@@ -70,7 +70,6 @@ import com.flowfolio.feature.library.NotebookSection
 import com.flowfolio.feature.library.SettingsScreen
 import com.flowfolio.feature.library.ShelfPageScreen
 import com.flowfolio.feature.library.ShelfPageViewModel
-import com.flowfolio.feature.library.ShelvesScreen
 import com.flowfolio.feature.reader.AutoPaper
 import com.flowfolio.feature.reader.ReaderScreen
 import com.flowfolio.feature.tools.AiSettingsScreen
@@ -88,9 +87,13 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
     LaunchedEffect(nav) { appViewModel.directOpens.collect { (id, layout) -> nav.navigate(Routes.reader(id, layout)) } }
     LaunchedEffect(nav) {
         appViewModel.startRoutes.collect { route ->
-            TopLevel.entries.firstOrNull { it.route == route }?.let(nav::switchTo)
+            // The shelves were a tab of their own once; a start tab chosen then opens the Library they moved into.
+            TopLevel.of(route)?.let(nav::switchTo)
         }
     }
+    // One for Home and the Library, so both show the same books and an import carries on between them.
+    val library: LibraryViewModel = hiltViewModel()
+    LaunchedEffect(nav) { appViewModel.libraryNeeded.collect { nav.switchTo(TopLevel.Library) } }
     LaunchedEffect(nav) { appViewModel.updatesOpened.collect { nav.switchTo(TopLevel.Settings) } }
     val updatesFocus by appViewModel.updatesFocus.collectAsStateWithLifecycle()
     val entry by nav.currentBackStackEntryAsState()
@@ -156,15 +159,15 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
                 ) {
                     NavHost(
                         navController = nav,
-                        startDestination = TopLevel.Library.route,
+                        startDestination = TopLevel.Home.route,
                         // The app's motion (ADR-0033): fade through between tabs, shared axis into pages.
                         enterTransition = NavMotion.enter,
                         exitTransition = NavMotion.exit,
                         popEnterTransition = NavMotion.popEnter,
                         popExitTransition = NavMotion.popExit
                     ) {
+                        homeDestination(nav, library)
                         destination(TopLevel.Library.route) { entry ->
-                            val library: LibraryViewModel = hiltViewModel()
                             LaunchedEffect(library) { appViewModel.sharedFiles.collect(library::onFileShared) }
                             // A chip asked for from elsewhere (the retired Favorites route): chosen once, then cleared.
                             LaunchedEffect(entry) {
@@ -175,6 +178,7 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
                             }
                             ScreenEntrance {
                                 LibraryScreen(
+                                    onOpenShelves = { nav.navigate(Destinations.SHELVES) },
                                     onOpenDiscover = { nav.navigate(Routes.DISCOVER) },
                                     onOpenDetails = { book, origin -> nav.navigate(Routes.details(book.id, origin)) },
                                     onRead = { book -> nav.navigate(Routes.reader(book.id)) },
@@ -201,11 +205,9 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
                                 )
                             }
                         }
-                        // A shelf opens on its own page, as from its book count in the library (owner, 2026-10-22).
-                        destination(TopLevel.Shelves.route) {
-                            ScreenEntrance { ShelvesScreen(onOpenShelf = { id -> nav.navigate(Routes.shelf(id)) }) }
-                        }
+                        shelvesDestination(nav)
                         notebookDestination(nav)
+                        readingPages(nav)
                         notebookBookDestination(nav)
                         retiredDestinations(nav)
                         destination(TopLevel.Tools.route) {
@@ -344,7 +346,7 @@ private fun NavGraphBuilder.readerDestination(nav: NavHostController) = composab
 }
 
 /**
- * Switches tabs: one copy of each top-level screen, and Back returns to Library. A tab opens on its own main page
+ * Switches tabs: one copy of each top-level screen, and Back returns to Home. A tab opens on its own main page
  * (owner, M3T1): a shelf left open under Shelves is closed, not brought back, when the reader comes back to the tab.
  */
 internal fun NavHostController.switchTo(destination: TopLevel) {

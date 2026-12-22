@@ -58,6 +58,7 @@ internal class PdfiumDocument(private val handle: Long, override val pageCount: 
                     pageHeightPx,
                     offsetX,
                     offsetY,
+                    turns.mod(QUARTER_TURNS),
                     mode,
                     tint?.paper ?: 0,
                     tint?.ink ?: 0
@@ -126,5 +127,6 @@ internal class PdfiumDocument(private val handle: Long, override val pageCount: 
 
     private companion object {
         const val RELOAD_EVERY_RENDERS = 100
+        const val QUARTER_TURNS = 4
     }
 }

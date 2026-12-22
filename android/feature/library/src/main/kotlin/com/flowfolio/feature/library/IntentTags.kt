@@ -55,6 +55,7 @@ internal fun IntentChips(current: ReadingIntent?, onIntent: (ReadingIntent?) -> 
 /** What each intention is called. */
 internal val ReadingIntent.label: Int
     get() = when (this) {
+        ReadingIntent.WANT_TO_READ -> R.string.intent_want_to_read
         ReadingIntent.NEEDS_MOOD -> R.string.intent_needs_mood
         ReadingIntent.TO_STUDY -> R.string.intent_to_study
         ReadingIntent.PAUSED -> R.string.intent_paused

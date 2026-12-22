@@ -100,7 +100,9 @@ internal class Annotating(
     private val scope: CoroutineScope,
     private val labelOf: (Int) -> String?,
     /** An EPUB selection as its locator and chapter offsets (ADR-0040); null for a PDF's. */
-    private val bookRange: (PageText, IntRange) -> Pair<String, IntRange>? = { _, _ -> null }
+    private val bookRange: (PageText, IntRange) -> Pair<String, IntRange>? = { _, _ -> null },
+    /** Where rectangles on a page as shown are on the printed page: highlights are stored there. */
+    private val printed: suspend (Int, List<PageRect>) -> List<PageRect> = { _, rects -> rects }
 ) {
     val pick = TextPick()
     var size by mutableStateOf(IntSize.Zero)
@@ -158,6 +160,9 @@ internal class Annotating(
     var author: String? = null
     var dragging by mutableStateOf(false)
     private var lastColour = HighlightColor.YELLOW
+
+    /** The pages are shown another way (a PDF cut or turned): their characters have moved. */
+    fun forgetTexts() = texts.clear()
 
     /** Reads [page]'s text ahead of a selection. */
     suspend fun prefetch(page: Int) {
@@ -224,10 +229,15 @@ internal class Annotating(
         }
     }
 
+    /** Hands [save] the passage as it is stored: on the printed page, whatever way the page is shown. */
+    private fun keep(passage: Passage, save: (Passage) -> Unit) {
+        scope.launch { save(passage.copy(rects = printed(passage.page, passage.rects))) }
+    }
+
     fun save(colour: HighlightColor) {
         val new = selection() ?: return
         lastColour = colour
-        annotations.highlight(new, colour)
+        keep(new) { annotations.highlight(it, colour) }
         pick.clear()
     }
 
@@ -239,15 +249,17 @@ internal class Annotating(
     /** Keeps the selection as a highlight and opens a VoiceMark on it (owner, M5). */
     fun voiceForSelection() {
         val passage = selection() ?: return
-        annotations.highlightThen(passage, lastColour) { id ->
-            voiceMarking = id
-            pick.clear()
+        keep(passage) {
+            annotations.highlightThen(it, lastColour) { id ->
+                voiceMarking = id
+                pick.clear()
+            }
         }
     }
 
     fun saveNote(text: String) {
         when (val target = note) {
-            is NoteTarget.New -> annotations.highlight(target.highlight, target.color, text)
+            is NoteTarget.New -> keep(target.highlight) { annotations.highlight(it, target.color, text) }
             is NoteTarget.Existing -> annotations.setNote(target.annotation.id, text)
             null -> Unit
         }
@@ -280,7 +292,7 @@ internal fun rememberAnnotating(
     val labels by rememberUpdatedState(navigation.labels)
     val annotating = remember(vm) {
         val texts = PageTexts { page -> viewModel.pageText(page) }
-        Annotating(vm, texts, scope, { page -> labels.getOrNull(page) }, viewModel::bookRange)
+        Annotating(vm, texts, scope, { page -> labels.getOrNull(page) }, viewModel::bookRange, viewModel::printedRects)
     }
     val all by vm.all.collectAsStateWithLifecycle()
     val book by vm.book.collectAsStateWithLifecycle()
@@ -289,12 +301,14 @@ internal fun rememberAnnotating(
     annotating.frames = frames
     annotating.search = search
     annotating.spoken = spoken
-    if (s.reflowable) PlaceHighlights(annotating, all, s, viewModel, vm) else annotating.all = all
+    if (s.reflowable || s.pdf) PlaceHighlights(annotating, all, s, viewModel, vm) else annotating.all = all
     annotating.title = book?.title ?: s.title
     annotating.author = book?.author
     // A turn, a jump or a new layout ends a selection on the old page. Once the turn has settled, the text of the pages
     // in view is read ahead, so a press and hold selects at once instead of waiting for PDFium.
-    LaunchedEffect(s.unit, s.layout) {
+    val pdfView by viewModel.pdfViewRevision.collectAsStateWithLifecycle()
+    LaunchedEffect(pdfView) { annotating.forgetTexts() }
+    LaunchedEffect(s.unit, s.layout, pdfView) {
         annotating.pick.clear()
         delay(TEXT_PREFETCH_DELAY_MS)
         pagesInView(s).forEach { annotating.prefetch(it) }

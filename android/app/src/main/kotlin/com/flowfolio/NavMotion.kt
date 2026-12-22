@@ -24,11 +24,11 @@ import com.flowfolio.core.designsystem.Motion
  *   back gesture);
  * - to and from the details and the reader, a **plain fade**: the cover flight and the book opening carry the motion
  *   there, and a moving page would throw off where the cover lands;
- * - from the Shelves tab into a shelf, a **zoom** (owner, M3T1): the shelf's page grows out of the card tapped
+ * - from the shelves into a shelf, a **zoom** (owner, M3T1): the shelf's page grows out of the card tapped
  *   ([ZoomOrigin]) as the shelves fade, and shrinks back into it on Back.
  */
 internal object NavMotion {
-    private val tabRoutes = TopLevel.entries.map { it.route }.toSet()
+    private val tabRoutes = TopLevel.entries.map { it.route }.toSet() + Destinations.SHELVES
 
     private fun NavBackStackEntry.isTab() = destination.route?.substringBefore('?') in tabRoutes
 
@@ -40,7 +40,7 @@ internal object NavMotion {
 
     private fun NavBackStackEntry.isShelf() = destination.route == Routes.SHELF
 
-    private fun NavBackStackEntry.isShelves() = destination.route == TopLevel.Shelves.route
+    private fun NavBackStackEntry.isShelves() = destination.route == Destinations.SHELVES
 
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.kind() = when {
         initialState.isTab() && targetState.isTab() -> Kind.TABS

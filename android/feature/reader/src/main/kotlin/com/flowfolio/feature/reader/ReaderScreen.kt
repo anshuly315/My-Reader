@@ -110,15 +110,12 @@ fun ReaderScreen(
             StatusBarForPaper(LocalPaperReveal.current?.fromTone ?: tone)
             Box(Modifier.fillMaxSize()) {
                 ReaderRoot(state, images, navigation, viewModel, bookmarks, marks, onBack)
-                val warm = Options.blueLight(userSettings.options)
-                if (warm > 0) {
+                val warm = if (Options.eInk(userSettings.options)) 0f else Options.warmth(userSettings.options)
+                if (warm > 0f) {
                     // A warm wash over the page, with no input of its own, so every tap still reaches the reader.
                     Box(
                         Modifier.fillMaxSize().background(
-                            androidx.compose.ui.graphics.Color(0xFFFF9A2E).copy(
-                                alpha =
-                                    warm * BLUE_STEP
-                            )
+                            androidx.compose.ui.graphics.Color(0xFFFF9A2E).copy(alpha = warmAlpha(warm))
                         )
                     )
                 }
@@ -173,8 +170,6 @@ private fun NarratorNotificationPermission(viewModel: ReaderViewModel) {
         }
     }
 }
-
-private const val BLUE_STEP = 0.07f
 
 /** Locks the screen to portrait or landscape while the book is open; Auto follows the phone. */
 @Composable

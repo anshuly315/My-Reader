@@ -203,7 +203,8 @@ private fun SettingsPage.summary(settings: UserSettings, housekeeping: Housekeep
 
     SettingsPage.Text -> stringResource(
         R.string.settings_text_summary,
-        settings.text.font.displayName.ifEmpty { stringResource(R.string.settings_book_font) },
+        settings.text.ownFont?.let(com.flowfolio.core.designsystem.OwnFonts::label)
+            ?: settings.text.font.displayName.ifEmpty { stringResource(R.string.settings_book_font) },
         settings.text.sizeSp
     )
 

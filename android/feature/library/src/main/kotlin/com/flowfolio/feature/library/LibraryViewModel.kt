@@ -55,7 +55,18 @@ data class LibraryItem(
  * The library chips. [TEXTBOOKS] and [NOVELS] (the mock's chips) appear once a book has that type; [FOLDERS] shows the
  * imported folders instead of the shelves (owner, 2026-10-26). [FAVORITES] replaced the Favorites tab (ADR-0052).
  */
-enum class LibraryFilter { ALL, IN_PROGRESS, NOT_STARTED, FINISHED, FAVORITES, TEXTBOOKS, NOVELS, RECENT, FOLDERS }
+enum class LibraryFilter {
+    ALL,
+    IN_PROGRESS,
+    WANT_TO_READ,
+    NOT_STARTED,
+    FINISHED,
+    FAVORITES,
+    TEXTBOOKS,
+    NOVELS,
+    RECENT,
+    FOLDERS
+}
 
 /** What the reader picked to import: some files, or a whole folder with every folder inside it. */
 sealed interface ImportRequest {
@@ -88,6 +99,8 @@ data class LibraryUiState(
     val inProgressCount: Int = 0,
     /** Favourites and finished books, for the totals' second column (owner, M3T2). */
     val favoriteCount: Int = 0,
+    /** The "Want to read" list, whatever chip or search is on. */
+    val wanted: List<LibraryItem> = emptyList(),
     val finishedCount: Int = 0,
     /** The books opened most recently, for the global search before anything is typed (ADR-0052). */
     val recent: List<LibraryItem> = emptyList(),
@@ -133,12 +146,18 @@ fun shelfRows(
     return rows + listOfNotNull(ShelfRow(null, loose).takeIf { loose.isNotEmpty() })
 }
 
+/** The intention that puts this book on the "Want to read" list, or none when it is on it. */
+internal fun Book.toggledWanted(): ReadingIntent? =
+    ReadingIntent.WANT_TO_READ.takeIf { intent != ReadingIntent.WANT_TO_READ }
+
 internal fun Book.started(): Boolean = (lastPage ?: 0) > 0
 
 internal fun LibraryFilter.accepts(book: Book, now: Long): Boolean = when (this) {
     LibraryFilter.ALL -> true
 
     LibraryFilter.IN_PROGRESS -> book.started() && book.progress < 1f && !book.finished
+
+    LibraryFilter.WANT_TO_READ -> book.intent == ReadingIntent.WANT_TO_READ && !book.finished
 
     LibraryFilter.NOT_STARTED -> !book.started() && !book.finished
 
@@ -277,6 +296,9 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch { library.setIntent(book.id, intent) }
     }
 
+    /** Puts [book] on the "Want to read" list, or takes it off. */
+    fun toggleWanted(book: Book) = setIntent(book, book.toggledWanted())
+
     /** Marks [book] finished, or not finished (owner, M3T2). */
     fun toggleFinished(book: Book) {
         viewModelScope.launch { library.setFinished(book.id, !book.finished) }
@@ -386,6 +408,9 @@ class LibraryViewModel @Inject constructor(
                 it.book.started() && !it.book.finished && it.book.lastOpenedAtMillis != null
             }
                 .maxByOrNull { it.book.lastOpenedAtMillis ?: 0L },
+            wanted = all.filter {
+                LibraryFilter.WANT_TO_READ.accepts(it, now = 0)
+            }.sortedBy { it.book.title.lowercase() },
             filters = LibraryFilter.entries.filter { f -> f.type == null || all.any { it.book.details.type == f.type } }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())

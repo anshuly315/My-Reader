@@ -35,8 +35,17 @@ data class PageSpec(
     val justify: Boolean = true,
     val hyphenate: Boolean = true,
     /** The colours for syntax-highlighted code (Phase 4 M4); null draws code in one colour. */
-    val code: CodeColors? = null
+    val code: CodeColors? = null,
+    /** The space after a paragraph, as a multiple of the book's own. */
+    val paragraphSpacing: Float = 1f
 ) {
+    /** The space after a block of [style], in ems of body text: only running paragraphs follow [paragraphSpacing]. */
+    fun spaceAfterEm(style: TextStyle): Float {
+        val paragraph = !style.heading && !style.preformatted && style.marker == null &&
+            style.spaceAfterEm == TextStyle.BODY_SPACE_AFTER_EM
+        return if (paragraph) style.spaceAfterEm * paragraphSpacing else style.spaceAfterEm
+    }
+
     companion object {
         /** Line height in ems: the distance from one line's baseline to the next, as a multiple of the text size. */
         const val DEFAULT_LINE_SPACING = 1.5f
@@ -225,7 +234,7 @@ class Paginator(private val spec: PageSpec, private val boxSize: (Block) -> Pair
                 line += take
                 if (line < layout.lineCount) close(block.start + layout.getLineStart(line))
             }
-            y += spec.bodyPx * block.style.spaceAfterEm
+            y += spec.bodyPx * spec.spaceAfterEm(block.style)
         }
 
         /** A short listing (a diagram drawn with characters) that won't fit the page moves whole to the next. */

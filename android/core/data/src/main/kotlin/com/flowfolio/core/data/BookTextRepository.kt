@@ -2,10 +2,8 @@ package com.flowfolio.core.data
 
 import com.flowfolio.core.database.BookTextDao
 import com.flowfolio.core.database.BookTextEntity
-import com.flowfolio.core.model.LineSpacing
 import com.flowfolio.core.model.PageMargins
 import com.flowfolio.core.model.ReaderText
-import com.flowfolio.core.model.ReadingFont
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -42,13 +40,11 @@ class DefaultBookTextRepository @Inject constructor(private val dao: BookTextDao
 }
 
 private fun BookTextEntity.toModel() = ReaderText(
-    font = ReadingFont.entries.firstOrNull { it.name == font } ?: ReaderText().font,
     sizeSp = sizeSp,
-    lineSpacing = LineSpacing.entries.firstOrNull { it.name == lineSpacing } ?: ReaderText().lineSpacing,
     margins = PageMargins.entries.firstOrNull { it.name == margins } ?: ReaderText().margins,
     justify = justify,
     hyphenate = hyphenate
-)
+).withFont(font).withSpacing(lineSpacing)
 
 private fun ReaderText.toEntity(bookId: String) =
-    BookTextEntity(bookId, font.name, sizeSp, lineSpacing.name, margins.name, justify, hyphenate)
+    BookTextEntity(bookId, fontCode, sizeSp, spacingCode, margins.name, justify, hyphenate)

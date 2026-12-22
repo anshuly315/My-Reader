@@ -113,7 +113,7 @@ bool containsImage(FPDF_PAGEOBJECT obj, int depth) {
 }
 
 // Device-space rectangles (clipped to the bitmap) of the page's images; a form that holds images counts as a whole.
-std::vector<Rect> imageRects(FPDF_PAGE page, int offsetX, int offsetY, int pageW, int pageH, int w, int h) {
+std::vector<Rect> imageRects(FPDF_PAGE page, int offsetX, int offsetY, int pageW, int pageH, int turns, int w, int h) {
     std::vector<Rect> rects;
     int n = FPDFPage_CountObjects(page);
     for (int i = 0; i < n && rects.size() < 512; i++) {
@@ -122,8 +122,8 @@ std::vector<Rect> imageRects(FPDF_PAGE page, int offsetX, int offsetY, int pageW
         float l, b, r, t;
         if (!FPDFPageObj_GetBounds(obj, &l, &b, &r, &t)) continue;
         int x1, y1, x2, y2;
-        FPDF_PageToDevice(page, -offsetX, -offsetY, pageW, pageH, 0, l, t, &x1, &y1);
-        FPDF_PageToDevice(page, -offsetX, -offsetY, pageW, pageH, 0, r, b, &x2, &y2);
+        FPDF_PageToDevice(page, -offsetX, -offsetY, pageW, pageH, turns, l, t, &x1, &y1);
+        FPDF_PageToDevice(page, -offsetX, -offsetY, pageW, pageH, turns, r, b, &x2, &y2);
         Rect rc{std::max(0, std::min(x1, x2)), std::max(0, std::min(y1, y2)), std::min(w, std::max(x1, x2) + 1),
                 std::min(h, std::max(y1, y2) + 1)};
         if (rc.x0 < rc.x1 && rc.y0 < rc.y1) rects.push_back(rc);
@@ -257,9 +257,10 @@ JNIEXPORT jfloatArray JNICALL Java_com_flowfolio_core_pdf_pdfium_PdfiumNative_na
 
 // Renders the page scaled to pageW x pageH pixels with its top-left corner at (-offsetX, -offsetY) in the target
 // bitmap, so a full page uses offset 0 and a zoom tile uses the tile's position. The target is filled white first.
+// turns: clockwise quarter turns, 0 to 3; the sizes and offsets are the turned page's.
 JNIEXPORT jboolean JNICALL Java_com_flowfolio_core_pdf_pdfium_PdfiumNative_nativeRender(JNIEnv* env, jobject, jlong handle, jint index,
                                                                                           jobject bitmap, jint pageW, jint pageH,
-                                                                                          jint offsetX, jint offsetY, jint mode,
+                                                                                          jint offsetX, jint offsetY, jint turns, jint mode,
                                                                                           jint paper, jint ink) {
     AndroidBitmapInfo info;
     if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS || info.format != ANDROID_BITMAP_FORMAT_RGBA_8888) {
@@ -278,11 +279,12 @@ JNIEXPORT jboolean JNICALL Java_com_flowfolio_core_pdf_pdfium_PdfiumNative_nativ
                 FPDFBitmap_FillRect(target, 0, 0, w, h, 0xFFFFFFFF);
                 // REVERSE_BYTE_ORDER writes RGBA, which is Android's ARGB_8888 memory layout. ANNOT draws existing
                 // highlights and notes stored in the PDF.
-                FPDF_RenderPageBitmap(target, page, -offsetX, -offsetY, pageW, pageH, 0, FPDF_ANNOT | FPDF_REVERSE_BYTE_ORDER);
+                FPDF_RenderPageBitmap(target, page, -offsetX, -offsetY, pageW, pageH, turns,
+                                      FPDF_ANNOT | FPDF_REVERSE_BYTE_ORDER);
                 FPDFBitmap_Destroy(target);
                 if (mode != 0) {
                     tintPage(static_cast<uint8_t*>(pixels), w, h, static_cast<int>(info.stride),
-                             imageRects(page, offsetX, offsetY, pageW, pageH, w, h), mode == 2,
+                             imageRects(page, offsetX, offsetY, pageW, pageH, turns, w, h), mode == 2,
                              static_cast<uint32_t>(paper), static_cast<uint32_t>(ink));
                 }
                 ok = true;

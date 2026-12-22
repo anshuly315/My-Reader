@@ -71,6 +71,7 @@ import com.flowfolio.core.model.ControlsAutoHide
 import com.flowfolio.core.model.Options
 import com.flowfolio.core.model.PageTurn
 import com.flowfolio.core.model.PaperStyle
+import com.flowfolio.core.model.PaperTexture
 import com.flowfolio.core.model.UserSettings
 import com.flowfolio.core.model.allAtmospheres
 import com.flowfolio.core.model.atmosphereInForce
@@ -87,6 +88,7 @@ internal fun ColumnScope.ReaderSettingsContent(
     bookFont: android.graphics.Typeface? = null,
     flow: FlowState? = null,
     onFlow: ((Boolean, Boolean) -> Unit)? = null,
+    pdf: Boolean = false,
     viewModel: ReaderSettingsViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -140,7 +142,7 @@ internal fun ColumnScope.ReaderSettingsContent(
                     TextChoice(settings.text, bookFont, viewModel::setText)
                 }
 
-                ReaderTestTags.TAB_PAGE -> PageChoice(settings, viewModel)
+                ReaderTestTags.TAB_PAGE -> PageChoice(settings, viewModel, pdf)
 
                 else -> ControlsChoice(settings, viewModel)
             }
@@ -149,15 +151,43 @@ internal fun ColumnScope.ReaderSettingsContent(
 }
 
 /** Page (`ptab === 'page'`): the paper, the atmosphere, how pages turn, which way they run, and the spreads. */
+@Suppress("LongMethod") // one row per choice
 @Composable
-private fun PageChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
+private fun PageChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel, pdf: Boolean) {
     val reveal = LocalPaperReveal.current
+    val eInk = Options.eInk(settings.options)
     StackedOpt(stringResource(R.string.reader_paper)) {
-        PaperSwatches(settings.paperStyle) { style ->
-            if (reveal != null) reveal.change(style, viewModel::setPaperStyle) else viewModel.setPaperStyle(style)
+        PaperSwatches(settings.paperStyle.takeUnless { eInk }) { style ->
+            if (reveal != null &&
+                !eInk
+            ) {
+                reveal.change(style, viewModel::setPaperStyle)
+            } else {
+                viewModel.setPaperStyle(style)
+            }
         }
     }
+    OptRow(stringResource(R.string.reader_texture)) {
+        FlowFolioSegmented(
+            listOf(
+                stringResource(R.string.reader_texture_none),
+                stringResource(R.string.reader_texture_grain),
+                stringResource(R.string.reader_texture_linen),
+                stringResource(R.string.reader_texture_fibre)
+            ),
+            Options.paperTexture(settings.options).ordinal,
+            { viewModel.setOption(Options.PAPER_TEXTURE, PaperTexture.entries[it].name) },
+            modifier = Modifier.testTag(ReaderTestTags.SETTING_TEXTURE)
+        )
+    }
+    SwitchRow(
+        stringResource(R.string.reader_e_ink),
+        eInk,
+        ReaderTestTags.SETTING_E_INK,
+        sub = stringResource(R.string.reader_e_ink_sub)
+    ) { viewModel.setOption(Options.E_INK, if (it) "1" else "0") }
     AtmosphereRow(settings, viewModel::chooseAtmosphere)
+    if (pdf) PdfViewChoice(viewModel.pdfView(settings), viewModel::setPdfView)
     OptRow(stringResource(R.string.reader_turn)) {
         FlowFolioSegmented(
             listOf(
@@ -187,6 +217,25 @@ private fun PageChoice(settings: UserSettings, viewModel: ReaderSettingsViewMode
         divider = false,
         onChange = viewModel::setCoverAlone
     )
+}
+
+/** How this PDF's pages are shown, the file left as it is: white margins cut away, and pages turned. */
+@Composable
+private fun PdfViewChoice(view: Options.PdfView, onChange: (Options.PdfView) -> Unit) {
+    SwitchRow(
+        stringResource(R.string.reader_crop_margins),
+        view.crop,
+        ReaderTestTags.SETTING_CROP,
+        sub = stringResource(R.string.reader_crop_margins_sub)
+    ) { onChange(view.copy(crop = it)) }
+    OptRow(stringResource(R.string.reader_rotate)) {
+        FlowFolioSegmented(
+            listOf("0°", "90°", "180°", "270°"),
+            view.turns,
+            { onChange(view.copy(turns = it)) },
+            modifier = Modifier.testTag(ReaderTestTags.SETTING_ROTATE)
+        )
+    }
 }
 
 /** Which way this book's pages run (a per-book choice): right to left for Arabic, Hebrew and similar books. */
@@ -243,27 +292,13 @@ private fun ControlsChoice(settings: UserSettings, viewModel: ReaderSettingsView
         sounds?.let { s -> s.settings = s.settings.copy(riffleVolume = it) }
         sounds?.previewRiffle()
     }
-    BrightnessRow(settings, viewModel)
+    LightChoice(settings, viewModel)
     StackedOpt(stringResource(R.string.reader_orientation)) {
         FlowFolioSegmented(
             listOf(R.string.reader_orient_auto, R.string.reader_orient_portrait, R.string.reader_orient_landscape)
                 .map { stringResource(it) },
             Options.orientationIndex(settings.options),
             { viewModel.setOption(Options.ORIENTATION, Options.orientations[it]) },
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-    StackedOpt(stringResource(R.string.reader_blue_light)) {
-        FlowFolioSegmented(
-            listOf(
-                R.string.reader_blue_off,
-                R.string.reader_blue_low,
-                R.string.reader_blue_medium,
-                R.string.reader_blue_high
-            )
-                .map { stringResource(it) },
-            Options.blueLight(settings.options),
-            { viewModel.setOption(Options.BLUE_LIGHT, it.toString()) },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -294,23 +329,6 @@ private fun ControlsChoice(settings: UserSettings, viewModel: ReaderSettingsView
     )
 }
 
-@Composable
-private fun BrightnessRow(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
-    val brightnessOn = settings.readerBrightness >= 0f
-    val brightnessValue = if (brightnessOn) settings.readerBrightness.coerceIn(0f, 1f) else DEFAULT_SLIDER_BRIGHTNESS
-    SoundRow(
-        stringResource(R.string.reader_chip_brightness),
-        on = brightnessOn,
-        volume = brightnessValue,
-        tags = ReaderTestTags.SETTING_BRIGHTNESS to ReaderTestTags.SETTING_BRIGHTNESS_SLIDER,
-        volumeLabel = stringResource(R.string.reader_brightness_slider),
-        sliderAlwaysEnabled = true,
-        onToggle = { viewModel.setReaderBrightness(if (brightnessOn) -1f else DEFAULT_SLIDER_BRIGHTNESS) }
-    ) {
-        viewModel.setReaderBrightness(it.coerceIn(MIN_BRIGHTNESS, 1f))
-    }
-}
-
 /**
  * `.opt.col` with a switch: the sound's name and switch on one line, its loudness under it while it is on. Letting go
  * of the slider plays the sound at the new loudness (ADR-0026).
@@ -323,7 +341,6 @@ private fun SoundRow(
     volume: Float,
     tags: Pair<String, String>,
     volumeLabel: String,
-    sliderAlwaysEnabled: Boolean = false,
     onToggle: (Boolean) -> Unit,
     onVolume: (Float) -> Unit
 ) {
@@ -337,12 +354,11 @@ private fun SoundRow(
             )
             FlowFolioToggle(on, onToggle, Modifier.testTag(tags.first))
         }
-        if (on || sliderAlwaysEnabled) {
+        if (on) {
             FlowFolioSlider(
                 volume,
                 onValueChangeFinished = onVolume,
                 label = volumeLabel,
-                enabled = on || sliderAlwaysEnabled,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag(tags.second)
             )
         }
@@ -362,7 +378,7 @@ private val ControlsAutoHide.label: Int
 
 /** `.paper-sw`: a round swatch per paper showing "Aa" in its ink; the chosen one grows and gets a ring. */
 @Composable
-private fun PaperSwatches(selected: PaperStyle, onSelect: (PaperStyle) -> Unit) {
+private fun PaperSwatches(selected: PaperStyle?, onSelect: (PaperStyle) -> Unit) {
     val p = FlowFolio.palette
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(ReaderTestTags.PAPER_SWATCHES),
@@ -439,8 +455,6 @@ private val PaperStyle.label: Int
     }
 
 private val SWATCH = 34.dp
-private const val DEFAULT_SLIDER_BRIGHTNESS = 0.75f
-private const val MIN_BRIGHTNESS = 0.05f
 
 /**
  * The Reading Atmosphere on the "Aa" sheet's Page tab (owner, M5): the one in force, and a menu of the rest.

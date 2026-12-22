@@ -10,6 +10,13 @@ import com.flowfolio.feature.library.NotebookSection
  * the new home instead of nowhere.
  */
 internal object Destinations {
+    /** The shelves: a page of the Library tab since Home took their place in the bar. */
+    const val SHELVES = "shelves"
+
+    /** The reading statistics and the word flashcards, under the Notebook. */
+    const val STATS = "notebook/stats"
+    const val FLASHCARDS = "notebook/flashcards"
+
     const val FAVORITES = "favorites"
     const val BOOKMARKS = "bookmarks"
     const val ANNOTATIONS = "annotations"
@@ -49,10 +56,16 @@ internal object Destinations {
     /** The tab a route belongs to, ignoring its arguments; the retired routes count as their new homes' tabs. */
     fun tabOf(route: String?): TopLevel? {
         val base = route?.substringBefore('?')
-        return TopLevel.entries.firstOrNull { it.route == base } ?: when (redirectFor(base)) {
-            Redirect.LibraryFavorites -> TopLevel.Library
-            is Redirect.Notebook -> TopLevel.Notebook
-            null -> null
+        return TopLevel.entries.firstOrNull { it.route == base } ?: when (base) {
+            SHELVES -> TopLevel.Library
+
+            STATS, FLASHCARDS -> TopLevel.Notebook
+
+            else -> when (redirectFor(base)) {
+                Redirect.LibraryFavorites -> TopLevel.Library
+                is Redirect.Notebook -> TopLevel.Notebook
+                null -> null
+            }
         }
     }
 }

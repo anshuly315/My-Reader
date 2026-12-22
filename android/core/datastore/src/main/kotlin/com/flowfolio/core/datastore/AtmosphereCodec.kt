@@ -3,11 +3,9 @@ package com.flowfolio.core.datastore
 import com.flowfolio.core.model.Ambient
 import com.flowfolio.core.model.Atmosphere
 import com.flowfolio.core.model.DEFAULT_AMBIENT_VOLUME
-import com.flowfolio.core.model.LineSpacing
 import com.flowfolio.core.model.PageMargins
 import com.flowfolio.core.model.PaperStyle
 import com.flowfolio.core.model.ReaderText
-import com.flowfolio.core.model.ReadingFont
 
 /**
  * The reader's saved atmospheres as one preference string (owner, M5).
@@ -26,9 +24,9 @@ internal object AtmosphereCodec {
     fun encode(list: List<Atmosphere>): String = list.joinToString(RECORD.toString()) { a ->
         listOf(
             a.name.filterNot { it == FIELD || it == RECORD },
-            a.text.font.name,
+            a.text.fontCode,
             a.text.sizeSp.toString(),
-            a.text.lineSpacing.name,
+            a.text.spacingCode,
             a.text.margins.name,
             a.text.justify.toString(),
             a.text.hyphenate.toString(),
@@ -47,13 +45,11 @@ internal object AtmosphereCodec {
             Atmosphere(
                 name = f[0],
                 text = ReaderText(
-                    font = f[1].toEnumOr(ReadingFont.LITERATA),
                     sizeSp = f[2].toIntOrNull() ?: ReaderText.DEFAULT_SIZE_SP,
-                    lineSpacing = f[3].toEnumOr(LineSpacing.NORMAL),
                     margins = f[4].toEnumOr(PageMargins.NORMAL),
                     justify = f[5].toBooleanStrictOrNull() ?: true,
                     hyphenate = f[6].toBooleanStrictOrNull() ?: true
-                ),
+                ).withFont(f[1]).withSpacing(f[SPACING]),
                 paper = f[7].toEnumOr(PaperStyle.AUTO),
                 ambient = f[8].toEnumOr(Ambient.SILENCE),
                 volume = f[9].toFloatOrNull()?.coerceIn(0f, 1f) ?: DEFAULT_AMBIENT_VOLUME,
@@ -67,6 +63,9 @@ internal object AtmosphereCodec {
         enumValues<T>().firstOrNull { it.name == this } ?: fallback
 
     private const val FIELDS = 10
+
+    /** Line and paragraph spacing, in one field. */
+    private const val SPACING = 3
 
     /** Where the reader's own sound sits in a record; added after the first ten fields. */
     private const val SOUND_URI = 10

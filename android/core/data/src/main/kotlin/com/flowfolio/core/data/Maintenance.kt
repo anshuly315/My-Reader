@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
  * copies, in its own private storage, are deleted -- which is what [LibraryRepository.delete] already does per book,
  * and why a reset is built out of it rather than out of a hammer on the database.
  */
+@Suppress("LongParameterList") // everything a reset has to empty
 @Singleton
 class Maintenance @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -28,6 +29,7 @@ class Maintenance @Inject constructor(
     private val shelves: ShelfRepository,
     private val dictionary: DictionaryRepository,
     private val translations: TranslationRepository,
+    private val flashcards: FlashcardStore,
     @IoDispatcher private val io: CoroutineDispatcher
 ) {
     /**
@@ -65,6 +67,7 @@ class Maintenance @Inject constructor(
         // left is what was never tied to one.
         dictionary.removeAll()
         translations.clearHistory()
+        flashcards.clear()
         clearCache()
         Unit
     }

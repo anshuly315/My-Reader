@@ -103,6 +103,11 @@ class ShelfPageViewModel @Inject constructor(
         viewModelScope.launch { library.setFavorite(book.id, !book.favorite) }
     }
 
+    /** Puts [book] on the "Want to read" list, or takes it off. */
+    fun toggleWanted(book: Book) {
+        viewModelScope.launch { library.setIntent(book.id, book.toggledWanted()) }
+    }
+
     /** Marks [book] finished, or not finished (owner, M3T2). */
     fun toggleFinished(book: Book) {
         viewModelScope.launch { library.setFinished(book.id, !book.finished) }

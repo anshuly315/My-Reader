@@ -6,6 +6,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **A Home tab.** The app opens on the book you are reading, your streak and week, today's goal, your "Want to read"
+  list, what you read recently, the words due for review and the free books, under a painted kingfisher that sleeps in
+  dark themes. The tabs are now Home, Library, Notebook, Tools and Settings; Shelves is beside Books in the Library.
+- **Paper you can feel.** Aa → Page adds paper textures, a warmth slider, and an E-Ink mode: plain black on
+  white with nothing moving.
+- **Statistics.** In the Notebook: time read today, this week and this year, your streak, a calendar shaded by how much
+  you read each day (tap a day for its books), and the month's most read books.
+- **Flashcards.** The words you define or translate become cards in the Notebook. A word you know comes back after 1,
+  3, 7, 16 and then 35 days; one you miss is asked again.
+- **A clearer reader bar.** The buttons have their names under them, and a new Light button holds brightness and warmth.
+- **A sleep timer for Read aloud**: 10 to 60 minutes, or the end of the chapter.
+- **Crop and rotate a PDF while reading.** Aa → Page cuts the white margins or turns the pages, for that book only. The
+  file is not changed.
+- **Paragraph spacing, and your own fonts.** Four spacings for reflowed text, and Add font takes a TTF or OTF file.
+- **"Want to read".** Mark a book from its menu; the list has a chip in the Library and a row on Home.
+- **Shelves in the backup folder**, with "Want to read". Notes and progress for books that are not on this phone are
+  now kept in the folder; before, a new phone's first backup could drop them.
 - **The app is now called Pagewell.** Your library, settings and highlights stay as they are. Pagewell is based on
   FlowFolio, which is credited in Settings → About → Open-source licences.
 - **Plainer names.** Dynamic Flow is now Fit text to screen, Narrator Mode is Read aloud, a VoiceMark is a voice note,
@@ -30,6 +47,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   size the pinch changes the view as before.
 
 ### Under the hood
+- ADR-0061: the Home tab; `shelves` is a page of the Library tab, and one `LibraryViewModel` serves both tabs.
+- No database change: the statistics read `reading_sessions`, the flashcards' standings are a small text file
+  (`FlashcardStore`), and own fonts and paragraph spacing are stored inside the existing text settings.
+- PDF pages are cropped and turned by `ViewedPdfDocument`, and the reader's bitmaps by PDFium (`RenderRegion.turns`).
 - ADR-0060: the display name changes, while the application id, the `com.flowfolio` packages, the database, and the
   backup and sync file names stay. Cloud builds number themselves (`versionCode` plus the run number).
 - `docs/brand/pagewell-icon/make_icon.py` draws the launcher layers and the notification glyph (standard library only).

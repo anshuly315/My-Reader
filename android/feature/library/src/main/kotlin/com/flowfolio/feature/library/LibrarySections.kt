@@ -16,14 +16,16 @@ import com.flowfolio.core.model.StatsBand
 
 /**
  * The top of the library under its header (ADR-0052): the stats band (unless hidden), Continue reading, the folded
- * reading-goal card, and the chips.
+ * reading-goal card, and the chips. Without [homeParts], Continue reading and the goal are left to the Home tab.
  */
+@Suppress("LongParameterList")
 internal fun LazyListScope.libraryTop(
     state: LibraryUiState,
     actions: LibraryActions,
     stats: LibraryStats,
     wide: Boolean,
-    gutter: Dp
+    gutter: Dp,
+    homeParts: Boolean = true
 ) {
     val goal = GoalStatus(stats.libraryGoal, stats.periodReadMillis)
     if (state.statsBand != StatsBand.HIDDEN) {
@@ -37,7 +39,7 @@ internal fun LazyListScope.libraryTop(
             )
         }
     }
-    state.continueReading?.let { hero ->
+    state.continueReading?.takeIf { homeParts }?.let { hero ->
         item(key = "hero") {
             ContinueReadingCard(
                 hero,
@@ -48,7 +50,7 @@ internal fun LazyListScope.libraryTop(
             )
         }
     }
-    if (!wide) {
+    if (homeParts && !wide) {
         item(key = "goal") {
             GoalCard(
                 goal,
@@ -92,7 +94,7 @@ internal fun LazyListScope.shelfSections(state: LibraryUiState, actions: Library
  * The list index of [shelfId]'s shelf heading, matching the items [LibraryContent] emits; null when it has none. A
  * shelf is two items in the library: its heading and its one row of books.
  */
-internal fun rowIndex(state: LibraryUiState, shelfId: Long, wide: Boolean): Int? {
+internal fun rowIndex(state: LibraryUiState, shelfId: Long, wide: Boolean, homeParts: Boolean = true): Int? {
     val rows = shelfRows(state.items, state.shelves, state.sortRank)
     val row = rows.indexOfFirst { it.shelf?.id == shelfId }
     if (state.view != LibraryView.SHELF || state.filter != LibraryFilter.ALL || row < 0) return null
@@ -100,8 +102,8 @@ internal fun rowIndex(state: LibraryUiState, shelfId: Long, wide: Boolean): Int?
         true,
         state.importing,
         state.statsBand != StatsBand.HIDDEN,
-        state.continueReading != null,
-        !wide,
+        homeParts && state.continueReading != null,
+        homeParts && !wide,
         true
     ).count { it }
     return before + row * 2

@@ -96,6 +96,8 @@ data class LibraryActions(
     /** Makes a book a favourite, or not; marks it finished, or not (owner, M3T2). */
     val onFavorite: ((Book) -> Unit)? = null,
     val onFinished: ((Book) -> Unit)? = null,
+    /** Puts a book on the "Want to read" list, or takes it off; null hides the menu entry. */
+    val onWanted: ((Book) -> Unit)? = null,
     /** The book's ribbons; null hides the menu entry. */
     val onBookmarks: ((Book) -> Unit)? = null,
     /** The book's highlights and notes; null hides the Continue Reading shortcut and menu entry. */
@@ -153,6 +155,7 @@ fun LibraryScreen(
     onDictionary: (Book) -> Unit = {},
     onOpenNotebook: (NotebookSection) -> Unit = {},
     onOpenDiscover: () -> Unit = {},
+    onOpenShelves: () -> Unit = {},
     scrollToShelf: Long? = null,
     onScrolledToShelf: () -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel(),
@@ -230,6 +233,7 @@ fun LibraryScreen(
                 onFlow = rememberDynamicFlowSwitch(viewModel),
                 onFavorite = viewModel::toggleFavorite,
                 onFinished = viewModel::toggleFinished,
+                onWanted = viewModel::toggleWanted,
                 onOpenShelf = onOpenShelf,
                 onReadingGoal = openGoal,
                 onStat = { target ->
@@ -263,7 +267,8 @@ fun LibraryScreen(
             ),
             found,
             scrollToShelf,
-            onScrolledToShelf
+            onScrolledToShelf,
+            onShelves = onOpenShelves
         )
     }
     LibraryDialogs(state.dialog, viewModel)
@@ -317,7 +322,7 @@ private fun LibrarySelectionDialogs(
 
 /** The snackbar the library's messages show in. */
 @Composable
-private fun rememberMessages(viewModel: LibraryViewModel): SnackbarHostState {
+internal fun rememberMessages(viewModel: LibraryViewModel): SnackbarHostState {
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
@@ -343,7 +348,7 @@ private fun rememberRemoveFolder(viewModel: LibraryViewModel): (FolderEntry) -> 
 
 /** Locate for a moved or missing book: the system picker, then the book is pointed at the file chosen. */
 @Composable
-private fun rememberLocate(viewModel: LibraryViewModel): (Book) -> Unit {
+internal fun rememberLocate(viewModel: LibraryViewModel): (Book) -> Unit {
     var relinkBookId by rememberSaveable { mutableStateOf<String?>(null) }
     val relinkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val id = relinkBookId
@@ -369,13 +374,19 @@ fun LibraryContent(
     actions: LibraryActions,
     search: SearchResults = SearchResults(),
     scrollToShelf: Long? = null,
-    onScrolledToShelf: () -> Unit = {}
+    onScrolledToShelf: () -> Unit = {},
+    /**
+     * Opens the shelves, beside the books in this tab. With it the page leaves Continue reading and the goal card to
+     * the Home tab; null shows them here, without the switch to the shelves.
+     */
+    onShelves: (() -> Unit)? = null
 ) {
     val chrome = LocalChromePadding.current
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     var searching by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
     val list = rememberLazyListState()
     val wide = libraryWide()
+    val homeParts = onShelves == null
     val fixedColumns = com.flowfolio.core.designsystem.LocalLibraryColumns.current
     val coverScale = com.flowfolio.core.designsystem.LocalCoverScale.current
     val perRow = if (fixedColumns > 0) {
@@ -394,7 +405,7 @@ fun LibraryContent(
     LaunchedEffect(scrollToShelf, state.loading, state.shelves) {
         val target = scrollToShelf ?: return@LaunchedEffect
         if (state.loading) return@LaunchedEffect
-        val index = rowIndex(state, target, wide)
+        val index = rowIndex(state, target, wide, homeParts)
         if (index != null) list.animateScrollToItem(index)
         onScrolledToShelf()
     }
@@ -427,7 +438,14 @@ fun LibraryContent(
         ) {
             item(key = "header") {
                 Column(Modifier.padding(horizontal = gutter).reveal(0)) {
-                    LibraryHeader(state, wide, actions, canSelect = selectable.isNotEmpty())
+                    LibraryHeader(
+                        state,
+                        wide,
+                        actions,
+                        canSelect = selectable.isNotEmpty(),
+                        goalButton = !wide || !homeParts
+                    )
+                    onShelves?.let { LibraryParts(LibraryPart.BOOKS, it, Modifier.padding(top = 14.dp)) }
                     selection?.let {
                         SelectionRow(it, selectable, actions.onDeleteChosen, onAddToShelf = actions.onShelveChosen)
                     }
@@ -437,7 +455,7 @@ fun LibraryContent(
                 }
             }
             if (state.importing) item(key = "importing") { ImportProgress(state.importProgress) }
-            libraryBody(state, actions, stats, wide, perRow, gutter)
+            libraryBody(state, actions, stats, wide, perRow, gutter, homeParts)
         }
         FlowFolioSnackbarHost(
             snackbar,
@@ -473,7 +491,8 @@ private fun LazyListScope.libraryBody(
     stats: LibraryStats,
     wide: Boolean,
     perRow: Int,
-    gutter: androidx.compose.ui.unit.Dp
+    gutter: androidx.compose.ui.unit.Dp,
+    homeParts: Boolean
 ) {
     when {
         state.loading -> Unit
@@ -481,7 +500,7 @@ private fun LazyListScope.libraryBody(
         state.libraryEmpty -> item(key = "empty") { EmptyLibrary(actions) }
 
         else -> {
-            libraryTop(state, actions, stats, wide, gutter)
+            libraryTop(state, actions, stats, wide, gutter, homeParts)
             when {
                 state.filter == LibraryFilter.FOLDERS -> folderRoots(state, actions)
 
