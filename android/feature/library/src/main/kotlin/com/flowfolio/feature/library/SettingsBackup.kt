@@ -182,14 +182,13 @@ private fun lastSynced(at: Long): String = if (at <= 0L) {
     ).toString()
 }
 
-private fun syncMessage(resources: Resources, done: FolderSyncSummary?): String =
-    when {
-        done == null -> resources.getString(R.string.sync_failed)
+private fun syncMessage(resources: Resources, done: FolderSyncSummary?): String = when {
+    done == null -> resources.getString(R.string.sync_failed)
 
-        else -> resources.getString(
-            R.string.sync_done,
-            done.booksMerged,
-            if (done.settingsFetched) 1 else 0,
-            done.marksMerged
-        )
-    }
+    else -> resources.getString(
+        R.string.sync_done,
+        done.booksMerged,
+        if (done.settingsFetched) 1 else 0,
+        done.marksMerged
+    )
+}
