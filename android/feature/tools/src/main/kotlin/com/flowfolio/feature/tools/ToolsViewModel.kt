@@ -11,7 +11,6 @@ import androidx.lifecycle.viewModelScope
 import com.flowfolio.core.pdftools.PageRanges
 import com.flowfolio.core.pdftools.PdfToolException
 import com.flowfolio.core.pdftools.PdfToolkit
-import com.flowfolio.core.pdftools.SizeResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -33,6 +32,8 @@ data class ToolsState(
     val options: ToolOptions = ToolOptions(),
     val running: Boolean = false,
     val results: List<File> = emptyList(),
+    /** For results that are a smaller copy: how big the original was. */
+    val before: Map<File, Long> = emptyMap(),
     /** One line about how the run went: an error, or what was saved. */
     val message: String? = null,
     val failed: Boolean = false
@@ -124,9 +125,11 @@ class ToolsViewModel @Inject constructor(
         _state.update { it.copy(running = true, message = null, failed = false, results = emptyList()) }
         prefs.edit().putString(OPTIONS_KEY + tool.name, s.options.encode()).apply()
         viewModelScope.launch {
+            note = null
+            before = emptyMap()
             try {
                 val results = kit.run { execute(tool, s.files.map { it.file }, s.options) }
-                _state.update { it.copy(running = false, results = results, message = note.also { note = null }) }
+                _state.update { it.copy(running = false, results = results, before = before, message = note) }
             } catch (e: PdfToolException) {
                 _state.update { it.copy(running = false, message = e.message, failed = true) }
             }
@@ -161,17 +164,7 @@ class ToolsViewModel @Inject constructor(
                 }
             )
 
-            PdfTool.COMPRESS -> {
-                val target =
-                    (o.targetMb.replace(',', '.').toDoubleOrNull() ?: throw bad("Target size must be a number."))
-                        .takeIf { it >= 0.05 } ?: throw bad("Target size must be at least 0.05 MB.")
-                val f = pdf("compressed")
-                val r = kit.compressToSize(first, f, (target * MEGABYTE).toLong(), !o.keepText) { step ->
-                    _state.update { it.copy(message = step, failed = false) }
-                }
-                note = compressNote(first.length(), r, target)
-                listOf(f)
-            }
+            PdfTool.COMPRESS -> compress(input, out, o)
 
             PdfTool.PROTECT -> listOf(
                 pdf("protected").also {
@@ -228,24 +221,52 @@ class ToolsViewModel @Inject constructor(
 
     private var note: String? = null
 
-    private fun mb(bytes: Long) = String.format(java.util.Locale.US, "%.2f MB", bytes / MEGABYTE)
+    /** The original size of each compressed file, for the list of results. */
+    private var before: Map<File, Long> = emptyMap()
 
-    private fun compressNote(before: Long, r: SizeResult, target: Double): String = when {
-        before <= target * MEGABYTE -> "This PDF is already ${mb(before)}, under the target. Nothing was changed."
-
-        r.reached && r.flattened -> "Made ${mb(
-            r.bytes
-        )} from ${mb(before)}. Pages were turned into pictures to fit, so text can't be selected."
-
-        r.reached -> "Made ${mb(r.bytes)} from ${mb(before)}."
-
-        !r.triedPictures ->
-            "Could not reach the target while keeping the text. The smallest it gets is " +
-                "${mb(
-                    r.bytes
-                )} (from ${mb(before)}). Choose “Pictures if needed” to go smaller (text then can't be selected)."
-
-        else -> "Could not reach the target. The smallest this PDF gets is ${mb(r.bytes)} (from ${mb(before)})."
+    /**
+     * Compresses each of [input] into [out]. Files that could not be made smaller have no result, and one that can't be
+     * read does not stop the others.
+     */
+    private fun compress(input: List<File>, out: File, o: ToolOptions): List<File> {
+        val target = if (o.compress == CompressMode.TARGET) {
+            val mb = o.targetMb.trim().replace(',', '.').toDoubleOrNull() ?: throw bad("Target size must be a number.")
+            if (mb < 0.05) throw bad("Target size must be at least 0.05 MB.")
+            (mb * MEGABYTE).toLong()
+        } else {
+            null
+        }
+        val pictures = pictureSettings(o)
+        if (target == null && pictures == null) {
+            throw bad("Picture resolution must be from 36 to 600 dpi, and quality from 1 to 100.")
+        }
+        val names = _state.value.files.associate { it.file to it.name }
+        val done = mutableListOf<Pair<Compressed, File>>()
+        input.forEachIndexed { i, file ->
+            val name = names[file] ?: file.name
+            val result = File(out, "${file.nameWithoutExtension}-compressed.pdf")
+            val prefix = if (input.size > 1) "${i + 1} of ${input.size}: " else ""
+            fun step(text: String) = _state.update { it.copy(message = prefix + text, failed = false) }
+            step("Reading $name…")
+            val report = try {
+                kit.readable {
+                    if (target != null) {
+                        val r = kit.compressToSize(file, result, target, !o.keepText, ::step)
+                        Compressed(name, file.length(), r.bytes.takeIf { result.exists() }, target, r)
+                    } else {
+                        Compressed(name, file.length(), kit.compress(file, result, pictures, ::step))
+                    }
+                }
+            } catch (e: PdfToolException) {
+                if (input.size == 1) throw e
+                Compressed(name, file.length(), null, error = e.message)
+            }
+            done += report to result
+        }
+        note = compressReport(done.map { it.first })
+        val made = done.filter { it.first.after != null }
+        before = made.associate { (report, file) -> file to report.before }
+        return made.map { it.second }
     }
 
     private fun bad(message: String) = PdfToolException(message)

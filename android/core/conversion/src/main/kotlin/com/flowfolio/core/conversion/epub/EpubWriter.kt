@@ -6,6 +6,7 @@ import com.flowfolio.core.conversion.ir.Chapter
 import com.flowfolio.core.conversion.ir.Document
 import com.flowfolio.core.conversion.stage.Linking
 import java.io.OutputStream
+import java.time.Instant
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -21,6 +22,12 @@ class EpubWriter(private val doc: Document, private val bookId: String, private 
 
     /** "rtl" for an Arabic book, else "ltr": the pages' direction and the package's page-progression-direction. */
     private val dir = if (doc.rightToLeft) "rtl" else "ltr"
+
+    /**
+     * Every entry's time: the package's own modified time, not the clock, so writing the same book twice gives the
+     * same bytes (the zip format keeps times in 2-second steps, and two writes could straddle one).
+     */
+    private val entryTime = runCatching { Instant.parse(modified).toEpochMilli() }.getOrDefault(FALLBACK_TIME)
 
     fun write(out: OutputStream, images: Map<String, ByteArray>, chapters: List<Chapter> = doc.chapters) {
         ZipOutputStream(out).use { zip ->
@@ -161,7 +168,7 @@ class EpubWriter(private val doc: Document, private val bookId: String, private 
     }
 
     private fun text(zip: ZipOutputStream, name: String, content: String) {
-        zip.putNextEntry(ZipEntry(name))
+        zip.putNextEntry(ZipEntry(name).apply { time = entryTime })
         zip.write(content.toByteArray(Charsets.UTF_8))
         zip.closeEntry()
     }
@@ -170,6 +177,7 @@ class EpubWriter(private val doc: Document, private val bookId: String, private 
     private fun stored(zip: ZipOutputStream, name: String, bytes: ByteArray) {
         val entry = ZipEntry(name).apply {
             method = ZipEntry.STORED
+            time = entryTime
             size = bytes.size.toLong()
             compressedSize = bytes.size.toLong()
             crc = CRC32().also { it.update(bytes) }.value
@@ -182,6 +190,9 @@ class EpubWriter(private val doc: Document, private val bookId: String, private 
     companion object {
         const val SPEC_VERSION = "1.2.0"
         private const val POSITIONS = 10_000_000L
+
+        /** 2000-01-01T00:00:00Z, for a [modified] that is not an ISO-8601 instant. */
+        private const val FALLBACK_TIME = 946_684_800_000L
 
         private const val CONTAINER = """<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
