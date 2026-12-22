@@ -1,5 +1,6 @@
 package com.flowfolio.feature.library
 
+import android.content.res.Resources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.flowfolio.core.data.FolderSyncSummary
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.model.Options
@@ -42,6 +45,7 @@ private fun Note(message: String?) {
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 internal fun SyncBackupGroups(settings: UserSettings, actions: SettingsActions) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -53,7 +57,7 @@ internal fun SyncBackupGroups(settings: UserSettings, actions: SettingsActions) 
                         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }
                     }.isSuccess
                 }
-                message = context.getString(if (ok) R.string.backup_saved else R.string.backup_failed)
+                message = resources.getString(if (ok) R.string.backup_saved else R.string.backup_failed)
             }
         }
     }
@@ -67,9 +71,9 @@ internal fun SyncBackupGroups(settings: UserSettings, actions: SettingsActions) 
                 }
                 val n = text?.let { actions.onImportSettings(it) } ?: -1
                 message = if (n < 0) {
-                    context.getString(R.string.backup_not_a_backup)
+                    resources.getString(R.string.backup_not_a_backup)
                 } else {
-                    context.getString(R.string.backup_restored, n)
+                    resources.getString(R.string.backup_restored, n)
                 }
             }
         }
@@ -78,8 +82,8 @@ internal fun SyncBackupGroups(settings: UserSettings, actions: SettingsActions) 
     val pickSync = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             scope.launch {
-                syncNote = context.getString(R.string.sync_running)
-                syncNote = syncMessage(context, actions.onSyncFolder(uri))
+                syncNote = resources.getString(R.string.sync_running)
+                syncNote = syncMessage(resources, actions.onSyncFolder(uri))
             }
         }
     }
@@ -106,8 +110,8 @@ internal fun SyncBackupGroups(settings: UserSettings, actions: SettingsActions) 
             Divider()
             ActionRow(R.string.sync_now, R.string.sync_now_detail) {
                 scope.launch {
-                    syncNote = context.getString(R.string.sync_running)
-                    syncNote = syncMessage(context, actions.onSyncFolder(null))
+                    syncNote = resources.getString(R.string.sync_running)
+                    syncNote = syncMessage(resources, actions.onSyncFolder(null))
                 }
             }
             Divider()
@@ -128,14 +132,14 @@ internal fun SyncBackupGroups(settings: UserSettings, actions: SettingsActions) 
 /** Library → Finding books: scan the remembered folders, the whole phone, and fill in missing details. */
 @Composable
 internal fun LibraryUpkeepGroup(actions: SettingsActions, order: Int) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
     Group(R.string.library_upkeep_group, order) {
         ActionRow(R.string.library_scan, R.string.library_scan_detail) {
             scope.launch {
-                message = context.getString(R.string.library_scanning)
-                message = context.getString(R.string.library_scanned, actions.onScanFolders())
+                message = resources.getString(R.string.library_scanning)
+                message = resources.getString(R.string.library_scanned, actions.onScanFolders())
             }
         }
         Divider()
@@ -143,11 +147,11 @@ internal fun LibraryUpkeepGroup(actions: SettingsActions, order: Int) {
         Divider()
         ActionRow(R.string.library_fill, R.string.library_fill_detail) {
             scope.launch {
-                message = context.getString(R.string.library_filling)
+                message = resources.getString(R.string.library_filling)
                 val n = actions.onFillDetails { done, total ->
-                    message = context.getString(R.string.library_fill_progress, done, total)
+                    message = resources.getString(R.string.library_fill_progress, done, total)
                 }
-                message = context.getString(R.string.library_filled, n)
+                message = resources.getString(R.string.library_filled, n)
             }
         }
         Note(message)
@@ -178,14 +182,13 @@ private fun lastSynced(at: Long): String = if (at <= 0L) {
     ).toString()
 }
 
-private fun syncMessage(context: android.content.Context, done: com.flowfolio.core.data.FolderSyncSummary?): String =
-    when {
-        done == null -> context.getString(R.string.sync_failed)
+private fun syncMessage(resources: Resources, done: FolderSyncSummary?): String = when {
+    done == null -> resources.getString(R.string.sync_failed)
 
-        else -> context.getString(
-            R.string.sync_done,
-            done.booksMerged,
-            if (done.settingsFetched) 1 else 0,
-            done.marksMerged
-        )
-    }
+    else -> resources.getString(
+        R.string.sync_done,
+        done.booksMerged,
+        if (done.settingsFetched) 1 else 0,
+        done.marksMerged
+    )
+}
