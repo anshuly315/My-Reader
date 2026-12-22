@@ -605,6 +605,14 @@ class LibraryViewModel @Inject constructor(
             .forEach { if (eraseFiles) library.deleteFromStorage(it.id) else library.delete(it.id) }
     }
 
+    /** Select mode's delete (owner, 2026-12-12): removes the chosen books, or also erases their files. */
+    fun deleteChosen(ids: Set<String>, eraseFiles: Boolean = false) = viewModelScope.launch {
+        ids.forEach { if (eraseFiles) library.deleteFromStorage(it) else library.delete(it) }
+    }
+
+    /** Pinch on the library's covers saves their size, or the fixed number of columns (owner, 2026-12-12). */
+    fun onLayoutOption(key: String, value: String) = viewModelScope.launch { settingsRepo.setOption(key, value) }
+
     fun onConfirmDelete(book: Book) = viewModelScope.launch {
         dismissDialog()
         library.delete(book.id)
