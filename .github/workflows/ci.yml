@@ -106,6 +106,16 @@ jobs:
         # PDFs through the Linux PDFium build).
         # The app has two editions; its debug variant, tests and lint are the Essential edition's (`essentialDebug`).
         run: ./gradlew spotlessCheck detekt lintDebug :app:lintEssentialDebug testDebugUnitTest :app:testEssentialDebugUnitTest assembleDebug --continue
+      - name: Show lint errors
+        # Gradle prints only each module's first lint error; list them all here, so a failure can be read in the log.
+        if: failure()
+        run: |
+          find android -path '*lint_intermediate_text_report*' -name 'lint-results-*.txt' | sort | while read -r f; do
+            grep -q 'Error:' "$f" || continue
+            echo "::group::$f"
+            grep -A4 'Error:' "$f"
+            echo "::endgroup::"
+          done
       - name: Upload debug APK
         # Build output, not a check: a full artifact quota must not fail a build whose checks passed (2026-10-28).
         continue-on-error: true

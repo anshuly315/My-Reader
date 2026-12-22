@@ -149,7 +149,8 @@ class PdfToolkit @Inject constructor(@ApplicationContext private val context: Co
         load(input).use2 { d ->
             val drop = checked(pages, d.numberOfPages).toSortedSet()
             require(drop.size < d.numberOfPages) { "That would remove every page." }
-            drop.reversed().forEach { d.removePage(it - 1) }
+            // sortedDescending, not reversed(): on a SortedSet that is Java 21's API, missing before Android 15.
+            drop.sortedDescending().forEach { d.removePage(it - 1) }
             save(d, output)
         }
     }

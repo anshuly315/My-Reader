@@ -29,7 +29,7 @@ internal object DiscoverModule {
                 val details = BookDetails(
                     description = book.summary.ifBlank { null },
                     language = book.languages.firstOrNull(),
-                    subjects = book.subjects.take(12),
+                    subjects = book.subjects.take(MAX_SUBJECTS),
                     authorBio = book.authorYears.ifBlank { null }
                 )
                 library.updateDetails(r.book.id, book.title, book.authors.joinToString(", ").ifBlank { null }, details)
@@ -47,3 +47,6 @@ internal object DiscoverModule {
         }
     }
 }
+
+/** The most subjects kept from a catalog book's details. */
+private const val MAX_SUBJECTS = 12

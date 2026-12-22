@@ -48,8 +48,10 @@ class CatalogTest {
 
     @Test
     fun archiveSearchAndDetails() {
-        val search = """{"response":{"numFound":50,"docs":[{"identifier":"moby00melv","title":"Moby Dick","creator":"Herman Melville","downloads":12,"language":"eng"}]}}"""
-        val meta = """{"files":[{"name":"moby.epub"},{"name":"scan files/page.jpg"},{"name":"moby book.pdf"}],"metadata":{"description":"<p>A whale.</p>"}}"""
+        val search = """{"response":{"numFound":50,"docs":[{"identifier":"moby00melv","title":"Moby Dick",""" +
+            """"creator":"Herman Melville","downloads":12,"language":"eng"}]}}"""
+        val meta = """{"files":[{"name":"moby.epub"},{"name":"scan files/page.jpg"},{"name":"moby book.pdf"}],""" +
+            """"metadata":{"description":"<p>A whale.</p>"}}"""
         val src = ArchiveSource({ if (it.contains("advancedsearch")) search else meta })
         val page = src.search("moby", 1)
         assertEquals(2, page.nextPage)
@@ -65,7 +67,8 @@ class CatalogTest {
     @Test
     fun downloadSavesPreferredFileWithSafeName() {
         val dir = createTempDirectory().toFile()
-        val book = CatalogBook("x", "1", "Odd/Name: Book?", emptyList(), files = listOf(BookFile("https://e.org/a.pdf", "PDF"), BookFile("https://e.org/a.epub", "EPUB")))
+        val files = listOf(BookFile("https://e.org/a.pdf", "PDF"), BookFile("https://e.org/a.epub", "EPUB"))
+        val book = CatalogBook("x", "1", "Odd/Name: Book?", emptyList(), files = files)
         val f = download(book, dir) { url -> url.toByteArray() }
         assertEquals("OddName Book.epub", f.name)
         assertEquals("https://e.org/a.epub", f.readText())
