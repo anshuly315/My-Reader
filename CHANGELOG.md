@@ -9,6 +9,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - **A Home tab.** The app opens on the book you are reading, your streak and week, today's goal, your "Want to read"
   list, what you read recently, the words due for review and the free books, under a painted kingfisher that sleeps in
   dark themes. The tabs are now Home, Library, Notebook, Tools and Settings; Shelves is beside Books in the Library.
+- **Twelve painted bookmarks.** Settings → Reading, or Aa → Page, changes the plain ribbon for a kingfisher, a lotus, a
+  glass of chai and nine more. The colour you mark a page with shows as a narrow ribbon under the picture.
+- **Pictures where a page was bare.** An empty library or notebook, a search with no results, no internet, a finished
+  book and a reading streak each have a painting of their own, with a version for dark themes.
+- **Kinds of book at a glance.** Free books opens with eight round pictures, from Fiction to Spiritual; tap one to
+  search the catalog for it.
 - **Paper you can feel.** Aa → Page adds paper textures, a warmth slider, and an E-Ink mode: plain black on
   white with nothing moving.
 - **Statistics.** In the Notebook: time read today, this week and this year, your streak, a calendar shaded by how much
@@ -58,6 +64,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   size the pinch changes the view as before.
 
 ### Under the hood
+- `SceneArt` and `BookmarkDesignPicker` in `:core:designsystem`, `Category` in `:feature:tools`; the choice is the
+  `bookmark_design` option. The pictures are our own and add about 1.2 MB to the app.
 - ADR-0061: the Home tab; `shelves` is a page of the Library tab, and one `LibraryViewModel` serves both tabs.
 - No database change: the statistics read `reading_sessions`, the flashcards' standings are a small text file
   (`FlashcardStore`), and own fonts and paragraph spacing are stored inside the existing text settings.

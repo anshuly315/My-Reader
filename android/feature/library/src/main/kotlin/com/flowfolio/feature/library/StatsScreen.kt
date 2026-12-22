@@ -59,6 +59,8 @@ import com.flowfolio.core.designsystem.FlowFolioIconButton
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalChromePadding
+import com.flowfolio.core.designsystem.Scene
+import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.reveal
 import com.flowfolio.core.model.Book
@@ -101,6 +103,7 @@ internal fun StatsContent(state: ReadingStatsState, onBack: () -> Unit) {
             }
             if (history != null) {
                 val month = shown?.let(YearMonth::parse) ?: YearMonth.from(history.today)
+                if (history.streak > 0) item { StreakArt(history.streak, Modifier.reveal(1)) }
                 item { Figures(history, state.finishedThisYear, Modifier.reveal(1)) }
                 item { CalendarCard(history, month, state.books, { shown = it.toString() }, Modifier.reveal(2)) }
                 item { MonthBooks(history, month, state.books, Modifier.reveal(3)) }
@@ -108,6 +111,17 @@ internal fun StatsContent(state: ReadingStatsState, onBack: () -> Unit) {
         }
     }
 }
+
+/** A garland and lamps over the days read in a row. */
+@Composable
+private fun StreakArt(streak: Int, modifier: Modifier) =
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        SceneArt(Scene.STREAK)
+        Text(
+            pluralStringResource(R.plurals.home_streak, streak, streak),
+            style = FlowFolioType.sectionTitle.copy(color = FlowFolio.palette.ink)
+        )
+    }
 
 /** A page under a tab: Back, its title and a line under it. */
 @Composable

@@ -12,4 +12,19 @@
     <string name="flow_carry_body">This takes a little while and happens in the background, so you can keep reading. You\'ll get a notification when your highlights, notes and bookmarks are across.</string>
     <string name="flow_carry_ok">Got it</string>
     <string name="own_font_refused">That file isn’t a font this phone can show. Choose a .ttf or .otf file.</string>
+
+    <!-- The bookmark designs -->
+    <string name="bookmark_design_ribbon">Ribbon</string>
+    <string name="bookmark_design_kingfisher">Kingfisher</string>
+    <string name="bookmark_design_lotus">Lotus</string>
+    <string name="bookmark_design_leaf">Leaf</string>
+    <string name="bookmark_design_night">Night</string>
+    <string name="bookmark_design_boat">Boat</string>
+    <string name="bookmark_design_marigold">Marigold</string>
+    <string name="bookmark_design_mountains">Mountains</string>
+    <string name="bookmark_design_elephant">Elephant</string>
+    <string name="bookmark_design_chai">Chai</string>
+    <string name="bookmark_design_lantern">Lantern</string>
+    <string name="bookmark_design_butterfly">Butterfly</string>
+    <string name="bookmark_design_mango">Mango</string>
 </resources>

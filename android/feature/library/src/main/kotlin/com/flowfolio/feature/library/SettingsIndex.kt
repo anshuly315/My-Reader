@@ -111,6 +111,7 @@ internal val SettingsIndex: Map<SettingsPage, List<Int>> = mapOf(
         R.string.reading_volume_off,
         R.string.reading_volume_down,
         R.string.reading_volume_up,
+        R.string.reading_bookmark,
         R.string.reading_screen,
         R.string.reading_blue,
         R.string.reading_orientation,

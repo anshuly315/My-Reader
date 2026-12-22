@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.flowfolio.core.designsystem.BookmarkDesignPicker
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioSegmented
 import com.flowfolio.core.designsystem.FlowFolioSlider
@@ -168,7 +169,7 @@ internal fun LibraryExtras(settings: UserSettings, actions: SettingsActions) {
     LibraryUpkeepGroup(actions, 8)
 }
 
-/** Reading, after spreads and turns: what taps and the volume buttons do, warmth and orientation. */
+/** Reading, after spreads and turns: what taps and the volume buttons do, the bookmark, warmth and orientation. */
 @Suppress("LongMethod")
 @Composable
 internal fun ReadingExtras(settings: UserSettings, actions: SettingsActions) {
@@ -218,7 +219,15 @@ internal fun ReadingExtras(settings: UserSettings, actions: SettingsActions) {
             )
         }
     }
-    Group(R.string.reading_screen, 4) {
+    Group(R.string.reading_bookmark, 4) {
+        Choice(R.string.reading_bookmark_detail) {
+            BookmarkDesignPicker(
+                Options.bookmarkDesign(o),
+                { actions.onOption(Options.BOOKMARK_DESIGN, it.name) }
+            )
+        }
+    }
+    Group(R.string.reading_screen, 5) {
         Choice(R.string.reading_blue) {
             FlowFolioSlider(
                 Options.warmth(o),

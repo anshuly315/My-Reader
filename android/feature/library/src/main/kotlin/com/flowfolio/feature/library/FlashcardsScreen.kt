@@ -45,6 +45,8 @@ import com.flowfolio.core.designsystem.FlowFolioButton
 import com.flowfolio.core.designsystem.FlowFolioProgressBar
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Motion
+import com.flowfolio.core.designsystem.Scene
+import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeBottom
 import com.flowfolio.core.designsystem.chromeStart
@@ -184,10 +186,11 @@ private fun Answers(turned: Boolean, onTurn: () -> Unit, onAnswer: (Boolean) -> 
 private fun RoundOver(round: FlashcardRound, onMore: () -> Unit, onBack: () -> Unit) {
     val p = FlowFolio.palette
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 56.dp, horizontal = 16.dp),
+        Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        SceneArt(if (round.any) Scene.FINISHED else Scene.EMPTY_NOTEBOOK)
         Text(
             when {
                 !round.any -> stringResource(R.string.flashcards_empty)

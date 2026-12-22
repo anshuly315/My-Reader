@@ -324,6 +324,7 @@
     <string name="reader_texture_grain">Grain</string>
     <string name="reader_texture_linen">Linen</string>
     <string name="reader_texture_fibre">Fibre</string>
+    <string name="reader_bookmark_design">Bookmark design</string>
     <string name="reader_e_ink">E-Ink look</string>
     <string name="reader_e_ink_sub">Black on pale grey, no colour, no page animation</string>
     <string name="reader_crop_margins">Crop margins</string>
