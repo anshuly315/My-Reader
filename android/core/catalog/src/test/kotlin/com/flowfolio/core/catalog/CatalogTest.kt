@@ -30,16 +30,31 @@ class CatalogTest {
         </feed>
     """.trimIndent()
 
+    /** As the site answers, cut down: the edition without pictures first, then the one with them. */
     private val gutenbergBook = """
         <feed xmlns="http://www.w3.org/2005/Atom" xmlns:dcterms="http://purl.org/dc/terms/">
-          <title>Pride and Prejudice</title>
+          <title>Pride and Prejudice by Jane Austen</title>
+          <entry>
+            <id>urn:gutenberg:1342:2</id>
+            <title>Pride and Prejudice</title>
+            <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">
+              <p>This edition had all images removed.</p>
+              <p>
+              Summary:
+              "Pride and Prejudice" is a classic. (This is an automatically generated summary.)
+              </p>
+              <p>Author: Austen, Jane, 1775-1817</p></div></content>
+            <author><name>Austen, Jane</name></author>
+            <category scheme="http://purl.org/dc/terms/LCSH" term="Courtship -- Fiction"/>
+            <category scheme="http://purl.org/dc/terms/LCC" term="PR" label="Language and Literatures"/>
+            <category scheme="http://purl.org/dc/terms/DCMIType" term="Text"/>
+            <dcterms:language>en</dcterms:language>
+            <link type="application/epub+zip" rel="http://opds-spec.org/acquisition"
+                  href="https://www.gutenberg.org/ebooks/1342.epub.noimages"/>
+          </entry>
           <entry>
             <id>urn:gutenberg:1342:3</id>
             <title>Pride and Prejudice</title>
-            <author><name>Austen, Jane</name></author>
-            <category scheme="http://purl.org/dc/terms/LCSH" term="Courtship -- Fiction"/>
-            <dcterms:language>en</dcterms:language>
-            <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>A classic.</p></div></content>
             <link type="application/epub+zip" rel="http://opds-spec.org/acquisition"
                   href="https://www.gutenberg.org/ebooks/1342.epub3.images"/>
           </entry>
@@ -67,7 +82,7 @@ class CatalogTest {
         assertEquals(listOf("Jane Austen"), full.authors)
         assertEquals(listOf("en"), full.languages)
         assertEquals(listOf("Courtship -- Fiction"), full.subjects)
-        assertEquals("A classic.", full.summary)
+        assertEquals("\"Pride and Prejudice\" is a classic.", full.summary)
     }
 
     @Test
@@ -108,7 +123,7 @@ class CatalogTest {
     }
 
     @Test
-    fun archiveAsksOnlyForBooksFreeToKeepAndInPlainWords() {
+    fun archiveAsksOnlyForOldBooksAndInPlainWords() {
         var asked = ""
         ArchiveSource({
             asked = URLDecoder.decode(it, "UTF-8")
@@ -116,7 +131,14 @@ class CatalogTest {
         }, thisYear = 2026).search("Alice: (a tale) OR \"not")
         assertTrue(asked, "q=(Alice a tale or not) AND mediatype:texts" in asked)
         assertTrue(asked, "date:[1000-01-01 TO 1930-12-31]" in asked)
-        assertTrue(asked, "licenseurl:*publicdomain*" in asked)
+    }
+
+    @Test
+    fun libraryNamesReadNaturally() {
+        assertEquals("Lewis Carroll", plainName("Carroll, Lewis, 1832-1898"))
+        assertEquals("Lewis Carroll", plainName("Carroll, Lewis"))
+        assertEquals("Homer", plainName("Homer"))
+        assertEquals("Smith, Elder, and Co.", plainName("Smith, Elder, and Co."))
     }
 
     @Test(expected = IllegalArgumentException::class)

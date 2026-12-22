@@ -26,8 +26,8 @@ had no way to use any other catalog, and a download was held in memory whole and
 - **The reader's own catalogs** (`OpdsSource`, `SavedCatalog`): an address is opened once to check it is a catalog, is
   named by its own title and is kept on the phone only. Folders, next pages and search work where the catalog has them.
 - **https only**, as before; `http://` links in old feeds are asked for over https. A feed with a DOCTYPE is refused.
-- **The Internet Archive** keeps its search API, limited to items marked public domain or Creative Commons, or dated
-  more than 95 years ago. Uploads there are unchecked, and its most downloaded are often recent books.
+- **The Internet Archive** keeps its search API, limited to items dated more than 95 years ago. Uploads there are
+  unchecked: recent bestsellers appear among those marked public domain or Creative Commons, so the marks are not used.
 - **Downloads** (`Downloader`) go straight to disk and continue after a dropped connection, or on the next try, when
   the server can confirm the file is unchanged (`If-Range`). Parts older than a week are deleted.
 

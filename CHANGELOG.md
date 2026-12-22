@@ -9,7 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - **Your own book catalogs.** Free books now has "Add a catalog": type the address of any OPDS catalog that works
   without signing in, then browse its folders, search it and add its EPUBs and PDFs to your library.
 - **Free books from the source.** Project Gutenberg is searched on its own site, and the Internet Archive shows only
-  books marked free to share or published more than 95 years ago.
+  books published more than 95 years ago.
 - **Downloads that carry on.** A book shows how much has arrived, and continues where it stopped if the connection
   drops.
 - **Ask AI.** Select text and tap the sparkle beside Define and Translate: the passage is explained, defined in its

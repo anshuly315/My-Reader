@@ -160,10 +160,26 @@ class GutenbergSource(private val http: Http = UrlHttp) : CatalogSource {
         return CatalogPage(books, feed.next)
     }
 
-    override fun details(book: CatalogBook): CatalogBook = book.withDetails(http)
+    /** A book's feed has an edition without pictures as well, often first, and describes it in labelled paragraphs. */
+    override fun details(book: CatalogBook): CatalogBook {
+        val url = book.detailsUrl ?: return book
+        val editions = Opds.parse(http.get(url), url, id).books
+        val files = editions.flatMap { it.files }
+        val best = files.firstOrNull { it.url.endsWith(".epub3.images") }
+            ?: files.firstOrNull { it.url.endsWith(".epub.images") }
+        val about = editions.firstOrNull()
+        return book.copy(
+            files = listOfNotNull(best) + (files - setOfNotNull(best)),
+            languages = about?.languages.orEmpty(),
+            subjects = about?.subjects.orEmpty(),
+            summary = about?.let { SUMMARY.find(it.summary)?.groupValues?.get(1) }.orEmpty().take(MAX_SUMMARY)
+        )
+    }
 
     private companion object {
         const val BASE = "https://www.gutenberg.org"
+        val SUMMARY =
+            Regex("Summary: (.*?)(?: \\(This is an automatically generated summary|\\s+Reading Level:|\\s+Author:|$)")
         val BOOK = Regex("/ebooks/(\\d+)\\.opds")
     }
 }
@@ -178,14 +194,15 @@ internal fun CatalogBook.withDetails(http: Http): CatalogBook {
         authors = authors.ifEmpty { full.authors },
         languages = languages.ifEmpty { full.languages },
         subjects = subjects.ifEmpty { full.subjects },
-        summary = summary.ifEmpty { full.summary },
+        summary = summary.ifEmpty { full.summary }.take(MAX_SUMMARY),
         coverUrl = coverUrl ?: full.coverUrl
     )
 }
 
 /**
- * The Internet Archive's texts that are free to keep: marked public domain or Creative Commons, or published more
- * than 95 years ago. Anyone can upload there, so without that the most downloaded are often recent books.
+ * The Internet Archive's texts published more than 95 years ago, which are public domain in the US. Anyone can upload
+ * there, and recent bestsellers are among the items marked public domain or Creative Commons, so those marks do not
+ * count.
  */
 class ArchiveSource(
     private val http: Http = UrlHttp,
@@ -193,14 +210,13 @@ class ArchiveSource(
 ) : CatalogSource {
     override val id = "archive"
     override val name = "Internet Archive"
-    override val about = "Old and openly licensed books, many of them scans."
+    override val about = "Books published more than 95 years ago, many of them scans."
 
     override fun search(query: String, page: String?): CatalogPage {
         val number = page?.toInt() ?: 1
         val words = searchWords(query)
         val subject = if (words.isEmpty()) "" else "($words) AND "
-        val free = "(licenseurl:*publicdomain* OR licenseurl:*creativecommons* " +
-            "OR date:[1000-01-01 TO ${thisYear - COPYRIGHT_YEARS - 1}-12-31])"
+        val free = "date:[1000-01-01 TO ${thisYear - COPYRIGHT_YEARS - 1}-12-31]"
         val q = enc(
             "${subject}mediatype:texts AND NOT access-restricted-item:true AND (format:EPUB OR format:PDF) AND $free"
         )
@@ -216,7 +232,7 @@ class ArchiveSource(
                 source = id,
                 id = item,
                 title = d.list("title").firstOrNull() ?: item,
-                authors = d.list("creator"),
+                authors = d.list("creator").map(::plainName),
                 languages = d.list("language"),
                 coverUrl = "https://archive.org/services/img/$item",
                 pageUrl = "https://archive.org/details/$item",
@@ -242,7 +258,7 @@ class ArchiveSource(
             BookFile("https://archive.org/download/${enc(book.id)}/$path", format)
         }
         val about = (meta["metadata"] as? JsonObject)?.list("description")?.joinToString(" ").orEmpty()
-        return book.copy(files = files, summary = plainText(about))
+        return book.copy(files = files, summary = plainText(about).take(MAX_SUMMARY))
     }
 
     /** The query as plain words: its search language gives `:`, brackets and AND/OR/NOT a meaning of their own. */
@@ -264,8 +280,14 @@ private const val MAX_SUMMARY = 600
 private val TAGS = Regex("<[^>]+>")
 private val SPACES = Regex("\\s+")
 
-/** [html] without its tags, shortened to fit a book's description. */
-internal fun plainText(html: String): String = html.replace(TAGS, " ").replace(SPACES, " ").trim().take(MAX_SUMMARY)
+/** [html] without its tags, on one line. */
+internal fun plainText(html: String): String = html.replace(TAGS, " ").replace(SPACES, " ").trim()
+
+private val LIBRARY_NAME = Regex("([^,]+), ([^,]+?)(?:, (?:b\\. |ca\\. )?\\d{3,4}\\??-?(?:\\d{3,4}\\??)?)?")
+
+/** "Carroll, Lewis, 1832-1898", as libraries file it, is "Lewis Carroll"; any other name stays as it is. */
+internal fun plainName(name: String): String =
+    LIBRARY_NAME.matchEntire(name.trim())?.let { "${it.groupValues[2]} ${it.groupValues[1]}" } ?: name
 
 /** The catalogs every reader has; their own come after these. */
 fun defaultSources(): List<CatalogSource> = listOf(GutenbergSource(), ArchiveSource())

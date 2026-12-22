@@ -137,7 +137,9 @@ private class AtomFeed(private val url: String, private val source: String) {
             title = entry.text("title"),
             authors = entry.children("author").map { it.text("name") }.filter { it.isNotEmpty() },
             languages = entry.children("language").map { it.textContent.trim() }.filter { it.isNotEmpty() },
+            // Library shelf codes and media types are categories too, and mean little to a reader.
             subjects = entry.children("category")
+                .filter { c -> CODES.none { c.getAttribute("scheme").endsWith(it) } }
                 .map { it.getAttribute("label").ifEmpty { it.getAttribute("term") } }
                 .filter { it.isNotEmpty() },
             summary = plainText(entry.text("summary").ifEmpty { entry.text("content") }),
@@ -145,6 +147,10 @@ private class AtomFeed(private val url: String, private val source: String) {
             files = files,
             detailsUrl = links.firstOrNull { files.isEmpty() && "type=entry" in it.type }?.href
         )
+    }
+
+    private companion object {
+        val CODES = listOf("/LCC", "/DCMIType")
     }
 
     private fun cover(links: List<Link>): String? =
