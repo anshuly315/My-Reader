@@ -18,6 +18,9 @@ private fun configureTest(test: Test) = test.jvmArgs(robolectricJvmArgs)
 
 internal fun Project.configureAndroidApplication(ext: ApplicationExtension) = with(ext) {
     compileSdk = libs.version("compileSdk").toInt()
+    // The app strips debug symbols from native code with this NDK. Without it the plugin looks for its own default NDK
+    // and, when that is not installed, packages the PDFium bridge with its symbols (1.7 MB more).
+    ndkVersion = Pdfium.NDK_VERSION
     defaultConfig {
         minSdk = libs.version("minSdk").toInt()
         targetSdk = libs.version("targetSdk").toInt()
