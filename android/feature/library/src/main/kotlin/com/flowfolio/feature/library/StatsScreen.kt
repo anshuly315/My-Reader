@@ -24,6 +24,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -125,7 +127,7 @@ internal fun PageHeader(title: Int, slogan: Int, onBack: () -> Unit, modifier: M
 @Composable
 private fun Figures(history: ReadingHistory, finished: Int, modifier: Modifier) {
     val today = history.today
-    val week = today.with(WeekFields.of(Locale.getDefault()).dayOfWeek(), 1)
+    val week = today.with(WeekFields.of(shownLocale()).dayOfWeek(), 1)
     val figures = listOf(
         R.string.reading_stats_today to readTime(history.millisOn(today)),
         R.string.reading_stats_week to readTime(history.millis(week, today)),
@@ -175,7 +177,7 @@ private fun CalendarCard(
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    month.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())),
+                    month.format(DateTimeFormatter.ofPattern("LLLL yyyy", shownLocale())),
                     style = FlowFolioType.sectionTitle.merge(FlowFolio.title),
                     modifier = Modifier.weight(1f)
                 )
@@ -220,14 +222,14 @@ private fun MonthButton(label: Int, enabled: Boolean, turn: Float, onClick: () -
 @Composable
 private fun MonthGrid(history: ReadingHistory, month: YearMonth, picked: LocalDate?, onPick: (LocalDate) -> Unit) {
     val p = FlowFolio.palette
-    val first = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+    val first = WeekFields.of(shownLocale()).firstDayOfWeek
     val lead = Math.floorMod(month.atDay(1).dayOfWeek.value - first.value, DAYS)
     val cells = List(lead) { null } + (1..month.lengthOfMonth()).map(month::atDay)
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(Modifier.clearAndSetSemantics {}) {
             repeat(DAYS) { i ->
                 Text(
-                    first.plus(i.toLong()).narrow(),
+                    first.plus(i.toLong()).narrow(shownLocale()),
                     style = FlowFolioType.body.copy(fontSize = 12.sp, color = p.ink3),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
@@ -249,7 +251,12 @@ private fun MonthGrid(history: ReadingHistory, month: YearMonth, picked: LocalDa
     }
 }
 
-internal fun DayOfWeek.narrow(): String = getDisplayName(DayStyle.NARROW_STANDALONE, Locale.getDefault())
+/** The phone's language, read so that a page follows a change of it. */
+@Composable
+@ReadOnlyComposable
+internal fun shownLocale(): Locale = LocalConfiguration.current.locales[0]
+
+internal fun DayOfWeek.narrow(locale: Locale): String = getDisplayName(DayStyle.NARROW_STANDALONE, locale)
 
 @Composable
 private fun DayCell(day: LocalDate, history: ReadingHistory, picked: Boolean, onClick: () -> Unit, modifier: Modifier) {
@@ -344,8 +351,9 @@ private fun DayDetail(day: LocalDate, history: ReadingHistory, books: Map<String
 private fun readTimeOrNone(millis: Long) =
     if (millis <= 0L) stringResource(R.string.reading_stats_none) else readTime(millis)
 
+@Composable
 private fun dateText(day: LocalDate): String =
-    day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))
+    day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(shownLocale()))
 
 /** The month's books, the most read first, each with a bar against the first. */
 @Composable

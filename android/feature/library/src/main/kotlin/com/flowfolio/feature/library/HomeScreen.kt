@@ -73,7 +73,6 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.WeekFields
-import java.util.Locale
 
 /** Where Home leads. */
 data class HomeLinks(
@@ -181,7 +180,7 @@ internal fun HomeContent(
                 HomeHeader(
                     title = stringResource(greeting(LocalTime.now().hour)),
                     slogan = reading.history?.today
-                        ?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.getDefault()))
+                        ?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(shownLocale()))
                         .orEmpty(),
                     modifier = Modifier.padding(horizontal = gutter).reveal(0)
                 )
@@ -323,7 +322,7 @@ private fun StartReadingCard(empty: Boolean, onLibrary: () -> Unit, modifier: Mo
 private fun WeekCard(history: ReadingHistory, onOpen: () -> Unit, modifier: Modifier) {
     val p = FlowFolio.palette
     val shape = RoundedCornerShape(22.dp)
-    val first = history.today.with(WeekFields.of(Locale.getDefault()).dayOfWeek(), 1)
+    val first = history.today.with(WeekFields.of(shownLocale()).dayOfWeek(), 1)
     Column(
         modifier
             .fillMaxWidth()
@@ -362,7 +361,10 @@ private fun WeekCard(history: ReadingHistory, onOpen: () -> Unit, modifier: Modi
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Text(day.dayOfWeek.narrow(), style = FlowFolioType.body.copy(fontSize = 12.sp, color = p.ink3))
+                    Text(
+                        day.dayOfWeek.narrow(shownLocale()),
+                        style = FlowFolioType.body.copy(fontSize = 12.sp, color = p.ink3)
+                    )
                     Box(
                         Modifier
                             .size(26.dp)

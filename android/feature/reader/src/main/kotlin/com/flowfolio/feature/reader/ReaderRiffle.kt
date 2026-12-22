@@ -274,6 +274,12 @@ internal fun boardColors(tone: PageTone): BoardColors = when (tone) {
         dark = Color(0xFFD5CFC4),
         pageColor = Color(0xFFD8D0C5)
     )
+
+    PageTone.E_INK -> BoardColors(
+        main = Color(0xFFEFEFEF),
+        dark = Color(0xFFBDBDBD),
+        pageColor = Color(0xFFCFCFCF)
+    )
 }
 
 /** A bookmark's flag colour; the default red is the ribbon's, so the strip draws it lighter (owner decision 3). */
