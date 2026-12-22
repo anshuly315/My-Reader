@@ -19,7 +19,7 @@ enum class PdfTool(
     REMOVE(R.string.tool_remove, R.string.tool_remove_sub, Glyph.Trash),
     ROTATE(R.string.tool_rotate, R.string.tool_rotate_sub, Glyph.Refresh),
     REORDER(R.string.tool_reorder, R.string.tool_reorder_sub, Glyph.Direction),
-    COMPRESS(R.string.tool_compress, R.string.tool_compress_sub, Glyph.Storage),
+    COMPRESS(R.string.tool_compress, R.string.tool_compress_sub, Glyph.Storage, ToolInput.MANY_PDF),
     PROTECT(R.string.tool_protect, R.string.tool_protect_sub, Glyph.Bookmark),
     UNLOCK(R.string.tool_unlock, R.string.tool_unlock_sub, Glyph.Select),
     METADATA(R.string.tool_metadata, R.string.tool_metadata_sub, Glyph.Edit),
@@ -33,6 +33,9 @@ enum class PdfTool(
     SPLIT_BOOKMARKS(R.string.tool_split_bookmarks, R.string.tool_split_bookmarks_sub, Glyph.Sort),
     REMOVE_ANNOTATIONS(R.string.tool_remove_annotations, R.string.tool_remove_annotations_sub, Glyph.Trash),
     COMPARE(R.string.tool_compare, R.string.tool_compare_sub, Glyph.Select, ToolInput.MANY_PDF);
+
+    /** Whether the order of the chosen files changes the result. */
+    val usesOrder: Boolean get() = this == MERGE || this == COMPARE
 
     /** Whether the tool lets the reader choose pages. */
     val usesPages: Boolean get() = this in setOf(EXTRACT, REMOVE, ROTATE, REORDER, PDF_TO_IMAGES)
@@ -59,7 +62,11 @@ data class ToolOptions(
     val dpi: String = "150",
     val jpeg: Boolean = false,
     val perSheet: Int = 4,
+    val compress: CompressMode = CompressMode.TARGET,
     val targetMb: String = "5",
+    /** Compress, custom: the sharpness pictures keep (dots per inch as drawn) and their JPEG quality (percent). */
+    val pictureDpi: String = "150",
+    val pictureQuality: String = "70",
     /** Compress: never redraw pages as pictures, so text stays searchable and selectable. */
     val keepText: Boolean = true
 ) {
@@ -80,7 +87,10 @@ data class ToolOptions(
         "dpi" to dpi,
         "jpeg" to jpeg,
         "perSheet" to perSheet,
+        "compress" to compress.name,
         "targetMb" to targetMb,
+        "pictureDpi" to pictureDpi,
+        "pictureQuality" to pictureQuality,
         "keepText" to keepText
     ).joinToString("\n") { (k, v) -> "$k=${v.toString().replace("\n", " ")}" }
 
@@ -105,7 +115,10 @@ data class ToolOptions(
                 dpi = m["dpi"] ?: d.dpi,
                 jpeg = m["jpeg"]?.toBooleanStrictOrNull() ?: d.jpeg,
                 perSheet = m["perSheet"]?.toIntOrNull() ?: d.perSheet,
+                compress = CompressMode.entries.firstOrNull { it.name == m["compress"] } ?: d.compress,
                 targetMb = m["targetMb"] ?: d.targetMb,
+                pictureDpi = m["pictureDpi"] ?: d.pictureDpi,
+                pictureQuality = m["pictureQuality"] ?: d.pictureQuality,
                 keepText = m["keepText"]?.toBooleanStrictOrNull() ?: d.keepText
             )
         }

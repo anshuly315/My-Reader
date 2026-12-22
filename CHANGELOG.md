@@ -13,6 +13,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - **PDF tools.** A new Tools tab runs seventeen tools on the phone, with nothing uploaded: merge, split, extract and
   delete pages, rotate, reorder, watermark, page numbers, compress, add and remove a password, edit details, crop,
   flatten forms, pictures to PDF, PDF to pictures and extract text.
+- **A better Compress.** Choose Light, Balanced, Strong, your own picture resolution and quality, or a target size, for
+  one PDF or several at once, and see each file's size before and after. Books that are mostly text now get smaller too,
+  with nothing on the page changed. Pictures are reduced to suit the size they are drawn at, pictures repeated on many
+  pages shrink everywhere, and colours that could come out wrong stay right. When a PDF can't be made smaller, the
+  tool says so instead of saving a copy.
 - **Select all in the Library.** Sort and view → Select (or press and hold a book → Select) chooses books in the
   Library itself; the bar under the title offers Select all, Add to shelf and Delete for the books under the chip.
 - **Swipe between the Library's chips.** Swipe left or right across the Library to move to the next or previous
@@ -22,6 +27,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   size the pinch changes the view as before.
 
 ### Under the hood
+- Compress: `PdfCompressor`, `PictureShrinker` (in place; only grey, RGB and palette pictures, since PDFBox for Android
+  misreads print colours), `PictureSizes` (drawn size from the page content) and `CompactPdfWriter` (object streams, an
+  xref stream and shared duplicate streams, which PDFBox 2 can't write).
 - `:core:ai` (providers behind `AiProvider`, `AiService`, `AiPrompts`, Keystore-sealed API key, pinned on-device model
   download), `:core:pdftools` (`PdfToolkit` on PDFBox for Android, `PageRanges`) and `:feature:tools` (Tools tab, AI
   settings, Ask AI sheet). New dependencies: PDFBox for Android 2.0.27.0 and LiteRT-LM 0.18.0 (Apache-2.0; `docs/licenses.md`).
