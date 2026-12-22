@@ -1,4 +1,4 @@
-"""Writes Pagewell's icon, "Leaf book": two leaf-shaped pages open like a book, with a bookmark between them (ADR-0060).
+"""Writes Pagewell's icon, "Leaf book": two leaf-shaped pages open like a book, with a bookmark between them (ADR-0062).
 
     python -I make_icon.py <repository root>
 

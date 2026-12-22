@@ -54,7 +54,7 @@ jobs:
           fi
       - name: Build the APK
         run: |
-          # Every cloud build gets a higher number, so the app can tell that a newer one exists (ADR-0060).
+          # Every cloud build gets a higher number, so the app can tell that a newer one exists (ADR-0062).
           base=$(sed -n 's/^flowfolio.versionCode=//p' gradle.properties)
           name=$(sed -n 's/^flowfolio.versionName=//p' gradle.properties)
           code=$((base + GITHUB_RUN_NUMBER))

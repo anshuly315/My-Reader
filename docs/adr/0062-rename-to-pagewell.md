@@ -1,4 +1,4 @@
-# ADR-0060: Rename the app to Pagewell and keep its application id
+# ADR-0062: Rename the app to Pagewell and keep its application id
 
 - **Status:** Accepted (product owner chose the name, 2026-12-22)
 - **Date:** 2026-12-22

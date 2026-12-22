@@ -265,7 +265,7 @@ class Updates @Inject constructor(
 
         /**
          * What a release calls itself: its tag, or the version in its APK's [apkName] for the rolling "latest" release
-         * the cloud build replaces each time (ADR-0060).
+         * the cloud build replaces each time (ADR-0062).
          */
         fun versionOf(tag: String, apkName: String): String =
             if (tag == ROLLING_TAG) APK_VERSION.find(apkName)?.groupValues?.get(1) ?: tag else tag.removePrefix("v")

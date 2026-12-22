@@ -4,7 +4,7 @@ Read this first. Keep it current: update at the end of every phase.
 
 ## Current phase
 
-**The app is called Pagewell since 2026-12-22 (ADR-0060).** FlowFolio is the project it is based on; the name stays in
+**The app is called Pagewell since 2026-12-22 (ADR-0062).** FlowFolio is the project it is based on; the name stays in
 code, packages, the application id, ADRs and the history below. User-facing words also changed: Dynamic Flow = "Fit
 text to screen", Narrator Mode = "Read aloud", VoiceMark = "Voice note", ribbon = "Bookmark", riffle bar = "Page
 slider", detour = "Return point". Use the new words in any text a reader sees. Updates are read from
@@ -598,7 +598,7 @@ Locally, `-Pflowfolio.corpus=<dir>` points `CorpusTest` at another folder (e.g. 
     Gradle's connected run uninstalls the test APK and hides crashes: when a run reports 0 tests, install both APKs and
     run `am instrument -w -r -e class ... -e androidx.benchmark.enabledRules BaselineProfile` by hand.
 49. **The launcher icon is generated.** `app/src/main/res/drawable/ic_launcher_*.xml` come from
-    `docs/brand/pagewell-icon/make_icon.py` (Leaf book, ADR-0060), as does the notification glyph
+    `docs/brand/pagewell-icon/make_icon.py` (Leaf book, ADR-0062), as does the notification glyph
     `ic_stat_flowfolio.xml`; `flowfolio_icon.png` (splash, rail) is a render of its `pagewell-icon.svg`. Change the
     script and regenerate rather than editing the XML by hand. `icon-concepts/` is FlowFolio's earlier icon.
 48. **Room is at schema v22** (v22: `book_tags`; v21: `book_text`). The migration tests replay the committed schema JSON
@@ -818,7 +818,7 @@ become a required check (known issue 6), and F-Droid submission is possible when
 
 ## Decision log
 
-ADRs 0001–0060 in `docs/adr/`: record decisions, monorepo, licensing policy, uv, Android build
+ADRs 0001–0062 in `docs/adr/`: record decisions, monorepo, licensing policy, uv, Android build
 structure, minSdk 29, Hilt, CI design, on-device conversion engine (supersedes 0002 in part and 0004),
 PDFium via own JNI bridge, vendored pagecurl, Phase 1 modules, reader memory budget, design language and Night
 pages (0014), annotations (0016), online services (0017), on-device translation (0018, supersedes the
@@ -828,4 +828,4 @@ no ffmpeg because only an address is extracted), updating from the releases page
 release identity after the signing key was lost (0049, accepted; supersedes the key-custody part of 0042), release-channel
 renumbering (0050, accepted 2026-11-07: 3–4 alpha, 5–6 canary, 7 beta), offline neural TTS via `sherpa-onnx` with
 Kokoro and Piper voice packs (0051, accepted 2026-11-08), the Quiet Library design overhaul (0052), and Narrator Mode
-in the background with a media session and two players (0053, 2026-11-10). The OCR engine is ADR-0054 (Phase 7 M1). ADR-0055 (accepted 2026-11-12) measures the Arabic engines' agreement by letter pairs, bar 0.66. ADR-0056 dark reader chrome, ADR-0057 a smaller app (per-processor APKs, downloadable packs), ADR-0058 two editions and resumable pack downloads, ADR-0059 Narrator Mode on the phone's speech engine (supersedes 0051). ADR-0060 renames the app to Pagewell and keeps its application id.
+in the background with a media session and two players (0053, 2026-11-10). The OCR engine is ADR-0054 (Phase 7 M1). ADR-0055 (accepted 2026-11-12) measures the Arabic engines' agreement by letter pairs, bar 0.66. ADR-0056 dark reader chrome, ADR-0057 a smaller app (per-processor APKs, downloadable packs), ADR-0058 two editions and resumable pack downloads, ADR-0059 Narrator Mode on the phone's speech engine (supersedes 0051). ADR-0060 reads online book catalogs over OPDS. ADR-0062 renames the app to Pagewell and keeps its application id (0061 is the Home tab, on its own branch).
