@@ -93,7 +93,7 @@ enum class Glyph(internal val pathData: String, internal val stroke: Float = 2f,
             "M16.5 3v2.5c0 3-4.5 4.5-4.5 6.5s4.5 3.5 4.5 6.5V21"
     ),
 
-    /** Text wrapping onto the next line: "Fit text to screen", the book reflowed (ADR-0045, ADR-0060). */
+    /** Text wrapping onto the next line: "Fit text to screen", the book reflowed (ADR-0045, ADR-0062). */
     DynamicFlow("M4 5.5h16 M4 11.5h12.5a3.2 3.2 0 0 1 0 6.4H12 M14.5 15.4L12 17.9l2.5 2.5 M4 17.9h4"),
 
     /** A wrench: the Tools tab. */

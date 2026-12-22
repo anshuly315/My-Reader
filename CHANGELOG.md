@@ -62,7 +62,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - No database change: the statistics read `reading_sessions`, the flashcards' standings are a small text file
   (`FlashcardStore`), and own fonts and paragraph spacing are stored inside the existing text settings.
 - PDF pages are cropped and turned by `ViewedPdfDocument`, and the reader's bitmaps by PDFium (`RenderRegion.turns`).
-- ADR-0060: the display name changes, while the application id, the `com.flowfolio` packages, the database, and the
+- ADR-0062: the display name changes, while the application id, the `com.flowfolio` packages, the database, and the
   backup and sync file names stay. Cloud builds number themselves (`versionCode` plus the run number).
 - `docs/brand/pagewell-icon/make_icon.py` draws the launcher layers and the notification glyph (standard library only).
 - `:core:catalog` reads OPDS 1.x and 2.0 (`Opds`, `OpdsSource`) and streams downloads to disk (`Downloader`);
