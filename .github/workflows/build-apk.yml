@@ -54,6 +54,17 @@ jobs:
           fi
       - name: Build the APK
         run: ./gradlew :app:assembleEssentialSideload -Pflowfolio.abis=arm64-v8a --no-daemon
+      # Shown on the run's page, so a change in the app's size is seen without downloading it.
+      - name: Report the APK's size
+        run: |
+          apk=$(ls app/build/outputs/apk/essential/sideload/*.apk | head -n 1)
+          python3 -I - "$apk" <<'PY'
+          import os, sys, zipfile
+          files = sorted(zipfile.ZipFile(sys.argv[1]).infolist(), key=lambda f: -f.compress_size)
+          total = os.path.getsize(sys.argv[1])
+          largest = ", ".join(f"{f.filename} {f.compress_size / 1e6:.1f}" for f in files[:12])
+          print(f"::notice title=APK size::{total / 1e6:.1f} MB ({total} bytes). Largest, in MB: {largest}")
+          PY
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -70,7 +81,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
       # A release serves the APK itself, so it downloads straight to the phone with no unzipping.
+      # Only from the app's own branch: a run started by hand on another branch must not replace it.
       - name: Publish the APK to the "latest" release
+        if: github.ref == 'refs/heads/flowfolio-ai-reader'
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: .
