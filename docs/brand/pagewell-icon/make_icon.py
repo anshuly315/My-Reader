@@ -1,4 +1,4 @@
-"""Writes Pagewell's icon, "Leaf ribbon": a bookmark whose top is a leaf, its veins cut out of it (ADR-0060).
+"""Writes Pagewell's icon, "Leaf book": two leaf-shaped pages open like a book, with a bookmark between them (ADR-0060).
 
     python -I make_icon.py <repository root>
 
@@ -6,52 +6,30 @@ writes the adaptive launcher icon's three layers, the notification glyph, and pa
 The 512 px PNG the splash and the rail use is a render of that SVG; see README.md.
 """
 
-import math
 import sys
 from pathlib import Path
 
-GREEN = "#1D6B45"
-CREAM = "#F6F2DC"
+DARK_GREEN = "#123F3A"
+CREAM = "#F4F1E6"
+LEAF = "#A9D6A5"
+ORANGE = "#F0612F"
+WHITE = "#FFFFFFFF"
 
-# The mark, on the adaptive icon's 108 grid: the leaf's two sides run down into a ribbon with a V notch.
-MARK = "M37,52 C37,38 45,29 54,24 C63,29 71,38 71,52 V83 L54,70 L37,83 Z"
-CENTRE = 54
-RIB_TOP, RIB_BOTTOM = 38, 64.5
-SIDE_VEINS = [51, 62]  # where each pair leaves the midrib
-REACH, RISE = 8.5, 7  # how far a side vein goes out, and up
+# The three shapes, drawn 56 wide and 52 high around (54, 58).
+LEFT = "M51,40 A20,20 0 0 0 35,32 H26 V58 A16,16 0 0 0 42,74 H51 Z"
+RIGHT = "M57,40 A20,20 0 0 1 73,32 H82 V58 A16,16 0 0 1 66,74 H57 Z"
+RIBBON = "M49,36 H59 V84 L54,78.5 L49,84 Z"
 
+# In one colour the ribbon would melt into the pages, so there the pages stand clear of it.
+LEFT_APART = "M46.5,36 A18.53,18.53 0 0 0 35,32 H26 V58 A16,16 0 0 0 42,74 H46.5 Z"
+RIGHT_APART = "M61.5,36 A18.53,18.53 0 0 1 73,32 H82 V58 A16,16 0 0 1 66,74 H61.5 Z"
 
-def veins(width):
-    """The veins as one closed outline, so an even-odd fill cuts them out of the mark."""
-    h = width / 2
-    length = math.hypot(REACH, RISE)
-    # Half the width, square to a side vein.
-    nx, ny = h * RISE / length, h * REACH / length
-    slope = RISE / REACH
-    lift = h * length / REACH  # half the vein's height, measured straight up
-    arc = f"A{h:.3f},{h:.3f} 0 0 1 "
+# On the 108 grid at this size the page corners stay inside the 66 circle that every launcher mask leaves visible.
+LAUNCHER_SCALE = 0.85
+STATUS_SCALE = 0.38
 
-    right = []
-    for y in SIDE_VEINS:
-        tip_x, tip_y = CENTRE + REACH, y - RISE
-        meet = y - h * slope
-        tip_a, tip_b = (tip_x - nx, tip_y - ny), (tip_x + nx, tip_y + ny)
-        right.append(((CENTRE + h, meet - lift), tip_a, tip_b, (CENTRE + h, meet + lift)))
-
-    def point(p):
-        return f"{p[0]:.3f},{p[1]:.3f} "
-
-    def mirrored(p):
-        return 2 * CENTRE - p[0], p[1]
-
-    path = "M" + point((CENTRE - h, RIB_TOP)) + arc + point((CENTRE + h, RIB_TOP))
-    for upper, tip_a, tip_b, lower in right:
-        path += "L" + point(upper) + "L" + point(tip_a) + arc + point(tip_b) + "L" + point(lower)
-    path += "L" + point((CENTRE + h, RIB_BOTTOM)) + arc + point((CENTRE - h, RIB_BOTTOM))
-    for upper, tip_a, tip_b, lower in reversed(right):
-        path += "L" + point(mirrored(lower)) + "L" + point(mirrored(tip_b)) + arc + point(mirrored(tip_a))
-        path += "L" + point(mirrored(upper))
-    return path + "Z"
+COLOURED = [(LEFT, CREAM), (RIGHT, LEAF), (RIBBON, ORANGE)]
+ONE_COLOUR = [(LEFT_APART, WHITE), (RIGHT_APART, WHITE), (RIBBON, WHITE)]
 
 
 def vector(size, body):
@@ -63,35 +41,40 @@ def vector(size, body):
     )
 
 
-def mark(color, width, indent="    "):
+def paths(shapes, indent="    "):
+    return "".join(
+        f'{indent}<path\n{indent}    android:fillColor="{color}"\n{indent}    android:pathData="{path}" />\n'
+        for path, color in shapes
+    )
+
+
+def centred(shapes, scale, size):
+    """The shapes scaled and moved so their middle is the middle of a [size] canvas."""
     return (
-        f'{indent}<path\n{indent}    android:fillColor="{color}"\n{indent}    android:fillType="evenOdd"\n'
-        f'{indent}    android:pathData="{MARK} {veins(width)}" />\n'
+        f'    <group\n        android:scaleX="{scale}"\n        android:scaleY="{scale}"\n'
+        f'        android:translateX="{size / 2 - 54 * scale:.3f}"\n'
+        f'        android:translateY="{size / 2 - 58 * scale:.3f}">\n' + paths(shapes, "        ") + "    </group>\n"
     )
 
 
 def main():
     root = Path(sys.argv[1])
     launcher = root / "android/app/src/main/res/drawable"
-    square = f'    <path\n        android:fillColor="{GREEN}"\n        android:pathData="M0,0 H108 V108 H0 Z" />\n'
-    # In the status bar the mark is a few millimetres high, so its veins are wider there.
-    scale = 0.36
-    status = (
-        f'    <group\n        android:scaleX="{scale}"\n        android:scaleY="{scale}"\n'
-        f'        android:translateX="{12 - 54 * scale:.3f}"\n        android:translateY="{12 - 53.5 * scale:.3f}">\n'
-        + mark("#FFFFFFFF", 4.2, "        ")
-        + "    </group>\n"
-    )
+    moved = f"translate({54 - 54 * LAUNCHER_SCALE:.3f} {54 - 58 * LAUNCHER_SCALE:.3f}) scale({LAUNCHER_SCALE})"
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72">\n'
-        f'  <rect x="18" y="18" width="72" height="72" rx="16" fill="{GREEN}"/>\n'
-        f'  <path fill="{CREAM}" fill-rule="evenodd" d="{MARK} {veins(3.4)}"/>\n</svg>\n'
+        f'  <rect x="18" y="18" width="72" height="72" rx="16" fill="{DARK_GREEN}"/>\n'
+        f'  <g transform="{moved}">\n'
+        + "".join(f'    <path fill="{color}" d="{path}"/>\n' for path, color in COLOURED)
+        + "  </g>\n</svg>\n"
     )
     files = {
-        launcher / "ic_launcher_background.xml": vector(108, square),
-        launcher / "ic_launcher_foreground.xml": vector(108, mark(CREAM, 3.4)),
-        launcher / "ic_launcher_monochrome.xml": vector(108, mark("#FFFFFFFF", 3.4)),
-        root / "android/core/data/src/main/res/drawable/ic_stat_flowfolio.xml": vector(24, status),
+        launcher / "ic_launcher_background.xml": vector(108, paths([("M0,0 H108 V108 H0 Z", DARK_GREEN)])),
+        launcher / "ic_launcher_foreground.xml": vector(108, centred(COLOURED, LAUNCHER_SCALE, 108)),
+        launcher / "ic_launcher_monochrome.xml": vector(108, centred(ONE_COLOUR, LAUNCHER_SCALE, 108)),
+        root / "android/core/data/src/main/res/drawable/ic_stat_flowfolio.xml": vector(
+            24, centred(ONE_COLOUR, STATUS_SCALE, 24)
+        ),
         Path(__file__).with_name("pagewell-icon.svg"): svg,
     }
     for path, text in files.items():

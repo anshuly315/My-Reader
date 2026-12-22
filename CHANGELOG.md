@@ -10,7 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   FlowFolio, which is credited in Settings → About → Open-source licences.
 - **Plainer names.** Dynamic Flow is now Fit text to screen, Narrator Mode is Read aloud, a VoiceMark is a voice note,
   a ribbon is a bookmark, the riffle bar is the page slider, and a detour mark is a return point.
-- **A new app icon**, a bookmark that is also a leaf, on the home screen, the opening screen and in notifications.
+- **A new app icon**, two leaves open like a book with a bookmark between them, on the home screen, the
+  opening screen and in notifications.
 - **Clearer icons** for Tools, Shelves and Fit text to screen.
 - **Updates come from Pagewell's own builds**, no longer from FlowFolio's releases.
 - **Ask AI.** Select text and tap the sparkle beside Define and Translate: the passage is explained, defined in its

@@ -1,6 +1,6 @@
-# Pagewell's icon: Leaf ribbon
+# Pagewell's icon: Leaf book
 
-A bookmark ribbon whose top is a leaf, with the veins cut out of it. `make_icon.py` holds the drawing and writes the
+Two leaf-shaped pages open like a book, with a bookmark between them. `make_icon.py` holds the drawing and writes the
 launcher layers, the notification glyph and `pagewell-icon.svg` (standard library only):
 
     python -I docs/brand/pagewell-icon/make_icon.py .

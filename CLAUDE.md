@@ -598,7 +598,7 @@ Locally, `-Pflowfolio.corpus=<dir>` points `CorpusTest` at another folder (e.g. 
     Gradle's connected run uninstalls the test APK and hides crashes: when a run reports 0 tests, install both APKs and
     run `am instrument -w -r -e class ... -e androidx.benchmark.enabledRules BaselineProfile` by hand.
 49. **The launcher icon is generated.** `app/src/main/res/drawable/ic_launcher_*.xml` come from
-    `docs/brand/pagewell-icon/make_icon.py` (Leaf ribbon, ADR-0060), as does the notification glyph
+    `docs/brand/pagewell-icon/make_icon.py` (Leaf book, ADR-0060), as does the notification glyph
     `ic_stat_flowfolio.xml`; `flowfolio_icon.png` (splash, rail) is a render of its `pagewell-icon.svg`. Change the
     script and regenerate rather than editing the XML by hand. `icon-concepts/` is FlowFolio's earlier icon.
 48. **Room is at schema v22** (v22: `book_tags`; v21: `book_text`). The migration tests replay the committed schema JSON
