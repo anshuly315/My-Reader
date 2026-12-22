@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,8 +38,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -58,6 +61,8 @@ import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalChromePadding
+import com.flowfolio.core.designsystem.Scene
+import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.chromeStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -89,7 +94,7 @@ fun DiscoverScreen(onBack: () -> Unit, viewModel: DiscoverViewModel = hiltViewMo
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            state.message?.let {
+            state.message?.takeUnless { state.nothing }?.let {
                 Text(
                     it,
                     style = FlowFolioType.rowDetail.copy(color = p.accent),
@@ -100,6 +105,17 @@ fun DiscoverScreen(onBack: () -> Unit, viewModel: DiscoverViewModel = hiltViewMo
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(top = 14.dp, bottom = chrome.calculateBottomPadding() + 24.dp)
             ) {
+                if (state.canSearch && state.path.isEmpty()) {
+                    item(key = "categories") {
+                        CategoryRow(state.query) {
+                            viewModel.query(it)
+                            viewModel.search()
+                        }
+                    }
+                }
+                if (state.nothing) {
+                    item(key = "nothing") { NothingToShow(state.message.orEmpty(), state.offline) }
+                }
                 items(state.folders, key = { "folder " + it.url }) { f -> FolderRow(f) { viewModel.open(f) } }
                 items(state.books, key = { it.key }) { b ->
                     BookRow(b, b.key in state.busy, state.busy[b.key], b.key in state.added) { viewModel.add(b) }
@@ -125,6 +141,20 @@ fun DiscoverScreen(onBack: () -> Unit, viewModel: DiscoverViewModel = hiltViewMo
         }
     }
     state.adding?.let { AddCatalogDialog(it, viewModel) }
+}
+
+/** No books to show: the catalog is out of reach, or it found none. */
+@Composable
+private fun NothingToShow(message: String, offline: Boolean) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        SceneArt(if (offline) Scene.OFFLINE else Scene.NO_RESULTS)
+        Text(
+            message,
+            style = FlowFolioType.body.copy(color = FlowFolio.palette.ink2),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+    }
 }
 
 /** The catalogs as chips, the reader's own after the built-in ones, with a line about the open one. */
@@ -210,7 +240,12 @@ private fun FolderRow(folder: CatalogFolder, onOpen: () -> Unit) {
         padding = PaddingValues(14.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            FlowFolioGlyph(Glyph.Folder, null, color = p.ink2)
+            val category = Category.of(folder.title)
+            if (category == null) {
+                FlowFolioGlyph(Glyph.Folder, null, color = p.ink2)
+            } else {
+                Image(painterResource(category.picture), contentDescription = null, Modifier.size(44.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Text(folder.title, style = FlowFolioType.rowLabel.copy(color = p.ink), maxLines = 2)
                 if (folder.detail.isNotEmpty()) {

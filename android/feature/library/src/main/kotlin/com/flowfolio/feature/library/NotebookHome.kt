@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,6 +61,8 @@ import com.flowfolio.core.designsystem.FlowFolioMenuItem
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalChromePadding
+import com.flowfolio.core.designsystem.Scene
+import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
 import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
@@ -172,11 +175,18 @@ fun NotebookHome(
         }
         if (!state.loading && state.books.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    stringResource(R.string.notebook_empty),
-                    style = FlowFolioType.body.copy(color = FlowFolio.palette.ink3),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp)
-                )
+                Column(
+                    Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    SceneArt(Scene.EMPTY_NOTEBOOK)
+                    Text(
+                        stringResource(R.string.notebook_empty),
+                        style = FlowFolioType.body.copy(color = FlowFolio.palette.ink3),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                    )
+                }
             }
         }
         itemsIndexed(state.books, key = { _, b -> b.book.id }) { i, row ->

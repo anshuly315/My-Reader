@@ -58,6 +58,8 @@ import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioProgressBar
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
+import com.flowfolio.core.designsystem.Scene
+import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.tint
 import com.flowfolio.core.model.Availability
 import com.flowfolio.core.model.Book
@@ -127,6 +129,14 @@ internal fun OverviewPanel(state: DetailsUiState, book: Book, actions: DetailsAc
                     modifier = Modifier.padding(top = 6.dp).testTag(LibraryTestTags.GOAL_EXCEEDED_TIP)
                 )
             }
+        }
+        if (book.finished) {
+            SceneArt(Scene.FINISHED, Modifier.align(Alignment.CenterHorizontally).padding(top = 18.dp))
+            Text(
+                stringResource(R.string.finished_book),
+                style = FlowFolioType.rowLabel.copy(color = p.ink),
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
         }
     }
 }

@@ -48,11 +48,16 @@ data class DiscoverState(
     val loading: Boolean = false,
     val nextPage: String? = null,
     val message: String? = null,
+    /** The catalog could not be reached, which [message] says. */
+    val offline: Boolean = false,
     /** Books on their way in, with how much has arrived in percent (null while that is unknown). */
     val busy: Map<String, Int?> = emptyMap(),
     val added: Set<String> = emptySet(),
     val adding: AddCatalog? = null
 ) {
+    /** Nothing to list, and [message] says why: a picture goes with it. */
+    val nothing: Boolean get() = message != null && !loading && books.isEmpty() && folders.isEmpty()
+
     val source: CatalogSource? get() = sources.firstOrNull { it.id == sourceId }
 
     /** Whether the open catalog is one the reader added, and so can remove. */
@@ -139,7 +144,7 @@ class DiscoverViewModel @Inject constructor(
         loading?.cancel()
         _state.update {
             val kept = if (append) it else it.copy(books = emptyList(), folders = emptyList(), nextPage = null)
-            kept.copy(loading = true, message = null)
+            kept.copy(loading = true, message = null, offline = false)
         }
         loading = viewModelScope.launch {
             try {
@@ -161,7 +166,9 @@ class DiscoverViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, message = context.getString(R.string.discover_offline)) }
+                _state.update {
+                    it.copy(loading = false, offline = true, message = context.getString(R.string.discover_offline))
+                }
             }
         }
     }

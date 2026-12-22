@@ -502,6 +502,7 @@
     <string name="all_books_slogan">Everything on your shelves</string>
     <string name="loose_slogan">Not on a shelf yet</string>
     <string name="folder_slogan">Brought in together</string>
+    <string name="finished_book">You finished this book</string>
     <string name="finished_slogan">Books you saw through</string>
     <string name="shelf_slogan">What is on this shelf</string>
     <!-- Reading Atmosphere (owner, M5). -->
@@ -975,6 +976,8 @@
     <string name="reading_volume_up">Up = next</string>
     <string name="reading_screen">Screen</string>
     <string name="reading_blue">Warmth (blue-light filter)</string>
+    <string name="reading_bookmark">Bookmark</string>
+    <string name="reading_bookmark_detail">How a bookmark looks on the page. The painted ones keep your colour as a ribbon under them.</string>
     <string name="reading_orientation">Screen orientation</string>
     <string name="reading_orient_auto">Auto</string>
     <string name="reading_orient_portrait">Portrait</string>

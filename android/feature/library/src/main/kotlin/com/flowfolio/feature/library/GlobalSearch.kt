@@ -48,6 +48,8 @@ import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioIconButton
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
+import com.flowfolio.core.designsystem.Scene
+import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.rememberSearchKeyboard
 
@@ -143,9 +145,10 @@ internal fun GlobalSearch(
 
                 results.empty -> item(key = "nothing") {
                     Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 40.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        SceneArt(Scene.NO_RESULTS)
                         Text(
                             stringResource(R.string.library_search_nothing, query.trim()),
                             style = FlowFolioType.body.copy(color = p.ink3),

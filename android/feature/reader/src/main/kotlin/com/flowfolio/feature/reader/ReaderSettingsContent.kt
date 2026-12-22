@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flowfolio.core.designsystem.BookmarkDesignPicker
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioChip
 import com.flowfolio.core.designsystem.FlowFolioGlyph
@@ -178,6 +179,13 @@ private fun PageChoice(settings: UserSettings, viewModel: ReaderSettingsViewMode
             Options.paperTexture(settings.options).ordinal,
             { viewModel.setOption(Options.PAPER_TEXTURE, PaperTexture.entries[it].name) },
             modifier = Modifier.testTag(ReaderTestTags.SETTING_TEXTURE)
+        )
+    }
+    StackedOpt(stringResource(R.string.reader_bookmark_design)) {
+        BookmarkDesignPicker(
+            Options.bookmarkDesign(settings.options),
+            { viewModel.setOption(Options.BOOKMARK_DESIGN, it.name) },
+            Modifier.testTag(ReaderTestTags.SETTING_BOOKMARK)
         )
     }
     SwitchRow(

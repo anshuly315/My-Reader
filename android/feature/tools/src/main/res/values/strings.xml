@@ -166,4 +166,14 @@
     <string name="opt_if_needed">If the target is still too big</string>
     <string name="opt_keep_text">Keep text selectable</string>
     <string name="opt_allow_pictures">Pictures if needed</string>
+
+    <!-- Free books: the kinds of book with a picture -->
+    <string name="category_fiction">Fiction</string>
+    <string name="category_mystery">Mystery</string>
+    <string name="category_adventure">Adventure</string>
+    <string name="category_history">History</string>
+    <string name="category_science">Science</string>
+    <string name="category_poetry">Poetry</string>
+    <string name="category_philosophy">Philosophy</string>
+    <string name="category_spiritual">Spiritual</string>
 </resources>

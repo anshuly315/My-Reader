@@ -104,6 +104,7 @@ fun ReaderScreen(
         LocalTapSettings provides userSettings.options,
         LocalTone provides tone,
         LocalRibbons provides marks.associate { it.page to it.color },
+        LocalBookmarkDesign provides Options.bookmarkDesign(userSettings.options),
         LocalRightToLeft provides rightToLeft
     ) {
         PaperRevealHost(FlowFolio.palette.dark, state, images) {
@@ -448,6 +449,7 @@ internal fun PagePane(
                 ribbon?.let {
                     Ribbon(
                         it.color,
+                        LocalBookmarkDesign.current,
                         Modifier.align(Alignment.TopEnd).offset(y = -RIBBON_RISE).padding(end = RIBBON_INSET)
                     )
                 }
