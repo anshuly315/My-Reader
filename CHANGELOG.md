@@ -20,8 +20,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - **Pinch to resize covers.** In Shelf, Grid and Covers views a pinch out makes the covers bigger and a pinch in
   smaller (the columns, when Settings fixes them), with the page following the fingers; past the smallest or biggest
   size the pinch changes the view as before.
+- **A smaller app.** The download loses about 7 MB of files the app never used. Nothing you can use has gone.
 
 ### Under the hood
+- The APK no longer carries BouncyCastle's post-quantum tables, the PDFium bridge's debug symbols, libraries' texts in
+  languages the app does not have, or a second copy of one tour picture. The cloud build reports the APK's size, and
+  publishes "latest" only from `flowfolio-ai-reader`.
 - `:core:ai` (providers behind `AiProvider`, `AiService`, `AiPrompts`, Keystore-sealed API key, pinned on-device model
   download), `:core:pdftools` (`PdfToolkit` on PDFBox for Android, `PageRanges`) and `:feature:tools` (Tools tab, AI
   settings, Ask AI sheet). New dependencies: PDFBox for Android 2.0.27.0 and LiteRT-LM 0.18.0 (Apache-2.0; `docs/licenses.md`).
