@@ -73,20 +73,21 @@ class PdfToolkit @Inject constructor(@ApplicationContext private val context: Co
     }
 
     /** Runs [block] off the main thread, with the engine's errors made readable. */
-    suspend fun <T> run(block: () -> T): T = withContext(Dispatchers.IO) {
-        try {
-            block()
-        } catch (e: PdfToolException) {
-            throw e
-        } catch (e: IllegalArgumentException) {
-            throw PdfToolException(e.message ?: "Those choices do not work for this file.", e)
-        } catch (e: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) {
-            throw PdfToolException("The password is wrong, or this PDF needs one.", e)
-        } catch (e: java.io.IOException) {
-            throw PdfToolException("This file could not be read as a PDF: ${e.message ?: e.javaClass.simpleName}", e)
-        } catch (e: OutOfMemoryError) {
-            throw PdfToolException("This file is too large to process on the phone.")
-        }
+    suspend fun <T> run(block: () -> T): T = withContext(Dispatchers.IO) { readable(block) }
+
+    /** Runs [block] here and now, turning the engine's errors into a [PdfToolException]. */
+    fun <T> readable(block: () -> T): T = try {
+        block()
+    } catch (e: PdfToolException) {
+        throw e
+    } catch (e: IllegalArgumentException) {
+        throw PdfToolException(e.message ?: "Those choices do not work for this file.", e)
+    } catch (e: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) {
+        throw PdfToolException("The password is wrong, or this PDF needs one.", e)
+    } catch (e: java.io.IOException) {
+        throw PdfToolException("This file could not be read as a PDF: ${e.message ?: e.javaClass.simpleName}", e)
+    } catch (e: OutOfMemoryError) {
+        throw PdfToolException("This file is too large to process on the phone.")
     }
 
     private fun load(file: File, password: String = ""): PDDocument = PDDocument.load(file, password)
@@ -259,57 +260,25 @@ class PdfToolkit @Inject constructor(@ApplicationContext private val context: Co
     }
 
     /**
-     * Shrinks the pictures inside: each is re-encoded as JPEG at [quality] (1..100) and, when wider than [maxWidth]
-     * pixels, scaled down. Text and vector drawings are untouched. Returns the saving in bytes (0 or less means the
-     * file did not get smaller and [output] is the unchanged copy).
+     * Shrinks [input] by reducing its pictures to [pictures] and packing everything else better; text and drawings stay
+     * as they are. With no [pictures] nothing visible changes. Returns the new size, or null when the result would not
+     * be smaller, and then nothing is written.
      */
-    fun compress(input: File, output: File, quality: Int, maxWidth: Int): Long {
+    fun compress(input: File, output: File, pictures: PictureSettings?, onStep: (String) -> Unit = {}): Long? {
         load(input).use2 { d ->
-            val seen = HashSet<Any>()
-            for (page in d.pages) page.resources?.let { shrinkPictures(d, it, seen, quality, maxWidth) }
-            save(d, output)
+            PdfCompressor.compress(d, output, pictures) { n, of -> onStep("Shrinking picture $n of $of…") }
         }
-        return input.length() - output.length()
-    }
-
-    /** Recompresses the pictures in [resources], and in the forms inside them; a picture is kept if it is no smaller. */
-    private fun shrinkPictures(
-        d: PDDocument,
-        resources: com.tom_roush.pdfbox.pdmodel.PDResources,
-        seen: HashSet<Any>,
-        quality: Int,
-        maxWidth: Int
-    ) {
-        for (name in resources.xObjectNames) {
-            val x = resources.getXObject(name)
-            if (!seen.add(x.cosObject)) continue
-            if (x is com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject) {
-                x.resources?.let { shrinkPictures(d, it, seen, quality, maxWidth) }
-                continue
-            }
-            if (x !is PDImageXObject) continue
-            val bmp = runCatching { x.image }.getOrNull() ?: continue
-            val scaled = if (bmp.width > maxWidth) {
-                Bitmap.createScaledBitmap(
-                    bmp,
-                    maxWidth,
-                    (bmp.height.toLong() * maxWidth / bmp.width).toInt().coerceAtLeast(1),
-                    true
-                )
-            } else {
-                bmp
-            }
-            val replacement = JPEGFactory.createFromImage(d, scaled, quality.coerceIn(1, 100) / 100f)
-            val before = runCatching { x.stream.length.toLong() }.getOrDefault(Long.MAX_VALUE)
-            val after = runCatching { replacement.stream.length.toLong() }.getOrDefault(0L)
-            if (after < before) resources.put(name, replacement)
-        }
+        if (output.length() < input.length()) return output.length()
+        output.delete()
+        return null
     }
 
     /**
-     * Makes the whole PDF no bigger than [targetBytes] if it can. First the pictures inside are recompressed, a little
-     * more each round; if even the smallest setting is still too big, every page is redrawn as a picture (text can no
-     * longer be selected) at lower and lower sharpness. The smallest file made is kept in [output] either way.
+     * Makes the whole PDF no bigger than [targetBytes] if it can. First it is packed better with nothing lost, then
+     * the pictures inside are reduced, only as far as needed; if even the smallest setting is still too big, every page
+     * is redrawn as a picture (text can no longer be selected) at lower and lower sharpness. The smallest file made is
+     * kept in [output] either way; when none is smaller than [input], nothing is written and the size returned is
+     * [input]'s.
      */
     fun compressToSize(
         input: File,
@@ -319,12 +288,11 @@ class PdfToolkit @Inject constructor(@ApplicationContext private val context: Co
         onStep: (String) -> Unit = {}
     ): SizeResult {
         if (input.length() <= targetBytes) {
-            input.copyTo(output, overwrite = true)
             return SizeResult(input.length(), reached = true, flattened = false)
         }
         val trial = File(output.parentFile, "${output.name}.trial")
         var passed = false
-        var size = Long.MAX_VALUE
+        var size = input.length()
         var flat = false
 
         // A trial that fits replaces the output (later ones are gentler); otherwise the smallest miss is kept.
@@ -341,9 +309,8 @@ class PdfToolkit @Inject constructor(@ApplicationContext private val context: Co
         }
         try {
             onStep("Shrinking the pictures…")
-            val fitted = searchSteps(IMAGE_STEPS.size) { i ->
-                compress(input, trial, IMAGE_STEPS[i].first, IMAGE_STEPS[i].second)
-                finish(false)
+            val fitted = searchSteps(TARGET_STEPS.size) { i ->
+                compress(input, trial, TARGET_STEPS[i], onStep) != null && finish(false)
             }
             if (!fitted && allowPictures) {
                 onStep("Redrawing the pages…")
@@ -639,16 +606,17 @@ class PdfToolkit @Inject constructor(@ApplicationContext private val context: Co
         const val PDF_DPI = 72
         const val RASTER_QUALITY = 0.85f
 
-        /** Picture quality (percent) and widest side, from gentle to harsh. */
-        val IMAGE_STEPS = listOf(
-            90 to 2400,
-            80 to 1800,
-            70 to 1400,
-            60 to 1100,
-            50 to 900,
-            40 to 700,
-            30 to 550,
-            20 to 400
+        /** How far pictures are reduced to meet a target, from not at all to harsh. */
+        val TARGET_STEPS = listOf(
+            null,
+            PictureSettings(220, 90),
+            PictureSettings(180, 80),
+            PictureSettings(150, 70),
+            PictureSettings(120, 60),
+            PictureSettings(100, 50),
+            PictureSettings(85, 40),
+            PictureSettings(72, 30),
+            PictureSettings(50, 20)
         )
 
         /** Resolution and quality for pages redrawn as pictures, from sharp to coarse. */

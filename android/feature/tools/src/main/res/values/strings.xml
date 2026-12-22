@@ -31,7 +31,7 @@
     <string name="tool_reorder">Reorder</string>
     <string name="tool_reorder_sub">Put pages in a new order, for example 3,1,2.</string>
     <string name="tool_compress">Compress</string>
-    <string name="tool_compress_sub">Shrink the whole PDF to a size you choose.</string>
+    <string name="tool_compress_sub">Make PDFs smaller, by strength or to a size you choose.</string>
     <string name="tool_protect">Add password</string>
     <string name="tool_protect_sub">Encrypt a PDF with AES-256.</string>
     <string name="tool_unlock">Remove password</string>
@@ -47,6 +47,20 @@
 
     <string name="opt_degrees">Rotate by</string>
     <string name="opt_every">Pages per file</string>
+    <string name="opt_compress">How small</string>
+    <string name="compress_target">Target size</string>
+    <string name="compress_light">Light</string>
+    <string name="compress_balanced">Balanced</string>
+    <string name="compress_strong">Strong</string>
+    <string name="compress_custom">Custom</string>
+    <string name="compress_target_help">Reduces pictures only as far as this size needs. With several PDFs, each one aims for it.</string>
+    <string name="compress_light_help">Pictures look the same on screen and still print well.</string>
+    <string name="compress_balanced_help">Pictures stay sharp on a phone or tablet.</string>
+    <string name="compress_strong_help">Smallest. Pictures look softer when you zoom in.</string>
+    <string name="compress_custom_help">Choose how sharp pictures stay. Text is never changed.</string>
+    <string name="opt_picture_dpi">Picture resolution (dpi, 36 to 600)</string>
+    <string name="opt_picture_quality">Picture quality (1 to 100)</string>
+    <string name="tools_was">Was %1$s, %2$s</string>
     <string name="opt_target_size">Target size (MB)</string>
     <string name="opt_password">Password</string>
     <string name="opt_owner">Owner password (optional)</string>
