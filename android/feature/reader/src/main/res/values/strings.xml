@@ -222,6 +222,7 @@
     <string name="reader_atmosphere_none">None</string>
     <!-- VoiceMark (owner, M5). -->
     <string name="reader_voicemark">Voice note</string>
+    <string name="reader_voicemark_short">Voice</string>
     <string name="reader_voicemark_record">Record a voice note</string>
     <string name="reader_voicemark_stop">Stop recording</string>
     <string name="reader_voicemark_play">Play this voice note</string>

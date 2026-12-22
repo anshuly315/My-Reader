@@ -10,7 +10,7 @@ text to screen", Narrator Mode = "Read aloud", VoiceMark = "Voice note", ribbon 
 slider", detour = "Return point". Use the new words in any text a reader sees. Updates are read from
 `anshuly315/My-Reader`; `build-apk.yml` replaces its `latest` release on each push to `flowfolio-ai-reader`.
 
-**The first release's eight additions built 2026-12-22, implemented but untested on a device** (ADR-0061, CHANGELOG
+**The first release's eight additions built 2026-12-22, checked on an emulator 2026-12-23** (ADR-0061, CHANGELOG
 Unreleased): the tabs are Home, Library, Notebook, Tools and Settings; Shelves is a page of the Library (`shelves`).
 `HomeScreen`, `StatsScreen` and `FlashcardsScreen` are in `:feature:library`; `ReadingHistory`, `FlashcardStore` and
 `ShelvesBackup` in `:core:data`; `PageView`/`ViewedPdfDocument` (crop and rotate) in `:core:pdf`; `OwnFonts` in

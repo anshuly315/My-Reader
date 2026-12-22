@@ -1037,7 +1037,7 @@
     <string name="glass_where_panels">Glass on menus and panels</string>
     <string name="glass_where_panels_detail">Menus, sheets and pop-ups; off makes them solid</string>
     <string name="glass_readable">Stay readable</string>
-    <string name="glass_readable_detail">Over a book\'s page the reader\'s bars stay at least half solid, so their labels are easy to see</string>
+    <string name="glass_readable_detail">Over a book\'s page the reader\'s bars stay mostly solid, so their labels are easy to see</string>
     <string name="glass_grain">Grain</string>
     <string name="glass_shine">Shine</string>
     <string name="glass_rim">Rim</string>

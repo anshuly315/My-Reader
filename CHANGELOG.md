@@ -15,7 +15,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   you read each day (tap a day for its books), and the month's most read books.
 - **Flashcards.** The words you define or translate become cards in the Notebook. A word you know comes back after 1,
   3, 7, 16 and then 35 days; one you miss is asked again.
-- **A clearer reader bar.** The buttons have their names under them, and a new Light button holds brightness and warmth.
+- **A clearer reader bar.** The buttons have their names under them, darker glass behind them on
+  light pages, and a new Light button holds brightness and warmth.
 - **A sleep timer for Read aloud**: 10 to 60 minutes, or the end of the chapter.
 - **Crop and rotate a PDF while reading.** Aa → Page cuts the white margins or turns the pages, for that book only. The
   file is not changed.
@@ -60,6 +61,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Under the hood
 - ADR-0061: the Home tab; `shelves` is a page of the Library tab, and one `LibraryViewModel` serves both tabs.
+- Emulator pass, folded and unfolded, light and dark, 2026-12-23: dialogs wrap their buttons, an EPUB with no page count
+  shows no figures instead of "100%", and the reader's glass is at least 80% solid while "Stay readable" is on.
 - No database change: the statistics read `reading_sessions`, the flashcards' standings are a small text file
   (`FlashcardStore`), and own fonts and paragraph spacing are stored inside the existing text settings.
 - PDF pages are cropped and turned by `ViewedPdfDocument`, and the reader's bitmaps by PDFium (`RenderRegion.turns`).

@@ -51,7 +51,12 @@ data class Book(
 
     /** How far through the book the reader is, 0..1 (0 when not started). */
     val progress: Float
-        get() = lastPage?.let { if (pageCount > 1) it.toFloat() / (pageCount - 1) else 1f }?.coerceIn(0f, 1f) ?: 0f
+        get() {
+            val page = lastPage ?: return 0f
+            // An EPUB has no page count until it is first laid out: its place is not known yet, and it is not finished.
+            if (pageCount < 1) return 0f
+            return if (pageCount > 1) (page.toFloat() / (pageCount - 1)).coerceIn(0f, 1f) else 1f
+        }
 }
 
 /** Where the book's bytes live (ADR-0012 import storage setting). */

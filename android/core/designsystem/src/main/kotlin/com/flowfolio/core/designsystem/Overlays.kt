@@ -208,9 +208,11 @@ fun FlowFolioDialog(
             if (field != null) DialogTextField(field)
             if (swatches != null) DialogSwatchRow(swatches)
             extra?.invoke(this)
-            Row(
+            // Three long actions don't fit one line on a phone: they wrap rather than squeeze the last one away.
+            FlowRow(
                 Modifier.fillMaxWidth().padding(top = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 actions.forEach {
                     FlowFolioButton(it.text, it.onClick, style = it.style, small = true, enabled = it.enabled)
