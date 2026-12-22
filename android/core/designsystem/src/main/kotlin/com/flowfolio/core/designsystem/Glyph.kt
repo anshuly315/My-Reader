@@ -164,7 +164,8 @@ enum class Glyph(internal val pathData: String, internal val stroke: Float = 2f,
 
     /** Two sparkles: AI. */
     Sparkle(
-        "M10 3.5l1.9 5.6 5.6 1.9-5.6 1.9L10 18.5l-1.9-5.6L2.5 11l5.6-1.9z M18.5 15l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z",
+        "M10 3.5l1.9 5.6 5.6 1.9-5.6 1.9L10 18.5l-1.9-5.6L2.5 11l5.6-1.9z " +
+            "M18.5 15l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z",
         stroke = 1.8f
     ),
 

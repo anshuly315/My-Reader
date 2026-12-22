@@ -54,7 +54,7 @@ object UrlHttp : Http {
         c.readTimeout = TIMEOUT
         c.setRequestProperty("User-Agent", "Pagewell/1.0 (free book catalogs)")
         try {
-            check(c.responseCode in 200..299) { "The catalog answered ${c.responseCode}." }
+            check(c.responseCode in HTTP_OK) { "The catalog answered ${c.responseCode}." }
             return c.inputStream.bufferedReader().use { it.readText() }
         } finally {
             c.disconnect()
@@ -66,10 +66,10 @@ object UrlHttp : Http {
         require(url.startsWith("https://")) { "Only https addresses are used." }
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = TIMEOUT
-        c.readTimeout = TIMEOUT * 3
+        c.readTimeout = DOWNLOAD_TIMEOUT
         c.setRequestProperty("User-Agent", "Pagewell/1.0 (free book catalogs)")
         try {
-            check(c.responseCode in 200..299) { "The download answered ${c.responseCode}." }
+            check(c.responseCode in HTTP_OK) { "The download answered ${c.responseCode}." }
             return c.inputStream.use { it.readBytes() }
         } finally {
             c.disconnect()
@@ -77,6 +77,8 @@ object UrlHttp : Http {
     }
 
     private const val TIMEOUT = 20_000
+    private const val DOWNLOAD_TIMEOUT = TIMEOUT * 3
+    private val HTTP_OK = 200..299
 }
 
 /** A website with free, public-domain books that can be searched. */
@@ -238,10 +240,13 @@ fun download(book: CatalogBook, dir: File, fetch: (String) -> ByteArray = UrlHtt
     require(file.url.startsWith("https://")) { "Only https addresses are used." }
     dir.mkdirs()
     val safe =
-        (book.title.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().take(80).ifEmpty { book.id }) + "." +
+        (book.title.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().take(MAX_FILE_NAME).ifEmpty { book.id }) + "." +
             file.format.lowercase()
     return File(dir, safe).also { it.writeBytes(fetch(file.url)) }
 }
 
 /** The catalogs the app offers. */
 fun defaultSources(): List<CatalogSource> = listOf(GutenbergSource(), ArchiveSource())
+
+/** The longest title kept in a downloaded file's name. */
+private const val MAX_FILE_NAME = 80

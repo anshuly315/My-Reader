@@ -1,10 +1,15 @@
 package com.flowfolio
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,9 +35,15 @@ internal fun PhoneAccessHost(appViewModel: AppViewModel) {
     val ask by appViewModel.askAboutPhone.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var waiting by rememberSaveable { mutableStateOf<String?>(null) }
+    // Android 10 has no "All files access" page: it asks for the older read permission instead.
+    val askRead = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val mode = waiting?.let(StorageMode::valueOf)
+        waiting = null
+        if (granted && mode != null) appViewModel.answerPhone(mode)
+    }
     LifecycleResumeEffect(waiting) {
         val mode = waiting?.let(StorageMode::valueOf)
-        if (mode != null && Environment.isExternalStorageManager()) {
+        if (mode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && hasPhoneAccess(context)) {
             waiting = null
             appViewModel.answerPhone(mode)
         }
@@ -40,11 +51,18 @@ internal fun PhoneAccessHost(appViewModel: AppViewModel) {
     }
     if (!ask) return
     fun choose(mode: StorageMode) {
-        if (Environment.isExternalStorageManager()) {
-            appViewModel.answerPhone(mode)
-        } else {
-            waiting = mode.name
-            openAllFilesAccess(context)
+        when {
+            hasPhoneAccess(context) -> appViewModel.answerPhone(mode)
+
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.R -> {
+                waiting = mode.name
+                askRead.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
+
+            else -> {
+                waiting = mode.name
+                openAllFilesAccess(context)
+            }
         }
     }
     FlowFolioDialog(
@@ -58,6 +76,13 @@ internal fun PhoneAccessHost(appViewModel: AppViewModel) {
             DialogAction(stringResource(R.string.phone_keep), ButtonStyle.PRIMARY) { choose(StorageMode.LINK) }
         )
     )
+}
+
+/** Whether FlowFolio may read files across the phone: "All files access" (Android 11+), or the read permission. */
+private fun hasPhoneAccess(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    Environment.isExternalStorageManager()
+} else {
+    context.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
 }
 
 private fun openAllFilesAccess(context: Context) {
