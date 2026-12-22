@@ -10,7 +10,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Our own watercolours for a page with nothing on it, or something to celebrate; each has a version for dark themes. */
+/** Our own watercolours for a page with nothing on it, or something to celebrate, for light and dark themes. */
 enum class Scene(@param:DrawableRes internal val light: Int, @param:DrawableRes internal val dark: Int) {
     EMPTY_LIBRARY(R.drawable.art_scene_empty_library, R.drawable.art_scene_empty_library_dark),
     NO_RESULTS(R.drawable.art_scene_no_results, R.drawable.art_scene_no_results_dark),
