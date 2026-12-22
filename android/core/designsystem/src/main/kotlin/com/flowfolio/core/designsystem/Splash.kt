@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The splash on cold start, with the owner's own icon artwork (`docs/brand`): the icon pops in on the mock's spring
- * (`@keyframes pop`), a band of light sweeps across it once, and the "FlowFolio" wordmark and the tagline rise in.
+ * (`@keyframes pop`), a band of light sweeps across it once, and the "Pagewell" wordmark and the tagline rise in.
  * About 1.4 s, then it fades (300 ms) and calls [onDone]. A tap skips it.
  */
 @Composable
@@ -127,15 +127,15 @@ private fun SplashIcon(icon: ImageBitmap, pop: Float, shine: Float) {
     }
 }
 
-/** "Flow" in the item colour (italic) and "Folio" in the title colour, as in the mock's `.wordmark`. */
+/** "Page" in the item colour (italic) and "well" in the title colour, as in the mock's `.wordmark`. */
 @Composable
 private fun Wordmark(modifier: Modifier) {
     Text(
         buildAnnotatedString {
             withStyle(SpanStyle(fontStyle = FontStyle.Italic, fontWeight = FontWeight(WORDMARK_ITALIC_WEIGHT))) {
-                withStyle(FlowFolio.item.toSpanStyle()) { append("Flow") }
+                withStyle(FlowFolio.item.toSpanStyle()) { append("Page") }
             }
-            withStyle(FlowFolio.title.toSpanStyle()) { append("Folio") }
+            withStyle(FlowFolio.title.toSpanStyle()) { append("well") }
         },
         style = FlowFolioType.screenTitle.copy(fontSize = 44.sp, fontWeight = FontWeight(WORDMARK_WEIGHT)),
         modifier = modifier

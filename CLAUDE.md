@@ -4,6 +4,12 @@ Read this first. Keep it current: update at the end of every phase.
 
 ## Current phase
 
+**The app is called Pagewell since 2026-12-22 (ADR-0060).** FlowFolio is the project it is based on; the name stays in
+code, packages, the application id, ADRs and the history below. User-facing words also changed: Dynamic Flow = "Fit
+text to screen", Narrator Mode = "Read aloud", VoiceMark = "Voice note", ribbon = "Bookmark", riffle bar = "Page
+slider", detour = "Return point". Use the new words in any text a reader sees. Updates are read from
+`anshuly315/My-Reader`; `build-apk.yml` replaces its `latest` release on each push to `flowfolio-ai-reader`.
+
 **PROJECT COMPLETE: signed off by the owner 2026-11-12** (`docs/plans/project-signoff.md`). Phases 0–7, the UX
 overhaul and both tightening milestones are signed off; the release at sign-off is **0.7.0-beta.5 (build 700005)**,
 built by `.github/workflows/release.yml` (push a `v*` tag). Since then: 0.7.0-beta.6 (contents and indexes, the
@@ -811,7 +817,7 @@ become a required check (known issue 6), and F-Droid submission is possible when
 
 ## Decision log
 
-ADRs 0001–0058 in `docs/adr/`: record decisions, monorepo, licensing policy, uv, Android build
+ADRs 0001–0060 in `docs/adr/`: record decisions, monorepo, licensing policy, uv, Android build
 structure, minSdk 29, Hilt, CI design, on-device conversion engine (supersedes 0002 in part and 0004),
 PDFium via own JNI bridge, vendored pagecurl, Phase 1 modules, reader memory budget, design language and Night
 pages (0014), annotations (0016), online services (0017), on-device translation (0018, supersedes the
@@ -821,4 +827,4 @@ no ffmpeg because only an address is extracted), updating from the releases page
 release identity after the signing key was lost (0049, accepted; supersedes the key-custody part of 0042), release-channel
 renumbering (0050, accepted 2026-11-07: 3–4 alpha, 5–6 canary, 7 beta), offline neural TTS via `sherpa-onnx` with
 Kokoro and Piper voice packs (0051, accepted 2026-11-08), the Quiet Library design overhaul (0052), and Narrator Mode
-in the background with a media session and two players (0053, 2026-11-10). The OCR engine is ADR-0054 (Phase 7 M1). ADR-0055 (accepted 2026-11-12) measures the Arabic engines' agreement by letter pairs, bar 0.66. ADR-0056 dark reader chrome, ADR-0057 a smaller app (per-processor APKs, downloadable packs), ADR-0058 two editions and resumable pack downloads, ADR-0059 Narrator Mode on the phone's speech engine (supersedes 0051).
+in the background with a media session and two players (0053, 2026-11-10). The OCR engine is ADR-0054 (Phase 7 M1). ADR-0055 (accepted 2026-11-12) measures the Arabic engines' agreement by letter pairs, bar 0.66. ADR-0056 dark reader chrome, ADR-0057 a smaller app (per-processor APKs, downloadable packs), ADR-0058 two editions and resumable pack downloads, ADR-0059 Narrator Mode on the phone's speech engine (supersedes 0051). ADR-0060 renames the app to Pagewell and keeps its application id.

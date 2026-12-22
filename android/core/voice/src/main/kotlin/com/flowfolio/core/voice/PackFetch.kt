@@ -176,5 +176,5 @@ object PackFetch {
     private const val HTTP_OK = 200
     private const val HTTP_PARTIAL = 206
     private const val PERCENT = 100
-    private const val AGENT = "FlowFolio (Android; https://github.com/mgmourad/FlowFolio)"
+    private const val AGENT = "Pagewell (Android)"
 }

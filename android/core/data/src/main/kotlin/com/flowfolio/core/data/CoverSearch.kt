@@ -57,7 +57,7 @@ internal object CoverSearch {
         return try {
             c.connectTimeout = TIMEOUT_MS
             c.readTimeout = TIMEOUT_MS
-            c.setRequestProperty("User-Agent", "FlowFolio (Android)")
+            c.setRequestProperty("User-Agent", "Pagewell (Android)")
             check(c.responseCode == HttpURLConnection.HTTP_OK) { "HTTP ${c.responseCode}" }
             c.inputStream.use { it.readBytes() }.also { check(it.size <= MAX_IMAGE_BYTES) { "too large" } }
         } finally {

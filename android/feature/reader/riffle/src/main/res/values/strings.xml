@@ -28,12 +28,12 @@
     <string name="riffle_previous_chapter">Previous chapter</string>
     <string name="riffle_bookmark">Bookmark, page %1$s</string>
     <!-- The demo screen (debug builds). -->
-    <string name="riffle_demo_replay">Replay riffle demo</string>
+    <string name="riffle_demo_replay">Replay page slider demo</string>
     <string name="riffle_demo_dark">Dark</string>
     <string name="riffle_demo_light">Light</string>
     <string name="riffle_demo_spreads">Spreads</string>
     <string name="riffle_demo_single">Single pages</string>
     <!-- Detour (owner, M5). -->
-    <string name="riffle_detour_mark">Hold to mark a detour</string>
-    <string name="riffle_detour_back">Back to the detour mark</string>
+    <string name="riffle_detour_mark">Hold to set a return point</string>
+    <string name="riffle_detour_back">Back to the return point</string>
 </resources>

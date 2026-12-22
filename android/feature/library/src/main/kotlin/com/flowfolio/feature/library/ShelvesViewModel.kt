@@ -247,14 +247,14 @@ class ShelvesViewModel @Inject constructor(
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         val channel = NotificationChannel(
             BATCH_FLOW_CHANNEL_ID,
-            "Batch Dynamic Flow",
+            "Fit text in all books",
             NotificationManager.IMPORTANCE_DEFAULT
         )
         nm.createNotificationChannel(channel)
         val notification = NotificationCompat.Builder(ctx, BATCH_FLOW_CHANNEL_ID)
             .setSmallIcon(com.flowfolio.core.data.R.drawable.ic_stat_flowfolio)
-            .setContentTitle("Dynamic Flow ready: ${shelf.name}")
-            .setContentText("All books in “${shelf.name}” have been converted to Dynamic Flow.")
+            .setContentTitle("Ready to read: ${shelf.name}")
+            .setContentText("All books in “${shelf.name}” now fit your screen.")
             .setAutoCancel(true)
             .build()
         nm.notify(BATCH_FLOW_NOTIFICATION_BASE + (shelf.id.toInt() and NOTIFICATION_ID_MASK), notification)

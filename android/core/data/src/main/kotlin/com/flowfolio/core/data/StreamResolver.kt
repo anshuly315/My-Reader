@@ -71,7 +71,7 @@ class UrlConnectionProbe @Inject constructor() : MediaProbe {
         const val MAX_BYTES = 1_500_000
 
         /** A browser's name, because a page that only serves its player to browsers has nothing to give us. */
-        const val USER_AGENT = "Mozilla/5.0 (Android 15; Mobile) FlowFolio"
+        const val USER_AGENT = "Mozilla/5.0 (Android 15; Mobile) Pagewell"
     }
 }
 

@@ -52,7 +52,7 @@ object UrlHttp : Http {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = TIMEOUT
         c.readTimeout = TIMEOUT
-        c.setRequestProperty("User-Agent", "FlowFolioReader/1.0 (free book catalogs)")
+        c.setRequestProperty("User-Agent", "Pagewell/1.0 (free book catalogs)")
         try {
             check(c.responseCode in 200..299) { "The catalog answered ${c.responseCode}." }
             return c.inputStream.bufferedReader().use { it.readText() }
@@ -67,7 +67,7 @@ object UrlHttp : Http {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = TIMEOUT
         c.readTimeout = TIMEOUT * 3
-        c.setRequestProperty("User-Agent", "FlowFolioReader/1.0 (free book catalogs)")
+        c.setRequestProperty("User-Agent", "Pagewell/1.0 (free book catalogs)")
         try {
             check(c.responseCode in 200..299) { "The download answered ${c.responseCode}." }
             return c.inputStream.use { it.readBytes() }

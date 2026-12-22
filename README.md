@@ -1,6 +1,6 @@
 <div align="center">
 
-# FlowFolio
+# Pagewell
 
 **A reader that treats a book like a book.**
 
@@ -15,7 +15,7 @@ Built foldable-first: one page folded, a two-page spread unfolded.
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![No trackers](https://img.shields.io/badge/trackers-none-success?style=flat-square)](#privacy)
 
-<img src="docs/screenshots/dynamic-flow-before-after.webp" width="92%" alt="The same two pages of a textbook, as a PDF and reflowed by Dynamic Flow" />
+<img src="docs/screenshots/dynamic-flow-before-after.webp" width="92%" alt="The same two pages of a textbook, as a PDF and reflowed by Fit text to screen" />
 
 <br><br>
 
@@ -29,18 +29,18 @@ Built foldable-first: one page folded, a two-page spread unfolded.
 
 ## Why another reader
 
-Most readers treat a PDF as a picture of a page and an EPUB as a web page. FlowFolio does neither.
+Most readers treat a PDF as a picture of a page and an EPUB as a web page. Pagewell does neither.
 It knows the difference between **a page you look at** and **text you read**, and it will turn the
 first into the second — on the phone, with nothing leaving it.
 
 | | |
 |---|---|
 | 📖 **Pages that turn** | A real 3D curl, two at a time unfolded. Slide and scroll are there if you prefer. |
-| 🔄 **Dynamic Flow** | A textbook PDF whose type is too small reflows to fit your screen. Figures, tables, equations, footnotes and page numbers all survive. The original stays exactly as it is. |
-| 🎚️ **Riffle through it** | Drag the book on the bottom bar to flick pages, with chapters and your ribbons marked along the edge. Hold it to drop a detour mark and come straight back. |
-| ✍️ **Mark it up** | Nine highlight colours, notes, ribbons, and **VoiceMark** — say what you were thinking instead of typing it. |
-| 🔊 **Narrator Mode** | Reads aloud with your phone's own voices (Google's where installed, online or offline), highlights the sentence and the word being said, and turns the pages as it goes. Nothing to download. |
-| 📚 **Words, search and languages** | In-book phrase search across PDF and Dynamic Flow views, a bundled English dictionary (Wiktionary + WordNet 3.1 + Wikipedia), and on-device translation. |
+| 🔄 **Fit text to screen** | A textbook PDF whose type is too small reflows to fit your screen. Figures, tables, equations, footnotes and page numbers all survive. The original stays exactly as it is. |
+| 🎚️ **Flick through it** | Drag the book on the bottom bar to flick pages, with chapters and your bookmarks marked along the edge. Hold it to set a return point and come straight back. |
+| ✍️ **Mark it up** | Nine highlight colours, notes, bookmarks, and **voice notes** — say what you were thinking instead of typing it. |
+| 🔊 **Read aloud** | Reads aloud with your phone's own voices (Google's where installed, online or offline), highlights the sentence and the word being said, and turns the pages as it goes. Nothing to download. |
+| 📚 **Words, search and languages** | In-book phrase search across PDF and Fit text to screen views, a bundled English dictionary (Wiktionary + WordNet 3.1 + Wikipedia), and on-device translation. |
 | 🌧️ **Reading Atmosphere** | Page and sound together: rain, a fire, a quiet café, a file of your own, or any stream address. |
 | 🎯 **A reading habit** | Goals by day, week or month, with the days that count and when to be reminded. |
 | 🎨 **Yours** | Four themes including true black, seven reading fonts or the book's own, page colours, margins, turn styles and sounds. |
@@ -51,12 +51,12 @@ first into the second — on the phone, with nothing leaving it.
 
 <div align="center">
 
-| Dynamic Flow | Marking up | VoiceMark |
+| Fit text to screen | Marking up | Voice note |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/flow.webp" width="250" alt="Dynamic Flow settings" /> | <img src="docs/screenshots/marking.webp" width="250" alt="The highlight menu" /> | <img src="docs/screenshots/voice.webp" width="250" alt="Recording a VoiceMark" /> |
+| <img src="docs/screenshots/flow.webp" width="250" alt="Fit text to screen settings" /> | <img src="docs/screenshots/marking.webp" width="250" alt="The highlight menu" /> | <img src="docs/screenshots/voice.webp" width="250" alt="Recording a voice note" /> |
 | A PDF reflowed on your phone, the original kept | Nine colours, notes, share, copy | A spoken note, kept with the passage |
 
-| Riffle bar | Dictionary | Reading goal |
+| Page slider | Dictionary | Reading goal |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/riffle.webp" width="250" alt="The riffle scrubber" /> | <img src="docs/screenshots/words.webp" width="250" alt="Looking a word up" /> | <img src="docs/screenshots/goal.webp" width="250" alt="Setting a reading goal" /> |
 | Flick through with chapters marked | Wiktionary, entirely offline | A day, a week or a month |
@@ -67,7 +67,7 @@ first into the second — on the phone, with nothing leaving it.
 
 ## Privacy
 
-FlowFolio has **no accounts, no analytics and no trackers.** Your library never leaves the phone.
+Pagewell has **no accounts, no analytics and no trackers.** Your library never leaves the phone.
 
 Three things reach the network, each off or on demand, and none of them identifies you:
 
@@ -77,21 +77,20 @@ Three things reach the network, each off or on demand, and none of them identifi
 | Translation models | The first time you translate into a language | Which language model to download (~30 MB), by Google ML Kit |
 | Updates & stream audio | When you check for updates, or play a stream address you typed | A request to the releases page, or to the address you gave |
 
-Everything else — reading, reflowing a PDF, the dictionary, highlights, VoiceMarks — happens on the
+Everything else — reading, reflowing a PDF, the dictionary, highlights, voice notes — happens on the
 device. The dictionary is bundled; conversion runs on your phone, not a server.
 
 ---
 
 ## Install
 
-FlowFolio is distributed on **GitHub Releases** and (soon) **F-Droid** — never the Play Store.
+Pagewell is distributed on **GitHub Releases**, not the Play Store.
 
-1. Download the `.apk` from [Releases](https://github.com/mgmourad/FlowFolio/releases/latest).
-2. Check the `.sha256` beside it if you like: `shasum -a 256 flowfolio-*.apk`.
-3. Open it; Android will ask before installing.
+1. Download the `.apk` from [Releases](https://github.com/anshuly315/My-Reader/releases).
+2. Open it; Android will ask before installing.
 
 Once installed, **Settings → Updates** checks for newer builds and can fetch them for you. Android
-still asks before it installs anything — no app can install silently, and FlowFolio does not try to.
+still asks before it installs anything — no app can install silently, and Pagewell does not try to.
 
 **Requires Android 10 (API 29) or newer.**
 
@@ -102,7 +101,7 @@ still asks before it installs anything — no app can install silently, and Flow
 Prerequisites: JDK 21, Android SDK (API 37), and a Python 3 on `PATH` (the build embeds yt-dlp).
 
 ```bash
-git clone https://github.com/mgmourad/FlowFolio.git && cd FlowFolio/android
+git clone https://github.com/anshuly315/My-Reader.git && cd My-Reader/android
 ./gradlew assembleDebug
 ```
 
@@ -145,6 +144,7 @@ lost and the consequences accepted.
 
 ## Licence
 
-[MIT](LICENSE). PDFium, Fraunces, Instrument Sans, JetBrains Mono, yt-dlp and the bundled Wiktionary
+Pagewell is based on [FlowFolio](https://github.com/mgmourad/FlowFolio) by The FlowFolio Authors, used and changed
+under the [MIT licence](LICENSE). PDFium, Fraunces, Instrument Sans, JetBrains Mono, yt-dlp and the bundled Wiktionary
 data keep their own licences — all of them permissive, all listed in
 [docs/licenses.md](docs/licenses.md).

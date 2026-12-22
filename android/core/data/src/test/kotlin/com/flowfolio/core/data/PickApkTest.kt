@@ -44,6 +44,16 @@ class PickApkTest {
         }
     }
 
+    @Test
+    fun theRollingReleaseIsNamedByItsApk() {
+        val name = "pagewell-0.7.0-beta.8-700050.apk"
+        assertEquals("700050", Updates.APK_NAME.find(name)?.groupValues?.get(1))
+        assertEquals("0.7.0-beta.8", Updates.versionOf("latest", name))
+        assertEquals("0.7.0-beta.4", Updates.versionOf("v0.7.0-beta.4", split.first()))
+        // The unnumbered copy kept for old download links is never the one offered.
+        assertEquals(name, Updates.pickApk(listOf("my-reader.apk", name), listOf("arm64-v8a")))
+    }
+
     private val editions = listOf(
         "flowfolio-0.7.0-beta.5-700005.apk",
         "flowfolio-0.7.0-beta.5-700005-arm64-v8a.apk",

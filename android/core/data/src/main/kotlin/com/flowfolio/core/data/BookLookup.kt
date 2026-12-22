@@ -77,7 +77,7 @@ class UrlConnectionGet @Inject constructor() : HttpGet {
         const val ATTEMPTS = 2
         const val RETRY_PAUSE_MS = 800L
         const val TOO_MANY_REQUESTS = 429
-        const val USER_AGENT = "FlowFolio (Android; https://github.com/mgmourad/FlowFolio)"
+        const val USER_AGENT = "Pagewell (Android)"
     }
 }
 

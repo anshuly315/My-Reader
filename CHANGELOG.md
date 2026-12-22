@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **The app is now called Pagewell.** Your library, settings and highlights stay as they are. Pagewell is based on
+  FlowFolio, which is credited in Settings → About → Open-source licences.
+- **Plainer names.** Dynamic Flow is now Fit text to screen, Narrator Mode is Read aloud, a VoiceMark is a voice note,
+  a ribbon is a bookmark, the riffle bar is the page slider, and a detour mark is a return point.
+- **Clearer icons** for Tools, Shelves and Fit text to screen.
+- **Updates come from Pagewell's own builds**, no longer from FlowFolio's releases.
 - **Ask AI.** Select text and tap the sparkle beside Define and Translate: the passage is explained, defined in its
   sentence, translated, summarized, or asked about, with follow-up questions in the same sheet. It runs on a provider
   you choose in Settings → AI: Anthropic, OpenAI, Google Gemini, OpenRouter, Groq or any https OpenAI-compatible
@@ -22,6 +28,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   size the pinch changes the view as before.
 
 ### Under the hood
+- ADR-0060: the display name changes, while the application id, the `com.flowfolio` packages, the database, and the
+  backup and sync file names stay. Cloud builds number themselves (`versionCode` plus the run number).
 - `:core:ai` (providers behind `AiProvider`, `AiService`, `AiPrompts`, Keystore-sealed API key, pinned on-device model
   download), `:core:pdftools` (`PdfToolkit` on PDFBox for Android, `PageRanges`) and `:feature:tools` (Tools tab, AI
   settings, Ask AI sheet). New dependencies: PDFBox for Android 2.0.27.0 and LiteRT-LM 0.18.0 (Apache-2.0; `docs/licenses.md`).

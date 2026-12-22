@@ -199,14 +199,14 @@ class Updates @Inject constructor(
         if (json.optBoolean("draft")) return null
         val apk = apkAsset(json.optJSONArray("assets"))
         val name = apk?.optString("name").orEmpty()
-        // ADR-0042 names every APK `flowfolio-<version>-<versionCode>.apk`, so the build number is in the name --
+        // ADR-0042 names every APK `<app>-<version>-<versionCode>.apk`, so the build number is in the name --
         // which beats parsing a version string whose shape changes between channels.
         val code = APK_NAME.find(name)?.groupValues?.get(1)?.toLongOrNull()
         return if (apk == null || code == null) {
             null
         } else {
             Release(
-                versionName = json.optString("tag_name").removePrefix("v"),
+                versionName = versionOf(json.optString("tag_name"), name),
                 versionCode = code,
                 apkName = name,
                 apkUrl = apk.optString("browser_download_url"),
@@ -251,17 +251,27 @@ class Updates @Inject constructor(
     private val full: Boolean by lazy { BundledPacks.present(context) }
 
     internal companion object {
-        const val RELEASES = "https://api.github.com/repos/mgmourad/FlowFolio/releases?per_page=10"
-        const val RELEASES_PAGE = "https://github.com/mgmourad/FlowFolio/releases/latest"
+        const val RELEASES = "https://api.github.com/repos/anshuly315/My-Reader/releases?per_page=10"
+        const val RELEASES_PAGE = "https://github.com/anshuly315/My-Reader/releases"
         const val APK_TYPE = "application/vnd.android.package-archive"
         const val UPDATE_DIR = "updates"
         const val TIMEOUT_MS = 20_000
         const val BUFFER = 64 * 1024
-        const val AGENT = "FlowFolio (Android; https://github.com/mgmourad/FlowFolio)"
+        const val AGENT = "Pagewell (Android)"
         const val TOO_MANY_REQUESTS = 429
 
-        /** `flowfolio-<version>-<versionCode>.apk`, or `...-<versionCode>-<abi>.apk` for one processor type (TM2). */
+        /** `<app>-<version>-<versionCode>.apk`, or `...-<versionCode>-<abi>.apk` for one processor type (TM2). */
         val APK_NAME = Regex("""-(\d+)(?:-[a-z0-9_]+(?:-[a-z0-9_]+)?)?(?:\.full)?\.apk$""")
+
+        /**
+         * What a release calls itself: its tag, or the version in its APK's [apkName] for the rolling "latest" release
+         * the cloud build replaces each time (ADR-0060).
+         */
+        fun versionOf(tag: String, apkName: String): String =
+            if (tag == ROLLING_TAG) APK_VERSION.find(apkName)?.groupValues?.get(1) ?: tag else tag.removePrefix("v")
+
+        private const val ROLLING_TAG = "latest"
+        private val APK_VERSION = Regex("""^[a-z]+-(.+)-\d+(?:-[a-z0-9_-]+)?(?:\.full)?\.apk$""")
 
         /**
          * Which APK of a release to install (TM1): the one built for the first processor type in [abis] (the phone's

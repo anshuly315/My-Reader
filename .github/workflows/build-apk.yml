@@ -53,7 +53,13 @@ jobs:
             echo "::warning::READER_DEV_KEYSTORE is set but is not the base64 of reader-dev.jks; using the committed key."
           fi
       - name: Build the APK
-        run: ./gradlew :app:assembleEssentialSideload -Pflowfolio.abis=arm64-v8a --no-daemon
+        run: |
+          # Every cloud build gets a higher number, so the app can tell that a newer one exists (ADR-0060).
+          base=$(sed -n 's/^flowfolio.versionCode=//p' gradle.properties)
+          name=$(sed -n 's/^flowfolio.versionName=//p' gradle.properties)
+          code=$((base + GITHUB_RUN_NUMBER))
+          echo "APK_NAME=pagewell-$name-$code.apk" >> "$GITHUB_ENV"
+          ./gradlew :app:assembleEssentialSideload -Pflowfolio.abis=arm64-v8a -Pflowfolio.versionCode=$code --no-daemon
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -76,10 +82,12 @@ jobs:
         working-directory: .
         run: |
           apk=$(ls android/app/build/outputs/apk/essential/sideload/*.apk | head -n 1)
+          cp "$apk" "$APK_NAME"
+          # The old name stays too, so existing download links keep working.
           cp "$apk" my-reader.apk
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest my-reader.apk --prerelease --title "Latest build" \
-            --notes "Optimised APK from commit ${GITHUB_SHA::7}. Download my-reader.apk and install it."
+          gh release create latest "$APK_NAME" my-reader.apk --prerelease --title "Latest build" \
+            --notes "Optimised APK from commit ${GITHUB_SHA::7}. Download $APK_NAME and install it."
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

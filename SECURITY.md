@@ -3,13 +3,13 @@
 ## Reporting a vulnerability
 
 Please report privately, through
-[GitHub's private advisory form](https://github.com/mgmourad/FlowFolio/security/advisories/new), rather than in a
+[GitHub's private advisory form](https://github.com/anshuly315/My-Reader/security/advisories/new), rather than in a
 public issue. Tell us what you found, how to reproduce it, and what it lets an attacker do.
 
-FlowFolio is a side project, not a company — expect a reply in days rather than hours. You will get credit in the
+Pagewell is a side project, not a company — expect a reply in days rather than hours. You will get credit in the
 advisory and the changelog unless you would rather not.
 
-## What FlowFolio touches
+## What Pagewell touches
 
 Most of the app is offline. The parts worth a second look:
 
@@ -24,28 +24,16 @@ Most of the app is offline. The parts worth a second look:
 ## What it does not do
 
 - No accounts, no analytics, no telemetry, no crash reporting, no advertising identifiers.
-- Your library never leaves the device. Reading positions, highlights, notes and VoiceMarks are stored only in the
+- Your library never leaves the device. Reading positions, highlights, notes and voice notes are stored only in the
   app's private storage.
-- A book read "from its current location" is never copied, moved or deleted by FlowFolio.
+- A book read "from its current location" is never copied, moved or deleted by Pagewell.
 
 ## Builds and signing
 
-Releases are built from this repository and published on the
-[Releases page](https://github.com/mgmourad/FlowFolio/releases) with a `.sha256` beside each APK. Check it before
-installing:
+Builds are made from this repository by GitHub Actions and published on the
+[Releases page](https://github.com/anshuly315/My-Reader/releases). They are personal sideload builds, signed with one
+fixed key so that each updates the last. That key is in the repository, so the signature does not prove who made an
+APK: install only from the Releases page.
 
-```bash
-shasum -a 256 flowfolio-*.apk
-```
-
-**The signing key changed at `0.3.0-alpha.3`.** The key that signed `0.3.0-alpha.1`
-(`CN=FlowFolio Release`, SHA-256 `560eb00ca346b33a79d9d9fdd465b0762a8d0d9662b4145406b19e9e06bb7d0d`) was lost
-and is **permanently retired**; an APK presenting it is not from this project. `0.3.0-alpha.2` was signed with
-the development key. Neither of those pre-releases can be updated from, and both are being withdrawn.
-
-From `0.3.0-alpha.3` onward, every release is signed with one new key, and that key will not change again
-without a note here. Android refuses to install an APK over one signed differently, so **an update that will not
-install is a reason to check where the file came from** rather than to work around it.
-
-FlowFolio is not on the Play Store and never asks for a password, an account or a payment. Anything claiming
-otherwise is not FlowFolio.
+Pagewell is not on the Play Store and never asks for a password, an account or a payment. Anything claiming
+otherwise is not Pagewell.

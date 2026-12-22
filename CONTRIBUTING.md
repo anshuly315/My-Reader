@@ -1,12 +1,12 @@
-# Contributing to FlowFolio
+# Contributing to Pagewell
 
-Thanks for looking. FlowFolio is a reading app, and the thing it is most trying to be is *quiet* — so the bar for
+Thanks for looking. Pagewell is a reading app, and the thing it is most trying to be is *quiet* — so the bar for
 a change is less "does it work" than "does it make reading better, and does it stay out of the way".
 
 ## Before you build
 
 ```bash
-git clone https://github.com/mgmourad/FlowFolio.git && cd FlowFolio
+git clone https://github.com/anshuly315/My-Reader.git && cd My-Reader
 uv tool install pre-commit && pre-commit install     # commit hooks; or use pipx/pip
 cd android && ./gradlew assembleDebug
 ```

@@ -14,9 +14,9 @@ internal data class NowPlaying(
     val playing: Boolean,
     val rate: Float
 ) {
-    /** The playback's title (owner, 2026-11-10): "FlowFolio: <Book Title> - <Author> - <Chapter>", gaps left out. */
+    /** The playback's title (owner, 2026-11-10): "Pagewell: <Book Title> - <Author> - <Chapter>", gaps left out. */
     val displayTitle: String
-        get() = "FlowFolio: " +
+        get() = "Pagewell: " +
             listOfNotNull(title, author?.takeIf { it.isNotBlank() }, chapter?.takeIf { it.isNotBlank() })
                 .joinToString(" - ")
 }

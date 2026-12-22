@@ -31,7 +31,7 @@
     <string name="action_open">Open</string>
     <string name="action_remove_folder">Remove from library</string>
     <string name="action_folder_to_shelves">Make shelves from this folder</string>
-    <string name="remove_folder_body">“%1$s” and every folder in it leave the library. FlowFolio’s copies of their books, ribbons and annotations are deleted; original files you read in place are not affected.</string>
+    <string name="remove_folder_body">“%1$s” and every folder in it leave the library. Pagewell’s copies of their books, bookmarks and annotations are deleted; original files you read in place are not affected.</string>
     <plurals name="folder_count">
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
@@ -52,27 +52,27 @@
     <string name="badge_locked">Password</string>
 
     <!-- Storage choice: wording approved by the product owner (Phase 1 plan). -->
-    <string name="storage_title">Where should FlowFolio keep your books?</string>
+    <string name="storage_title">Where should Pagewell keep your books?</string>
     <string name="storage_title_each">Import this book</string>
-    <string name="storage_copy">Keep a copy in FlowFolio</string>
-    <string name="storage_copy_disclaimer">FlowFolio stores its own copy of this book. It keeps working offline and even if the original is moved or deleted. Removing the book from FlowFolio deletes the copy.</string>
-    <string name="storage_copy_disclaimer_sized">FlowFolio stores its own copy of this book (%1$s). It keeps working offline and even if the original is moved or deleted. Removing the book from FlowFolio deletes the copy.</string>
+    <string name="storage_copy">Keep a copy in Pagewell</string>
+    <string name="storage_copy_disclaimer">Pagewell stores its own copy of this book. It keeps working offline and even if the original is moved or deleted. Removing the book from Pagewell deletes the copy.</string>
+    <string name="storage_copy_disclaimer_sized">Pagewell stores its own copy of this book (%1$s). It keeps working offline and even if the original is moved or deleted. Removing the book from Pagewell deletes the copy.</string>
     <string name="storage_link">Read from its current location</string>
-    <string name="storage_link_disclaimer">FlowFolio reads the file where it is and doesn\'t use extra space. If the file is moved, renamed or deleted, or the app or cloud service holding it removes access, the book won\'t open until you locate it again. Files stored in the cloud may need an internet connection.</string>
+    <string name="storage_link_disclaimer">Pagewell reads the file where it is and doesn\'t use extra space. If the file is moved, renamed or deleted, or the app or cloud service holding it removes access, the book won\'t open until you locate it again. Files stored in the cloud may need an internet connection.</string>
     <string name="storage_change_later">You can change this any time in Settings.</string>
-    <string name="storage_shared_note">Books shared from other apps are always copied, because Android doesn\'t let FlowFolio keep access to them.</string>
+    <string name="storage_shared_note">Books shared from other apps are always copied, because Android doesn\'t let Pagewell keep access to them.</string>
 
     <string name="link_not_possible_title">Can\'t read this file in place</string>
-    <string name="link_not_possible_body">The app holding this file doesn\'t let FlowFolio keep access to it. You can keep a copy in FlowFolio instead.</string>
+    <string name="link_not_possible_body">The app holding this file doesn\'t let Pagewell keep access to it. You can keep a copy in Pagewell instead.</string>
 
     <string name="delete_title">Remove “%1$s”?</string>
-    <string name="delete_body_copy">FlowFolio\'s copy of this book will be deleted. Your original file is not affected.</string>
+    <string name="delete_body_copy">Pagewell\'s copy of this book will be deleted. Your original file is not affected.</string>
     <string name="delete_body_link">The book will be removed from your library. The file itself stays where it is.</string>
 
     <string name="msg_imported">Added “%1$s”</string>
     <string name="msg_duplicate">“%1$s” is already in your library</string>
-    <string name="msg_not_a_pdf">That file isn\'t a PDF or EPUB FlowFolio can open</string>
-    <string name="msg_drm">This EPUB is copy-protected (DRM), so FlowFolio can\'t open it</string>
+    <string name="msg_not_a_pdf">That file isn\'t a PDF or EPUB Pagewell can open</string>
+    <string name="msg_drm">This EPUB is copy-protected (DRM), so Pagewell can\'t open it</string>
     <string name="msg_unreadable">That file couldn\'t be read</string>
     <string name="msg_no_space">Not enough storage to copy this book (needs %1$s)</string>
     <string name="msg_relinked">Book found again</string>
@@ -154,7 +154,7 @@
     <string name="tab_contents">Contents</string>
     <string name="percent_complete">%1$d%% complete</string>
     <string name="stat_read">Read</string>
-    <string name="stat_ribbons">Ribbons</string>
+    <string name="stat_ribbons">Bookmarks</string>
     <string name="stat_shelves">Shelves</string>
     <string name="info_author">Author</string>
     <string name="info_pages">Pages</string>
@@ -164,7 +164,7 @@
     <string name="info_never">Not yet</string>
     <string name="info_unknown">Not known yet</string>
     <string name="info_storage">Stored</string>
-    <string name="info_storage_copy">A copy in FlowFolio</string>
+    <string name="info_storage_copy">A copy in Pagewell</string>
     <string name="info_storage_link">Read from its own location</string>
     <string name="info_storage_missing">File missing: locate it to read</string>
     <string name="info_cover">Cover</string>
@@ -181,19 +181,19 @@
     <string name="bookmarks_title">Bookmarks</string>
     <string name="bookmarks_sub">%1$s in %2$s</string>
     <plurals name="ribbon_count">
-        <item quantity="one">%d ribbon</item>
-        <item quantity="other">%d ribbons</item>
+        <item quantity="one">%d bookmark</item>
+        <item quantity="other">%d bookmarks</item>
     </plurals>
     <plurals name="bookmark_count">
         <item quantity="one">%d Bookmark</item>
         <item quantity="other">%d Bookmarks</item>
     </plurals>
-    <string name="bookmarks_empty_title">No ribbons yet</string>
-    <string name="bookmarks_empty_body">While reading, tap the ribbon at the top right to mark a page in one of your colours. Your ribbons gather here.</string>
+    <string name="bookmarks_empty_title">No bookmarks yet</string>
+    <string name="bookmarks_empty_body">While reading, tap the bookmark at the top right to mark a page in one of your colours. Your bookmarks gather here.</string>
     <string name="bookmarks_filter_all">All</string>
-    <string name="bookmarks_kind">Ribbon · p. %1$s</string>
-    <string name="bookmarks_kind_flow">Ribbon · Dynamic Flow</string>
-    <string name="bookmarks_colour">%1$s ribbons</string>
+    <string name="bookmarks_kind">Bookmark · p. %1$s</string>
+    <string name="bookmarks_kind_flow">Bookmark · Fitted text</string>
+    <string name="bookmarks_colour">%1$s bookmarks</string>
     <string name="bookmark_colour_red">Red</string>
     <string name="bookmark_colour_orange">Orange</string>
     <string name="bookmark_colour_cyan">Cyan</string>
@@ -208,7 +208,7 @@
     <string name="settings_sub">Make it yours</string>
     <string name="settings_app_theme">Theme</string>
     <string name="settings_app_theme_detail">The look of every screen, menu and button</string>
-    <string name="style_flowfolio">FlowFolio</string>
+    <string name="style_flowfolio">Classic</string>
     <string name="style_rustic">Rustic</string>
     <string name="style_material">Material You</string>
     <string name="seed_wallpaper">Wallpaper colours</string>
@@ -272,16 +272,16 @@
     <string name="settings_auto_hide_never">Never</string>
     <string name="settings_turn_sound">Page turn sound</string>
     <string name="settings_turn_sound_detail">A page flip with every turn; silent on silent</string>
-    <string name="settings_riffle_sound">Riffle sound</string>
-    <string name="settings_riffle_sound_detail">Pages riffling while you drag the ribbon</string>
-    <string name="settings_scrub_haptics">Riffle haptics</string>
+    <string name="settings_riffle_sound">Page slider sound</string>
+    <string name="settings_riffle_sound_detail">Pages flicking past while you drag the page slider</string>
+    <string name="settings_scrub_haptics">Page slider vibration</string>
     <string name="settings_scrub_haptics_detail">Ticks for pages, chapters and bookmarks</string>
     <string name="settings_library">Library</string>
-    <string name="settings_conversion">Dynamic Flow</string>
-    <string name="settings_flow_on_open">Turn on Dynamic Flow upon opening</string>
+    <string name="settings_conversion">Fit text to screen</string>
+    <string name="settings_flow_on_open">Fit text to screen when a PDF opens</string>
     <string name="settings_flow_on_open_detail">Every PDF you open is reflowed to fit your screen: the text resizes and pages follow it. It is prepared on your phone in the background, the first time takes a minute or so, and the original PDF stays as it is. Switch any book back from the Aa menu.</string>
     <string name="settings_flow_ask">Ask before switching views</string>
-    <string name="settings_flow_ask_detail">Highlights, notes and bookmarks stay with the view you made them in. FlowFolio asks whether to bring them across each time you switch.</string>
+    <string name="settings_flow_ask_detail">Highlights, notes and bookmarks stay with the view you made them in. Pagewell asks whether to bring them across each time you switch.</string>
     <string name="settings_flow_ask_detail_convert">Highlights, notes and bookmarks stay with the view you made them in. Off: switching always brings them across.</string>
     <string name="settings_flow_ask_detail_skip">Highlights, notes and bookmarks stay with the view you made them in. Off: switching leaves them where they are.</string>
     <!-- Slice 6: book details, reading time, Edit details -->
@@ -318,11 +318,11 @@
     <string name="filter_textbooks">Textbooks</string>
     <string name="filter_novels">Novels</string>
     <string name="action_bookmarks">Bookmarks</string>
-    <string name="bookmarks_of">Ribbons in %1$s</string>
+    <string name="bookmarks_of">Bookmarks in %1$s</string>
     <!-- Annotations tab -->
     <string name="annotations_title">Annotations</string>
     <string name="annotations_notes">Notes</string>
-    <string name="annotations_voicemarks">VoiceMarks</string>
+    <string name="annotations_voicemarks">Voice notes</string>
     <plurals name="highlight_count">
         <item quantity="one">%d highlight</item>
         <item quantity="other">%d highlights</item>
@@ -341,7 +341,7 @@
     <string name="settings_lookup">Look up book details online</string>
     <string name="settings_lookup_detail">From Open Library. Only the ISBN, or the title and author, are sent. Fills empty fields only.</string>
     <string name="lookup_ask_title">Find book details online?</string>
-    <string name="lookup_ask_body">FlowFolio can fill in a book\'s description, publisher, subjects, rating, author bio and more from Open Library. Only the book\'s ISBN, or its title and author, are sent. You can change this in Settings.</string>
+    <string name="lookup_ask_body">Pagewell can fill in a book\'s description, publisher, subjects, rating, author bio and more from Open Library. Only the book\'s ISBN, or its title and author, are sent. You can change this in Settings.</string>
     <string name="lookup_ask_yes">Look up details</string>
     <string name="lookup_ask_no">Not now</string>
     <string name="edit_lookup">Look up online</string>
@@ -359,19 +359,19 @@
         <item quantity="one">Remove %d book?</item>
         <item quantity="other">Remove %d books?</item>
     </plurals>
-    <string name="delete_books_body">FlowFolio’s copies of these books, their ribbons and their annotations will be deleted. Original files you read in place are not affected.</string>
+    <string name="delete_books_body">Pagewell’s copies of these books, their bookmarks and their annotations will be deleted. Original files you read in place are not affected.</string>
     <plurals name="delete_shelves_title">
         <item quantity="one">Remove %d shelf?</item>
         <item quantity="other">Remove %d shelves?</item>
     </plurals>
     <string name="delete_shelves_body">Their books stay in your library.</string>
     <plurals name="delete_ribbons_title">
-        <item quantity="one">Remove %d ribbon?</item>
-        <item quantity="other">Remove %d ribbons?</item>
+        <item quantity="one">Remove %d bookmark?</item>
+        <item quantity="other">Remove %d bookmarks?</item>
     </plurals>
     <plurals name="delete_ribbon_books_title">
-        <item quantity="one">Remove the ribbons of %d book?</item>
-        <item quantity="other">Remove the ribbons of %d books?</item>
+        <item quantity="one">Remove the bookmarks of %d book?</item>
+        <item quantity="other">Remove the bookmarks of %d books?</item>
     </plurals>
     <plurals name="delete_annotated_books_title">
         <item quantity="one">Remove the annotations of %d book?</item>
@@ -383,14 +383,14 @@
     </plurals>
     <string name="delete_cannot_undo">This cannot be undone.</string>
     <!-- Dynamic Flow in the book menus and the list's swipe (ADR-0045). -->
-    <string name="action_flow_on">Turn on Dynamic Flow</string>
-    <string name="action_flow_off">Turn off Dynamic Flow</string>
-    <string name="action_flow_short">Flow</string>
+    <string name="action_flow_on">Fit text to screen</string>
+    <string name="action_flow_off">Show original PDF pages</string>
+    <string name="action_flow_short">Fit text</string>
     <string name="action_flow_off_short">PDF</string>
     <string name="hero_progress">Progress</string>
     <string name="hero_read_time">Read time</string>
-    <string name="hero_flow_on">Dynamic Flow is on</string>
-    <string name="hero_flow_off">Dynamic Flow is off</string>
+    <string name="hero_flow_on">Text is fitted to your screen</string>
+    <string name="hero_flow_off">Showing the original PDF pages</string>
     <string name="filter_finished">Finished</string>
     <string name="shelf_finished">Finished Books</string>
     <string name="shelf_favorites">Favourites</string>
@@ -418,7 +418,7 @@
     <string name="search_show_all">Show all %d</string>
     <string name="search_show_fewer">Show fewer</string>
     <string name="search_in_book">%1$s, p. %2$s</string>
-    <string name="search_ribbon_page">Ribbon on p. %s</string>
+    <string name="search_ribbon_page">Bookmark on p. %s</string>
     <!-- M3T3: Reading Goal and Dictionary -->
     <string name="action_reading_goal">Reading Goal</string>
     <string name="goal_set_title">Set Reading Goal</string>
@@ -455,11 +455,11 @@
     <string name="view_covers">Book covers</string>
     <string name="sort_read_goal">Read Goal</string>
     <string name="sort_custom">Custom</string>
-    <string name="action_batch_flow">Batch Dynamic Flow</string>
-    <string name="action_batch_flow_off">Turn off Dynamic Flow</string>
-    <string name="batch_flow_title">Batch Dynamic Flow</string>
-    <string name="batch_flow_body">Dynamic Flow conversion will run on all books in “%1$s”. This process might take some time, and FlowFolio will let you know inside the app and on your phone when it’s done.</string>
-    <string name="batch_flow_done">Dynamic Flow is ready for “%1$s”</string>
+    <string name="action_batch_flow">Fit text in all books</string>
+    <string name="action_batch_flow_off">Show original pages in all books</string>
+    <string name="batch_flow_title">Fit text in all books?</string>
+    <string name="batch_flow_body">Every PDF in “%1$s” will be converted so its text fits your screen. This might take some time, and Pagewell will let you know inside the app and on your phone when it’s done.</string>
+    <string name="batch_flow_done">The books in “%1$s” now fit your screen</string>
     <string name="action_convert">Convert</string>
     <string name="search_shelves_hint">Search shelves and books</string>
     <string name="search_annotations_hint">Search highlights, notes and books</string>
@@ -482,12 +482,12 @@
     <string name="goal_day_sat">Saturday</string>
     <string name="goal_day_sun">Sunday</string>
     <string name="goal_reached">Reading goal reached</string>
-    <string name="badge_flow">Dynamic Flow</string>
+    <string name="badge_flow">Fitted text</string>
     <string name="badge_favourite">Favourite</string>
     <string name="badge_bookmarked">Bookmarked</string>
     <string name="action_search_close">Close search</string>
     <!-- Page slogans (owner, M4b). -->
-    <string name="bookmarks_slogan">Every ribbon you left</string>
+    <string name="bookmarks_slogan">Every page you marked</string>
     <string name="annotations_slogan">Lines worth keeping</string>
     <string name="dictionary_slogan">Words you looked up</string>
     <string name="favourites_slogan">The ones you come back to</string>
@@ -544,14 +544,14 @@
     <string name="guide_got_it">Got it</string>
     <string name="guide_never_show">Never show tips again</string>
     <string name="tutorial_title">Show me around</string>
-    <string name="tutorial_intro">A quick tour of what FlowFolio can do. Nothing here is required reading.</string>
-    <string name="guide_welcome_title">Welcome to FlowFolio</string>
+    <string name="tutorial_intro">A quick tour of what Pagewell can do. Nothing here is required reading.</string>
+    <string name="guide_welcome_title">Welcome to Pagewell</string>
     <string name="guide_welcome_body">Bring in a PDF or EPUB with the + button. Your books live on shelves you make, and everything you mark while reading gathers in the tabs below.</string>
     <string name="guide_atmosphere_title">Reading Atmosphere</string>
     <string name="guide_atmosphere_body">Set the page and the sound together. Pick a mood in Settings and every book opens that way, with rain, a fire or a quiet caf\u00e9 behind the words.</string>
     <string name="guide_goal_title">Reading Goal</string>
     <string name="guide_goal_body">Give yourself a time to read each day, week or month. The path in the library header fills as you get there, and you can be reminded on the days you choose.</string>
-    <string name="guide_flow_title">Dynamic Flow</string>
+    <string name="guide_flow_title">Fit text to screen</string>
     <string name="guide_flow_body">A PDF can be read two ways: as printed, or reflowed to your screen and your font. Switch in the reader\'s Aa sheet, or hold a book in the library.</string>
     <string name="guide_dictionary_title">Look words up</string>
     <string name="guide_dictionary_body">Select a word while reading to define or translate it, on the phone and offline. Every word you look up is kept, and tapping one takes you back to where you found it.</string>
@@ -559,10 +559,10 @@
     <string name="guide_intents_body">Tag a book with what it is actually waiting for -- the right mood, a study session, or someone to read it with -- so a pause never looks like abandonment.</string>
     <string name="guide_voice_title">Voice notes</string>
     <string name="guide_voice_body">Say what you think instead of typing it. Hold the microphone on an annotation to record, and the note is kept with the page it belongs to.</string>
-    <string name="guide_detour_title">Take a detour</string>
-    <string name="guide_detour_body">Hold the book on the riffle bar to mark where you are. Slide off anywhere you like; the mark pulses beside the page number until you tap it to come back.</string>
+    <string name="guide_detour_title">Set a return point</string>
+    <string name="guide_detour_body">Hold the book on the page slider to mark where you are. Slide off anywhere you like; the mark pulses beside the page number until you tap it to come back.</string>
     <string name="shelves_ask_title">Make shelves from these folders?</string>
-    <string name="shelves_ask_body">%1$d folders came in with these %2$d books. FlowFolio can make a shelf for each one and stand its books on it, folders inside folders included.</string>
+    <string name="shelves_ask_body">%1$d folders came in with these %2$d books. Pagewell can make a shelf for each one and stand its books on it, folders inside folders included.</string>
     <string name="shelves_ask_detail">Each shelf takes its folder\u2019s name and a colour picked at random. You can rename a shelf or change its colour whenever you like, and the books stay in your library either way.</string>
     <string name="shelves_ask_never">Don\u2019t ask me again</string>
     <string name="shelves_ask_yes">Make shelves</string>
@@ -572,22 +572,22 @@
     <string name="tour_start">Start reading</string>
     <string name="tour_library_title">Your library</string>
     <string name="tour_library_body">Bring in PDFs and EPUBs with the + button \u2014 one file, several, or a whole folder. Every book shows how far you have got, and the shelf below holds the rest.</string>
-    <string name="tour_shapes_title">Folded or open, FlowFolio fits</string>
+    <string name="tour_shapes_title">Folded or open, Pagewell fits</string>
     <string name="tour_shapes_body">Folded, a page fills the cover screen. Open, two pages sit side by side and every screen spreads out to use the room.</string>
     <string name="tour_reading_title">A book that turns</string>
     <string name="tour_reading_body">Pages curl as you turn them, two at a time on an unfolded screen. Tap the middle for the controls, the sides to turn, and pinch to change the type size.</string>
     <string name="tour_riffle_title">Flick through it</string>
-    <string name="tour_riffle_body">Drag along the riffle strip to flick through the pages, with the chapters and your ribbons marked along the way. Hold the page numbers to drop a detour mark you can come straight back to.</string>
-    <string name="tour_flow_title">Dynamic Flow</string>
+    <string name="tour_riffle_body">Drag along the page slider to flick through the pages, with the chapters and your bookmarks marked along the way. Hold the page numbers to set a return point you can come straight back to.</string>
+    <string name="tour_flow_title">Fit text to screen</string>
     <string name="tour_flow_body">A PDF whose text is too small to read reflows to fit your screen, prepared on your phone. The original stays exactly as it is, and the \u201cAa\u201d menu switches between the two.</string>
     <string name="tour_marking_title">Mark it up</string>
     <string name="tour_marking_body">Hold a passage to highlight it in any of nine colours, add a note, share it or copy it. Everything you mark is gathered in your Notebook, book by book.</string>
-    <string name="tour_voice_title">VoiceMark</string>
+    <string name="tour_voice_title">Voice note</string>
     <string name="tour_voice_body">Say what you were thinking instead of typing it. Hold a passage, tap the microphone, and the recording stays with those words, ready to play back later.</string>
     <string name="tour_words_title">Words and languages</string>
     <string name="tour_words_body">Look a word up in the dictionary on your phone \u2014 no connection needed \u2014 or translate a passage. Both remember where you asked, so a tap takes you back to the page.</string>
     <string name="tour_listen_title">Listen</string>
-    <string name="tour_listen_body">Narrator Mode reads any book aloud with natural offline voices, turning the pages as it goes. Pick a voice and a speed once, and it remembers.</string>
+    <string name="tour_listen_body">Read aloud speaks any book in your phone’s own voices, turning the pages as it goes. Pick a voice and a speed once, and it remembers.</string>
     <string name="tour_step">%1$d of %2$d</string>
     <string name="tour_back">Back</string>
     <string name="tour_atmosphere_title">Reading Atmosphere</string>
@@ -599,7 +599,7 @@
     <string name="settings_updates">Updates</string>
     <string name="settings_version">This build</string>
     <string name="settings_auto_update">Install updates automatically</string>
-    <string name="settings_auto_update_detail">FlowFolio looks for a new build every time you open it or come back to it. With this on, it installs the update itself; Android may ask the first time. With it off, you are told, and Install is here.</string>
+    <string name="settings_auto_update_detail">Pagewell looks for a new build every time you open it or come back to it. With this on, it installs the update itself; Android may ask the first time. With it off, you are told, and Install is here.</string>
     <string name="settings_update_check">Check for updates</string>
     <string name="settings_update_checking">Looking\u2026</string>
     <string name="settings_update_current">You are on the newest build.</string>
@@ -616,13 +616,13 @@
     <string name="settings_update_broken">The download did not arrive whole. Try again.</string>
     <string name="settings_housekeeping">Storage</string>
     <string name="settings_cache">Cache</string>
-    <string name="settings_cache_detail">%1$s of pictures and page previews FlowFolio can always draw again. Clearing it loses nothing.</string>
+    <string name="settings_cache_detail">%1$s of pictures and page previews Pagewell can always draw again. Clearing it loses nothing.</string>
     <string name="settings_cache_clear">Clear cache</string>
-    <string name="settings_reset">Reset FlowFolio</string>
+    <string name="settings_reset">Reset Pagewell</string>
     <string name="settings_reset_detail">Empty the library and start over.</string>
-    <string name="settings_reset_title">Reset FlowFolio?</string>
-    <string name="settings_reset_goes">Every book leaves the library, with its highlights, notes, ribbons, VoiceMarks, looked-up words and reading positions. Shelves and goals go too. This cannot be undone.</string>
-    <string name="settings_reset_safe">Files on your phone are never touched \u2014 a book read from its own location stays exactly where it is. Only FlowFolio\u2019s own copies are deleted. Your settings are kept.</string>
+    <string name="settings_reset_title">Reset Pagewell?</string>
+    <string name="settings_reset_goes">Every book leaves the library, with its highlights, notes, bookmarks, voice notes, looked-up words and reading positions. Shelves and goals go too. This cannot be undone.</string>
+    <string name="settings_reset_safe">Files on your phone are never touched \u2014 a book read from its own location stays exactly where it is. Only Pagewell\u2019s own copies are deleted. Your settings are kept.</string>
     <string name="settings_reset_yes">Reset</string>
     <string name="settings_tutorial">Show me around</string>
     <string name="settings_tutorial_detail">A short note on each feature, in one list</string>
@@ -632,10 +632,11 @@
     <string name="action_close">Close</string>
     <string name="settings_about">About</string>
     <string name="settings_licenses">Open-source licences</string>
-    <string name="settings_licenses_detail">The software FlowFolio is built on</string>
+    <string name="settings_licenses_detail">The software Pagewell is built on</string>
     <string name="licenses_title">Open-source licences</string>
-    <string name="licenses_sub">The third-party software that ships inside FlowFolio</string>
-    <string name="licenses_mit">FlowFolio itself is released under the MIT licence. The components below keep their own licences, shown here as they require.</string>
+    <string name="licenses_sub">The third-party software that ships inside Pagewell</string>
+    <string name="licenses_mit">Pagewell is based on FlowFolio, which is released under the MIT licence. FlowFolio and the components below keep their own licences, shown here as they require.</string>
+    <string name="licenses_based_on">Based on</string>
     <string name="licenses_fonts">Fonts</string>
     <string name="licenses_pdfium">PDF rendering</string>
     <string name="licenses_shipped">Also included</string>
@@ -708,8 +709,8 @@
         <item quantity="other">%d books</item>
     </plurals>
     <plurals name="stats_ribbons_n">
-        <item quantity="one">%d ribbon</item>
-        <item quantity="other">%d ribbons</item>
+        <item quantity="one">%d bookmark</item>
+        <item quantity="other">%d bookmarks</item>
     </plurals>
     <plurals name="goal_days_n">
         <item quantity="one">%d day</item>
@@ -734,10 +735,10 @@
     <string name="shelves_most_marks">Most marks</string>
     <string name="shelf_options">Shelf options</string>
     <string name="shelf_delete">Delete shelf</string>
-    <string name="shelf_flow_converting">Preparing Dynamic Flow</string>
+    <string name="shelf_flow_converting">Fitting the text to your screen</string>
     <string name="shelf_empty">Empty shelf</string>
     <string name="notebook_search_hint">Search your highlights, notes and words</string>
-    <string name="notebook_empty">Nothing marked yet. Highlights, notes, ribbons, VoiceMarks and saved words gather here, book by book.</string>
+    <string name="notebook_empty">Nothing marked yet. Highlights, notes, bookmarks, voice notes and saved words gather here, book by book.</string>
     <string name="notebook_sort_recent">Recently marked</string>
     <string name="notebook_sort_title">Book title</string>
     <string name="notebook_sort_most">Most marks</string>
@@ -748,16 +749,16 @@
     <string name="kind_highlights">Highlights</string>
     <string name="kind_notes">Notes</string>
     <string name="kind_bookmarks">Bookmarks</string>
-    <string name="kind_voicemarks">VoiceMarks</string>
+    <string name="kind_voicemarks">Voice notes</string>
     <string name="kind_words">Words</string>
     <string name="kind_highlight">Highlight</string>
     <string name="kind_note">Note</string>
-    <string name="kind_bookmark">Ribbon</string>
-    <string name="kind_voicemark">VoiceMark</string>
+    <string name="kind_bookmark">Bookmark</string>
+    <string name="kind_voicemark">Voice note</string>
     <string name="kind_word">Word</string>
     <string name="notebook_book_empty">Nothing of this kind in this book yet.</string>
     <string name="notebook_removed">%1$s removed</string>
-    <string name="notebook_ribbon">Ribbon on p. %1$d</string>
+    <string name="notebook_ribbon">Bookmark on p. %1$d</string>
     <string name="word_translation_label">Translation</string>
     <string name="notebook_open_page">Open at this page</string>
     <string name="entry_sort_page">Page order</string>
@@ -768,7 +769,7 @@
     <string name="details_start">Start reading</string>
     <string name="details_reset">Reset progress</string>
     <string name="details_reset_title">Reset progress?</string>
-    <string name="details_reset_body">The book starts again from its first page. Your highlights, notes and ribbons stay. Type %1$s to confirm.</string>
+    <string name="details_reset_body">The book starts again from its first page. Your highlights, notes and bookmarks stay. Type %1$s to confirm.</string>
     <string name="details_reset_word" translatable="false">RESET</string>
     <string name="details_export_notes">Export notes</string>
     <string name="details_open_notebook">Open notebook</string>
@@ -776,8 +777,8 @@
     <string name="stat_complete">Complete</string>
     <string name="percent_value">%1$d%%</string>
     <plurals name="stat_ribbons_n">
-        <item quantity="one">Ribbon</item>
-        <item quantity="other">Ribbons</item>
+        <item quantity="one">Bookmark</item>
+        <item quantity="other">Bookmarks</item>
     </plurals>
     <plurals name="stat_shelves_n">
         <item quantity="one">Shelf</item>
@@ -792,22 +793,22 @@
     <string name="settings_text_summary">%1$s · %2$d</string>
     <string name="settings_reading_summary_spread">Two pages · %1$s</string>
     <string name="settings_reading_summary_single">One page · %1$s</string>
-    <string name="settings_sound_summary">Page turns %1$s · Riffle %2$s</string>
+    <string name="settings_sound_summary">Page turns %1$s · Page slider %2$s</string>
     <string name="state_on">on</string>
     <string name="state_off">Off</string>
-    <string name="settings_library_summary_copy">Copy into FlowFolio</string>
+    <string name="settings_library_summary_copy">Copy into Pagewell</string>
     <string name="settings_library_summary_link">Read in place</string>
     <string name="settings_flow_summary_on">On when a PDF opens</string>
     <string name="settings_flow_summary_off">Off when a PDF opens</string>
     <string name="settings_storage_summary">Cache %1$s</string>
     <string name="settings_help_summary">Tour, tips, licences, feedback</string>
     <string name="settings_text_defaults">Defaults for every book whose text you haven’t changed in the reader. The reader’s Aa panel sets a book’s own.</string>
-    <string name="settings_voice_note">Narrator voices, their speed and voice packs live in the reader’s Listen panel.</string>
+    <string name="settings_voice_note">Voices and their speed live in the reader’s Listen panel.</string>
     <string name="settings_tour_again">Replay the tour</string>
     <string name="settings_tour_again_detail">The app’s introduction, from the start</string>
     <string name="settings_feedback">Send feedback</string>
     <string name="settings_feedback_detail">Opens the project’s issues page</string>
-    <string name="settings_version_line">FlowFolio %1$s</string>
+    <string name="settings_version_line">Pagewell %1$s</string>
     <string name="settings_book_font">Book’s font</string>
     <string name="goal_less">5 minutes less</string>
     <string name="goal_more">5 minutes more</string>
@@ -820,9 +821,9 @@
     <string name="tag_hint">e.g. summer, work, re-read</string>
     <string name="tag_add_confirm">Add tag</string>
     <string name="tag_remove">Remove tag %1$s</string>
-    <string name="details_flow_off_title">Dynamic Flow is available.</string>
+    <string name="details_flow_off_title">This PDF can be fitted to your screen.</string>
     <string name="details_flow_off_body">Reflow this PDF to fit your screen. It is prepared on your phone, about a minute the first time, and the original stays as it is.</string>
-    <string name="details_flow_on_title">Dynamic Flow is on.</string>
+    <string name="details_flow_on_title">The text is fitted to your screen.</string>
     <string name="details_flow_on_body">This PDF opens reflowed to your font and size. The original is untouched; switch views from Aa.</string>
     <string name="settings_narrator_skip">Skip/Reverse behavior</string>
     <string name="settings_narrator_skip_detail">What the narrator\'s previous and next buttons move by, on the lock screen, in the notifications and on headphones</string>
@@ -837,8 +838,8 @@
         <item quantity="other">%1$d new books from your folders</item>
     </plurals>
     <!-- TM2: the optional downloads offered after the first launch. -->
-    <string name="resources_title">Make FlowFolio yours</string>
-    <string name="resources_subtitle">FlowFolio comes light. Add any of these whenever you like; they stay on this phone and work offline.</string>
+    <string name="resources_title">Make Pagewell yours</string>
+    <string name="resources_subtitle">Pagewell comes light. Add any of these whenever you like; they stay on this phone and work offline.</string>
     <string name="resources_dictionary">Dictionary</string>
     <string name="resources_dictionary_text">Princeton WordNet for Define: clear definitions for words you meet, without a connection.</string>
     <string name="resources_total">Download size: %1$s</string>
@@ -850,7 +851,7 @@
     <string name="resources_ready">On this phone</string>
     <string name="resources_failed">Could not download. Try again later from Settings → Storage.</string>
     <string name="settings_resources">Optional downloads</string>
-    <string name="settings_resources_detail">Scanned books, Narrator voices and the dictionary</string>
+    <string name="settings_resources_detail">Extra downloads, such as the dictionary</string>
     <string name="custom_glass">Glass mode</string>
     <string name="custom_glass_detail">How much the bars and panels blur what is behind them.</string>
     <string name="glass_off">Off</string>
@@ -900,7 +901,7 @@
     <string name="backup_restore_detail">Choose a file saved earlier. Your books and notes are not changed.</string>
     <string name="backup_saved">Settings saved.</string>
     <string name="backup_failed">Could not save the file.</string>
-    <string name="backup_not_a_backup">That file is not a FlowFolio settings backup.</string>
+    <string name="backup_not_a_backup">That file is not a Pagewell settings backup.</string>
     <string name="backup_restored">Restored %1$d settings. Close and reopen the app to see all of them.</string>
     <string name="library_scan">Scan folders now</string>
     <string name="library_scan_detail">Look in the folders you added for new books.</string>
@@ -931,9 +932,9 @@
     <string name="sync_now_detail">Updates the sync folder and takes in newer changes from it.</string>
     <string name="sync_running">Syncing…</string>
     <string name="sync_failed">Choose a sync folder first, or the folder could not be reached.</string>
-    <string name="sync_done">Synced. %1$d reading places updated and %3$d highlights and ribbons added. Newer settings taken: %2$d.</string>
+    <string name="sync_done">Synced. %1$d reading places updated and %3$d highlights and bookmarks added. Newer settings taken: %2$d.</string>
     <string name="action_save_epub">Save as e-book (EPUB)</string>
-    <string name="save_epub_not_ready">Open this book in Dynamic Flow first and let it finish converting; then it can be saved as an e-book.</string>
+    <string name="save_epub_not_ready">Choose Fit text to screen for this book first and let it finish converting; then it can be saved as an e-book.</string>
     <string name="settings_ai">AI</string>
     <string name="settings_ai_summary">Provider, key, on-device model</string>
     <string name="settings_backup">Backup and sync</string>
@@ -947,7 +948,7 @@
     <string name="sync_never">never</string>
     <string name="sync_change">Change the sync folder</string>
     <string name="sync_on_open">Sync when the app opens</string>
-    <string name="sync_on_open_detail">Takes in changes from your other devices each time FlowFolio starts.</string>
+    <string name="sync_on_open_detail">Takes in changes from your other devices each time Pagewell starts.</string>
     <string name="library_upkeep_group">Finding books</string>
     <string name="reading_taps">Taps and buttons</string>
     <string name="reading_tap_left">Left third of the page</string>

@@ -227,7 +227,7 @@ private val EntrySort.comparator: Comparator<NotebookEntry>
 
 /** The whole notebook as Markdown: a heading per book, a line per mark. */
 internal fun notebookMarkdown(books: List<Book>, m: AllMarks): String = buildString {
-    append("# FlowFolio Notebook\n")
+    append("# Pagewell Notebook\n")
     books.forEach { book ->
         val own = NotebookViewModel.entries(book.id, m).sortedWith(EntrySort.PAGE.comparator)
         if (own.isEmpty()) return@forEach
@@ -237,7 +237,7 @@ internal fun notebookMarkdown(books: List<Book>, m: AllMarks): String = buildStr
         own.forEach { e ->
             val page = e.page?.let { "p. ${it + 1}" } ?: ""
             when (e.kind) {
-                MarkKind.BOOKMARK -> append("- Ribbon · ").append(page).append('\n')
+                MarkKind.BOOKMARK -> append("- Bookmark · ").append(page).append('\n')
 
                 MarkKind.WORD -> append("- **").append(e.word?.word).append("** — ")
                     .append(e.word?.definition ?: e.word?.translation ?: "").append(" (").append(page).append(")\n")

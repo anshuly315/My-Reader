@@ -113,7 +113,7 @@ enum class TopLevel(val route: String, val glyph: Glyph, @StringRes val label: I
     Library("library", Glyph.Library, R.string.tab_library),
     Shelves("shelves", Glyph.Shelves, R.string.tab_shelves),
     Notebook("notebook", Glyph.Notebook, R.string.tab_notebook),
-    Tools("tools", Glyph.Sparkle, R.string.tab_tools),
+    Tools("tools", Glyph.Tools, R.string.tab_tools),
     Settings("settings", Glyph.Settings, R.string.tab_settings);
 
     companion object {
