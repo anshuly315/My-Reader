@@ -53,7 +53,15 @@ android {
         create("full") { dimension = "edition" }
     }
     // The bundled models are already compressed or do not compress: stored as they are, read with one copy.
-    androidResources { noCompress += listOf("gz") }
+    androidResources {
+        noCompress += listOf("gz")
+        // The app speaks English only; without this, libraries bring their own texts in some 80 other languages.
+        localeFilters += "en"
+    }
+
+    // Tables for two post-quantum ciphers (Picnic and SIKE, 4 MB) in the BouncyCastle that PDFBox brings. No PDF uses
+    // them, and R8 drops the classes that would read them.
+    packaging { resources { excludes += "/org/bouncycastle/pqc/**" } }
 
     // ADR-0036: one fixed key for the dev builds the owner sideloads, so each APK updates the last in place. It lives
     // outside the repo (`flowfolio.devSigning.*` in ~/.gradle/gradle.properties); without it (CI, other machines)

@@ -101,7 +101,7 @@ internal enum class Tour(
         R.string.tour_marking_title,
         R.string.tour_marking_body
     ),
-    Voice(R.drawable.tour_voice, R.drawable.tour_folded_voice, R.string.tour_voice_title, R.string.tour_voice_body),
+    Voice(R.drawable.tour_voice, R.drawable.tour_voice, R.string.tour_voice_title, R.string.tour_voice_body),
     Words(R.drawable.tour_words, R.drawable.tour_folded_words, R.string.tour_words_title, R.string.tour_words_body),
     Listen(
         R.drawable.tour_listen,
