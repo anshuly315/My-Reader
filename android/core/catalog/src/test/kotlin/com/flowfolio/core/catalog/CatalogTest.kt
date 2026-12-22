@@ -26,7 +26,10 @@ class CatalogTest {
     @Test
     fun gutenbergParsesDetails() {
         var asked = ""
-        val page = GutenbergSource({ asked = it; gutendex }).search("jane austen", 1)
+        val page = GutenbergSource({
+            asked = it
+            gutendex
+        }).search("jane austen", 1)
         assertTrue(asked.contains("search=jane+austen"))
         assertEquals(2, page.total)
         assertEquals(2, page.nextPage)

@@ -110,7 +110,7 @@ jobs:
         # Gradle prints only each module's first lint error; list them all here, so a failure can be read in the log.
         if: failure()
         run: |
-          find android -path '*lint_intermediate_text_report*' -name 'lint-results-*.txt' | sort | while read -r f; do
+          find . -path '*lint_intermediate_text_report*' -name 'lint-results-*.txt' | sort | while read -r f; do
             grep -q 'Error:' "$f" || continue
             echo "::group::$f"
             grep -A4 'Error:' "$f"
