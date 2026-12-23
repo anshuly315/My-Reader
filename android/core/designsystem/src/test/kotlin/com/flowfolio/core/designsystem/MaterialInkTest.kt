@@ -17,22 +17,20 @@ class MaterialInkTest {
     @Test
     fun `small text is readable in every Material You scheme`() {
         val context: Context = ApplicationProvider.getApplicationContext()
-        val pale = mutableListOf<String>()
-        for (seed in MaterialSeed.entries) {
-            for (style in SchemeStyle.entries) {
-                for (contrast in 0..2) {
-                    val family = materialFamily(context, seed, SchemeTuning(style, contrast))
-                    for (p in listOf(family.light, family.dark)) {
-                        val worst = listOf(p.bg, p.bg2, p.surface, p.surface2).minOf { fill ->
-                            val a = p.ink3.luminance()
-                            val b = fill.luminance()
-                            (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
-                        }
-                        if (worst < 4.5f) pale += "$seed $style $contrast dark=${p.dark}: $worst"
-                    }
-                }
+        val tunings = SchemeStyle.entries.flatMap { style -> (0..2).map { SchemeTuning(style, it) } }
+        val pale = MaterialSeed.entries.flatMap { seed ->
+            tunings.flatMap { tuning ->
+                val family = materialFamily(context, seed, tuning)
+                listOf(family.light, family.dark).filter { worst(it) < 4.5f }
+                    .map { "$seed $tuning dark=${it.dark}: ${worst(it)}" }
             }
         }
         assertTrue(pale.joinToString("\n"), pale.isEmpty())
+    }
+
+    private fun worst(p: Palette): Float = listOf(p.bg, p.bg2, p.surface, p.surface2).minOf { fill ->
+        val a = p.ink3.luminance()
+        val b = fill.luminance()
+        (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
     }
 }
