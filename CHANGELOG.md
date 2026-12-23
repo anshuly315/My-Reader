@@ -6,11 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
-- **Pinching the library answers under your fingers.** Covers change size, or the view changes, as you pinch, one
-  small step at a time with a light tick, each cover growing or shrinking into its new size while the title
-  and search bar stay still; before, nothing changed
-  until you let go. Closing your fingers by as much
-  as you opened them puts it back, and one pinch either resizes the covers or changes the view, not both.
+- **Pinching the library answers under your fingers.** Covers change size as you pinch, one small step at a time
+  with a light tick; before, nothing changed until you let go. At each step every book grows or shrinks from its own
+  corner while it slides to its new place, and the title and search bar stay still.
+- **One line of sizes.** Pinching runs from the condensed list through the list to the covers, smallest to biggest,
+  and closing your fingers by as much as you opened them puts it back. Shelf and Grid are chosen from the view menu;
+  a pinch no longer walks into them past Covers.
 - **Pinching text: rest to set.** Hold your fingers still for a moment and the book is set at that size while you are
   still pinching, with a light tick at each size on the way.
 - **Covers keep long words whole.** A book without a cover picture no longer splits its title mid-word ("Frankenst /
