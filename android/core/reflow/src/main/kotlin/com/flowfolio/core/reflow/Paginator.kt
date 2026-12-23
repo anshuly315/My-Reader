@@ -107,6 +107,7 @@ class Paginator(private val spec: PageSpec, private val boxSize: (Block) -> Pair
         // in some fonts than in others. The span goes on a copy: the book's text is shared between layouts.
         val text = SpannableString(block.text).apply {
             setSpan(LineHeightSpan.Standard(lineHeightPx(p.textSize)), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            keepContractionsWhole()
         }
         return StaticLayout.Builder.obtain(text, 0, text.length, p, width)
             .setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)

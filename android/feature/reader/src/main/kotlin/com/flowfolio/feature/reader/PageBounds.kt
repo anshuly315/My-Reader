@@ -5,7 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import com.flowfolio.core.model.PageTurn
@@ -22,6 +22,9 @@ internal class PageBounds {
     fun put(page: Int, rect: Rect) {
         rects[page] = rect
     }
+
+    /** Where the whole of [page] is, parts off the screen included; null while it isn't laid out. */
+    fun boundsOf(page: Int): Rect? = rects[page]
 
     fun remove(page: Int) {
         rects.remove(page)
@@ -44,12 +47,17 @@ internal class PageBounds {
 
 internal val LocalPageBounds = staticCompositionLocalOf<PageBounds?> { null }
 
-/** Reports this page image's place on screen to [LocalPageBounds] while it is shown. */
+/**
+ * Reports this page image's place on screen to [LocalPageBounds] while it is shown: the whole page, parts scrolled off
+ * the screen included, since selection and links are fractions of the whole page.
+ */
 @Composable
 internal fun Modifier.reportBounds(page: Int): Modifier {
     val bounds = LocalPageBounds.current ?: return this
     DisposableEffect(bounds, page) { onDispose { bounds.remove(page) } }
-    return onGloballyPositioned { bounds.put(page, it.boundsInRoot()) }
+    return onGloballyPositioned {
+        bounds.put(page, it.findRootCoordinates().localBoundingBoxOf(it, clipBounds = false))
+    }
 }
 
 /** [frames] as the zoomed view shows them: scaled by [scale] about the top left, then moved by [offset]. */

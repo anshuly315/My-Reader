@@ -183,9 +183,13 @@ internal fun BoxScope.ReadyReader(
         PageFrames.of(s, size, rtl) { page -> images[page]?.let { IntSize(it.width, it.height) } }
     }
     val pageBounds = remember { PageBounds() }
+    // Scroll shows the pages wherever the reader has scrolled to; the other turn styles centre them.
+    val shownFrames = { size: IntSize ->
+        if (s.turn == PageTurn.SCROLL) pageBounds.frames(s, size) else framesFor(size)
+    }
     // Where the pages are for selecting: as laid out (every turn style), or as the zoomed view shows them.
     val annotating = rememberAnnotating(s, viewModel, navigation) { size ->
-        overlay.zoom?.let { framesFor(size).zoomed(it) } ?: pageBounds.frames(s, size)
+        overlay.zoom?.let { shownFrames(size).zoomed(it) } ?: pageBounds.frames(s, size)
     }
     val mark = chromeMark(s, marks, bookmarks, annotating.all, viewModel::locatorOfPage)
     // A tap on a highlight opens its menu; otherwise links (in Scroll, where the pages lie), the centre, page turns.
@@ -199,8 +203,7 @@ internal fun BoxScope.ReadyReader(
         }
     }
     val onTap = { tap: Offset, size: IntSize ->
-        val frames = if (s.turn == PageTurn.SCROLL) pageBounds.frames(s, size) else framesFor(size)
-        val route = PageFrames.route(tap, size, frames, links)
+        val route = PageFrames.route(tap, size, shownFrames(size), links)
         val onLink = route != PageFrames.TapTarget.Page && route != PageFrames.TapTarget.Centre
         annotating.tap(tap, size) ||
             (!onLink && overlay.zoom == null && customTap(taps, tap, size, rtl, onTapAction)) ||
@@ -233,7 +236,7 @@ internal fun BoxScope.ReadyReader(
         PageOverlays(s, overlay.textPinch, viewModel)
     }
     overlay.zoom?.let {
-        ZoomView(it, framesFor, images, tiles, viewModel::showTiles, annotating, onExit = { overlay.zoom = null })
+        ZoomView(it, shownFrames, images, tiles, viewModel::showTiles, annotating, onExit = { overlay.zoom = null })
     }
     // Selection and highlight menus: over the pages, and over the zoomed view too; under the bars.
     CompositionLocalProvider(LocalGlassState provides haze, LocalGlassBackdrop provides backdrop) {

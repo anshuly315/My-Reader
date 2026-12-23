@@ -391,11 +391,8 @@ fun LibraryContent(
     val homeParts = onShelves == null
     val fixedColumns = com.flowfolio.core.designsystem.LocalLibraryColumns.current
     val coverScale = com.flowfolio.core.designsystem.LocalCoverScale.current
-    val perRow = if (fixedColumns > 0) {
-        fixedColumns
-    } else {
-        (booksPerRow() / coverScale).toInt().coerceIn(1, 8)
-    }
+    val usualRow = booksPerRow()
+    val perRow = if (fixedColumns > 0) fixedColumns else booksAcross(usualRow, coverScale)
     val selection = actions.selection
     // Select mode covers the books shown under the chip (none under Folders, which lists folders).
     val selectable = if (state.filter == LibraryFilter.FOLDERS) emptyList() else state.items.map { it.book.id }
@@ -419,6 +416,7 @@ fun LibraryContent(
                 state.view,
                 com.flowfolio.core.model.Options.coverSizes.indexOf(coverScale).coerceAtLeast(0),
                 fixedColumns,
+                { booksAcross(usualRow, com.flowfolio.core.model.Options.coverSizes[it]) },
                 actions.onView,
                 actions.onLayoutOption,
                 pinch

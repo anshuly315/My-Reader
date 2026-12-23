@@ -170,21 +170,22 @@ private fun ColorScheme.toPalette(dark: Boolean): Palette {
             scrim = LightTokens.scrim
         )
     }
-    return quietPalette(tokens, dark).copy(selected = if (dark) surfaceContainerHighest else surfaceContainerLowest)
+    val selected = if (dark) surfaceContainerHighest else surfaceContainerLowest
+    return quietPalette(tokens.withReadableMeta(), dark).copy(selected = selected)
 }
 
 /** The mock's `th-material` (indigo), for phones that offer no wallpaper colours. */
 internal val MaterialLightTokens = LightTokens.copy(
     bg = Color(0xFFF3F3FA), bg2 = Color(0xFFE9EAF5), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFE9EAF5),
     surface3 = Color(0xFFDCDDEE), line = Color(0xFFDADBEA), ink = Color(0xFF1B1C26), ink2 = Color(0xFF4A4C63),
-    ink3 = Color(0xFF7C7E96), accent = Color(0xFF4C5BA8), accentSoft = Color(0xFFDFE3FA),
+    ink3 = Color(0xFF666880), accent = Color(0xFF4C5BA8), accentSoft = Color(0xFFDFE3FA),
     paper = Color(0xFFFCFCFF), paperInk = Color(0xFF1D1E2A)
 )
 
 internal val MaterialDarkTokens = DarkTokens.copy(
     bg = Color(0xFF121318), bg2 = Color(0xFF0D0E12), surface = Color(0xFF1D1F27), surface2 = Color(0xFF262833),
     surface3 = Color(0xFF30333F), line = Color(0xFF363948), ink = Color(0xFFE4E5F2), ink2 = Color(0xFFB3B5CC),
-    ink3 = Color(0xFF7F8199), accent = Color(0xFFB7C3FF), accentInk = Color(0xFF141A3B),
+    ink3 = Color(0xFF8C8EA6), accent = Color(0xFFB7C3FF), accentInk = Color(0xFF141A3B),
     accentSoft = Color(0xFF2D3354), paper = Color(0xFF1A1B22), paperInk = Color(0xFFE1E2EE)
 )
 

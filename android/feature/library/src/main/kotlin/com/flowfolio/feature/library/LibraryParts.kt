@@ -349,7 +349,7 @@ internal fun ShelfBook(
                     .coverLanding(shelfCoverKey(book.id, origin), 0f),
                 badges = item.badges()
             )
-            item.statusLabel()?.let { FlowFolioPill(stringResource(it), FlowFolio.subItem, Modifier.padding(4.dp)) }
+            CoverStatus(item)
             selection?.let { SelectionMark(it, book.id) }
             BookMenu(item, origin, menu, actions) { menu = false }
         }

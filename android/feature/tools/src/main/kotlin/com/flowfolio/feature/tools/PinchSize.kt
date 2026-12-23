@@ -15,7 +15,8 @@ private const val LAST_VIEW = 3
 
 /**
  * Two fingers change the tools' layout one step (0 icons, 1 compact, 2 list, 3 large): pinch out for bigger, in for
- * smaller. It only watches, so scrolling and taps work as before, and it acts once when the fingers lift.
+ * smaller. It acts once when the fingers lift. One finger passes through untouched; from the second finger on
+ * the touches are taken, so a pinch never opens a tool.
  */
 internal fun Modifier.pinchToResize(view: Int, onView: (Int) -> Unit): Modifier = composed {
     val current = rememberUpdatedState(view)
@@ -32,6 +33,7 @@ internal fun Modifier.pinchToResize(view: Int, onView: (Int) -> Unit): Modifier 
                     last = hypot(down[0].position.x - down[1].position.x, down[0].position.y - down[1].position.y)
                     if (start == 0f) start = last
                 }
+                if (start > 0f) event.changes.forEach { it.consume() }
             } while (event.changes.any { it.pressed })
             if (start > 0f) {
                 val scale = last / start

@@ -131,9 +131,7 @@ internal fun BookTile(item: LibraryItem, origin: String, actions: LibraryActions
                     .conversionBar(book.id),
                 badges = item.badges()
             )
-            item.statusLabel()?.let { label ->
-                FlowFolioPill(stringResource(label), FlowFolio.subItem, Modifier.padding(4.dp))
-            }
+            CoverStatus(item)
             selection?.let { SelectionMark(it, book.id) }
             BookMenu(item, origin, menu, actions) { menu = false }
         }

@@ -186,8 +186,8 @@ val LightTokens = Tokens(
     line = Color(0xFFE3D6C0),
     ink = Color(0xFF2A2118),
     ink2 = Color(0xFF6B5D4E),
-    // The mock's #9A8B79 reaches 2.9:1 on bg; a step darker reaches the 3:1 AA asks of meta text (ADR-0052).
-    ink3 = Color(0xFF938574),
+    // Small text is set in this, so it reaches AA's 4.5:1 on every fill that holds text, in each theme.
+    ink3 = Color(0xFF726455),
     accent = Color(0xFFC2410C),
     accentInk = Color(0xFFFFFFFF),
     accentSoft = Color(0xFFF8E1D2),
@@ -210,7 +210,7 @@ val DarkTokens = Tokens(
     line = Color(0xFF3A3129),
     ink = Color(0xFFF2EADF),
     ink2 = Color(0xFFBDAF9E),
-    ink3 = Color(0xFF857767),
+    ink3 = Color(0xFF988A7A),
     accent = Color(0xFFF59E5B),
     accentInk = Color(0xFF1A120B),
     accentSoft = Color(0xFF3B2718),

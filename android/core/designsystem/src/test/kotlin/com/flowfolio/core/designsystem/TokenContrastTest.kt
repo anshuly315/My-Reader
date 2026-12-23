@@ -9,8 +9,9 @@ import org.junit.Test
 
 /**
  * The Quiet Library tokens (ADR-0052) against WCAG 2.1: body text (ink, ink 2) and the accent's ink on the accent at
- * AA for normal text (4.5:1) in every theme, light and dark; the third ink, the accent as a control colour and the
- * danger colour at the 3:1 that AA asks of large text and interface parts; page text at AAA (7:1).
+ * AA for normal text (4.5:1) in every theme, light and dark, and so is the third ink, which carries small text; the
+ * accent as a control colour and the danger colour at the 3:1 that AA asks of large text and interface parts; page
+ * text at AAA (7:1).
  */
 class TokenContrastTest {
     private val themes = mapOf(
@@ -41,10 +42,25 @@ class TokenContrastTest {
     fun snackbarTextIsAa() = check(AA) { t -> listOf("bg on ink (snackbar)" to (t.bg to t.ink)) }
 
     @Test
-    fun interfacePartsAndMetaTextReachThree() = check(LARGE) { t ->
+    fun metaTextIsAaOnEveryFillThatHoldsText() = check(AA) { t ->
         listOf(
             "ink 3 on bg" to (t.ink3 to t.bg),
+            "ink 3 on bg 2" to (t.ink3 to t.bg2),
             "ink 3 on surface" to (t.ink3 to t.surface),
+            "ink 3 on surface 2" to (t.ink3 to t.surface2)
+        )
+    }
+
+    @Test
+    fun theThirdInkStaysQuieterThanTheSecond() {
+        themes.forEach { (name, t) ->
+            assertTrue("$name: ink 3 is not below ink 2", contrast(t.ink3, t.bg) < contrast(t.ink2, t.bg))
+        }
+    }
+
+    @Test
+    fun interfacePartsReachThree() = check(LARGE) { t ->
+        listOf(
             "accent on surface" to (t.accent to t.surface),
             "accent on bg" to (t.accent to t.bg),
             "accent on soft accent" to (t.accent to t.accentSoft),

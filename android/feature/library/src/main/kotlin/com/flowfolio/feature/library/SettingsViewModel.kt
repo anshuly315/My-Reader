@@ -178,8 +178,8 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { repo.setAutoUpdate(on) }
     }
 
-    /** Asks the releases page whether anything newer is published. */
-    fun checkForUpdates() = check(download = false)
+    /** Asks the releases page for anything newer, and fetches and installs it in the same go (owner, 2026-12-23). */
+    fun checkForUpdates() = check(download = true)
 
     /** Install: fetches the APK the last check found and hands it to Android, which asks before installing. */
     fun downloadUpdate() {
@@ -197,10 +197,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Hands the downloaded build to Android, which asks before installing it. */
+    /** Hands the downloaded build to Android, which asks first unless it lets the app update itself. */
     fun installUpdate() {
         val ready = _update.value as? UpdateState.Ready ?: return
-        if (!updates.installSession(ready.file, silent = false)) updates.openReleasesPage()
+        if (!updates.installSession(ready.file, silent = true)) updates.openReleasesPage()
     }
 
     fun dismissUpdate() {

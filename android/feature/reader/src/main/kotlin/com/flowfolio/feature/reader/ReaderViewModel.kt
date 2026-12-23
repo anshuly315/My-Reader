@@ -52,6 +52,7 @@ import com.flowfolio.feature.reader.cache.TileKey
 import com.flowfolio.feature.reader.layout.ReaderLayout
 import com.flowfolio.feature.reader.layout.Spreads
 import com.flowfolio.feature.reader.layout.chooseLayout
+import com.flowfolio.feature.reader.layout.scrollPlan
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -325,6 +326,9 @@ class ReaderViewModel @Inject constructor(
     private val cacheImages = MutableStateFlow<Map<PageKey, ImageBitmap>>(emptyMap())
     private var viewport: Viewport? = null
     private var wanted: List<PageKey> = emptyList()
+
+    /** How many of the first [wanted] pages can be on screen at once; low memory never drops those. */
+    private var pagesOnScreen = 1
     private var planJob: Job? = null
     private var progressJob: Job? = null
 
@@ -1445,8 +1449,8 @@ class ReaderViewModel @Inject constructor(
     /** Android asked apps to free memory: keep only what is on screen. */
     fun onTrimMemory() {
         tileCache?.clear()
-        val ready = _state.value as? ReaderState.Ready ?: return
-        cache?.trimToVisible(wanted, keep = if (ready.layout == ReaderLayout.SPREAD) 2 else 1)
+        if (_state.value !is ReaderState.Ready) return
+        cache?.trimToVisible(wanted, keep = pagesOnScreen)
     }
 
     private fun layoutFor(v: Viewport?): ReaderLayout = when {
@@ -1518,19 +1522,34 @@ class ReaderViewModel @Inject constructor(
             val spread = ready.layout == ReaderLayout.SPREAD
             val paneWidth = if (spread) v.widthPx / 2 else v.widthPx
             val paneHeight = if (ready.turn == PageTurn.SCROLL) UNBOUNDED_HEIGHT else v.heightPx
-            val units = listOf(ready.unit, ready.unit + 1, ready.unit - 1, ready.unit + 2)
-                .filter { it in 0 until ready.unitCount }
-            val pages = units.flatMap { u ->
-                if (spread) Spreads.pagesOf(u, ready.pageCount, ready.coverAlone) else listOf(u)
-            }
+            fun sizeOf(page: Int) = sizes.getOrPut(page) { com.flowfolio.core.model.PageSize(FIXED_W, FIXED_H) }
+            val pages = pagesToHold(ready, v) { sizeOf(it).fitInside(paneWidth, paneHeight).height }
             val keys = pages.map { page ->
-                val size = sizes.getOrPut(page) { com.flowfolio.core.model.PageSize(FIXED_W, FIXED_H) }
+                val size = sizeOf(page)
                 PageKey(page, size.fitInside(paneWidth, paneHeight), ready.tone)
             }
             wanted = keys
             currentKeys.value = keys.associateBy { it.page }
             cache?.request(keys, newBudgetBytes = minOf(keys.sumOf { it.size.argbBytes }, MAX_CACHE_BYTES))
         }
+    }
+
+    /**
+     * The pages to hold, most wanted first: the visible unit, the one a forward turn reveals, the one a backward turn
+     * reveals, then one more ahead. (Dropping the extra one saved no measurable memory on the Fold, ADR-0013.) Scroll
+     * holds as many as reach down the screen, however short the pages ([heightOf]) are.
+     */
+    private inline fun pagesToHold(ready: ReaderState.Ready, v: Viewport, heightOf: (Int) -> Int): List<Int> {
+        if (ready.turn == PageTurn.SCROLL && ready.layout == ReaderLayout.SINGLE) {
+            val plan = scrollPlan(ready.unit, ready.unitCount, v.heightPx, heightOf)
+            pagesOnScreen = plan.onScreen
+            return plan.pages
+        }
+        val spread = ready.layout == ReaderLayout.SPREAD
+        pagesOnScreen = if (spread) 2 else 1
+        return listOf(ready.unit, ready.unit + 1, ready.unit - 1, ready.unit + 2)
+            .filter { it in 0 until ready.unitCount }
+            .flatMap { u -> if (spread) Spreads.pagesOf(u, ready.pageCount, ready.coverAlone) else listOf(u) }
     }
 
     private fun planPdf(ready: ReaderState.Ready, v: Viewport, shown: ViewedPdfDocument) {
@@ -1540,21 +1559,14 @@ class ReaderViewModel @Inject constructor(
             val paneWidth = if (spread) v.widthPx / 2 else v.widthPx
             // Scroll shows pages at the full width, however tall that makes them; the other styles fit the screen.
             val paneHeight = if (ready.turn == PageTurn.SCROLL) UNBOUNDED_HEIGHT else v.heightPx
-            // Visible unit, the one a forward turn reveals, the one a backward turn reveals, then one more ahead.
-            // (Dropping the extra one saved no measurable memory on the Fold, ADR-0013.)
-            val order = listOf(ready.unit, ready.unit + 1, ready.unit - 1, ready.unit + 2)
-            val units = order.filter { it in 0 until ready.unitCount }
-            val pages = units.flatMap { u ->
-                if (spread) Spreads.pagesOf(u, ready.pageCount, ready.coverAlone) else listOf(u)
+            suspend fun sizeOf(page: Int) = sizes[page] ?: try {
+                shown.pageSize(page).also { sizes[page] = it }
+            } catch (_: PdfException) {
+                null
             }
+            val pages = pagesToHold(ready, v) { sizeOf(it)?.fitInside(paneWidth, paneHeight)?.height ?: 0 }
             val keys = pages.mapNotNull { page ->
-                val size = sizes.getOrPut(page) {
-                    try {
-                        shown.pageSize(page)
-                    } catch (_: PdfException) {
-                        return@mapNotNull null
-                    }
-                }
+                val size = sizeOf(page) ?: return@mapNotNull null
                 PageKey(page, size.fitInside(paneWidth, paneHeight), ready.tone, layout = _pdfViewRevision.value)
             }
             wanted = keys
@@ -1572,6 +1584,7 @@ class ReaderViewModel @Inject constructor(
             listOf(ready.unit, ready.unit + 1, ready.unit - 1, ready.unit + 2).filter { it in 0 until ready.unitCount }
         val pages =
             units.flatMap { u -> if (spread) Spreads.pagesOf(u, ready.pageCount, ready.coverAlone) else listOf(u) }
+        pagesOnScreen = if (spread || ready.turn == PageTurn.SCROLL) 2 else 1
         val keys = pages.map { PageKey(it, pane, ready.tone, session.islandRevision, session.layout) }
         wanted = keys
         currentKeys.value = keys.associateBy { it.page }

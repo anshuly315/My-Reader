@@ -62,7 +62,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   chip (All, In progress, Favourites…); the chip row follows. Shelf rows and the chips still scroll sideways.
 - **Pinch to resize covers.** In Shelf, Grid and Covers views a pinch out makes the covers bigger and a pinch in
   smaller (the columns, when Settings fixes them), with the page following the fingers; past the smallest or biggest
-  size the pinch changes the view as before.
+  size the pinch changes the view as before. Every pinch now shows: sizes that looked the same are passed over, and the
+  smallest size really fits more books across a phone.
+- **A pinch no longer opens what is under it.** Two fingers on the Library or the Tools page resize it; they don't open
+  a book, its menu or a tool.
+- **Zooming a scrolled PDF stays where you are.** In Scroll, a pinch jumped to the whole page; it now zooms what is on
+  the screen, across two pages too.
+- **Scroll selects the word you press.** On a PDF page whose top was scrolled off the screen, press and hold picked a
+  word from higher up the page.
+- **Words like "don’t" stay on one line.** Some phones ended a line after the apostrophe.
+- **Tidier small covers.** Where "File missing" or "Password" doesn't fit on a cover, an icon stands for it.
+- **Settings offers only cover sizes that look different** on your screen.
+- **Update in one tap.** Check and update, in Settings → Updates, finds a newer build, downloads it and installs it. Android
+  may ask you to confirm.
+- **Opening without internet.** The app no longer closes itself when it opens for the first time, or after an update,
+  with no connection or behind a Wi-Fi sign-in page.
+- **Define works offline.** The dictionaries on the phone answer even when Wikipedia can't be reached.
+- **No blank space in Scroll.** Pages turned sideways are drawn all the way down the screen.
+- **Easier small text.** Dates, counts and other small labels are darker on light themes and lighter on dark ones.
 - **A smaller app.** The download loses about 7 MB of files the app never used. Nothing you can use has gone.
 
 ### Under the hood
