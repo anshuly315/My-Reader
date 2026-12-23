@@ -241,7 +241,11 @@ internal fun BoxScope.ReadyReader(
         ZoomView(it, shownFrames, images, tiles, viewModel::showTiles, annotating, onExit = { overlay.zoom = null })
     }
     // Selection and highlight menus: over the pages, and over the zoomed view too; under the bars.
-    CompositionLocalProvider(LocalGlassState provides haze, LocalGlassBackdrop provides backdrop) {
+    CompositionLocalProvider(
+        LocalGlassState provides haze,
+        LocalGlassBackdrop provides backdrop,
+        LocalPageResized provides overlay.textPinch.resized
+    ) {
         AnnotatingLayer(annotating, s, navigation, jump)
         if (overlay.zoom == null) {
             ReaderControls(s, navigation, viewModel, riffling, overlay, mark, marks, haze, detour, onBack, jump)

@@ -300,6 +300,10 @@
     <string name="reader_volume_off">Off</string>
     <string name="reader_volume_down">Down = next</string>
     <string name="reader_volume_up">Up = next</string>
+    <string name="reader_tap_zones">Taps on the page</string>
+    <string name="reader_tap_zone_left">Left</string>
+    <string name="reader_tap_zone_centre">Middle</string>
+    <string name="reader_tap_zone_right">Right</string>
     <string name="reader_tap_left">Left third of the page</string>
     <string name="reader_tap_centre">Middle third</string>
     <string name="reader_tap_right">Right third</string>

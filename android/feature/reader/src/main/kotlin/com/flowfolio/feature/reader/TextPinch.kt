@@ -10,6 +10,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +52,9 @@ internal class TextPinch(private val apply: (Int) -> Unit) {
     /** How much larger or smaller the page is drawn: under the fingers while pinching, 1 at rest. */
     var shown by mutableFloatStateOf(1f)
         private set
+
+    /** The page is drawn larger or smaller than it is: what is printed over it (the page number) steps aside. */
+    val resized: Boolean by derivedStateOf { shown != 1f }
 
     /** [shown] is followed at once (the fingers, or new pages arriving) rather than eased to. */
     var instant by mutableStateOf(true)
@@ -107,6 +112,9 @@ internal class TextPinch(private val apply: (Int) -> Unit) {
 @Composable
 internal fun rememberTextPinch(viewModel: ReaderViewModel): TextPinch =
     remember(viewModel) { TextPinch(viewModel::setTextSize) }
+
+/** True while a pinch has the page drawn larger or smaller than it is. */
+internal val LocalPageResized = compositionLocalOf { false }
 
 /**
  * Draws the pages as large as the pinch has them, from the top of the page, where the text will still start once it is

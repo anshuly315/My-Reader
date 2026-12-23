@@ -1,5 +1,6 @@
 package com.flowfolio.feature.library
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -136,6 +138,7 @@ internal fun OnboardingTour(onDone: () -> Unit) {
     val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == pages.lastIndex
+    TourBack(pager, onDone)
     Column(
         Modifier
             .fillMaxSize()
@@ -186,6 +189,18 @@ internal fun OnboardingTour(onDone: () -> Unit) {
                 modifier = Modifier.testTag(LibraryTestTags.TOUR_NEXT)
             )
         }
+    }
+}
+
+/**
+ * Back steps back through the tour and leaves it from the first slide. Without this it went to the screen underneath,
+ * which changed unseen while the tour stayed up.
+ */
+@Composable
+private fun TourBack(pager: PagerState, onDone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    BackHandler {
+        if (pager.currentPage == 0) onDone() else scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
     }
 }
 

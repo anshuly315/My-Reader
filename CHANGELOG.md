@@ -6,6 +6,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **Covers keep long words whole.** A book without a cover picture no longer splits its title mid-word ("Frankenst /
+  ein"): a long word is set a little smaller, and one still too long breaks at a syllable with a hyphen.
+- **Tap zones in one picture.** Aa → Behaviour shows the page as its three thirds, each naming what a tap does; choose
+  a third, then its action. It replaces three rows of five choices.
+- **Fixed: Back during the tour.** Back now steps back through the tour and leaves it from the first slide; it used
+  to move the screen underneath while the tour stayed up.
+- **The update notice puts itself away** after a few seconds, instead of sitting over the screen's title until
+  closed.
+- **The page number steps aside while you pinch**, instead of sitting on the enlarged text.
 - **Pinching to resize is smooth.** The page now grows and shrinks under your fingers and stays that size until the
   book is set again, instead of standing still and then jumping.
 - **Fixed: making the text smaller could lose your place.** When the book got shorter, the reader could jump to its

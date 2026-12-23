@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +35,7 @@ import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.Motion
 import com.flowfolio.core.designsystem.glass
+import kotlinx.coroutines.delay
 
 /**
  * The automatic update check's notice (Phase 4 M5): a glass card that drops from the top over every screen, saying a
@@ -53,12 +56,24 @@ internal fun UpdatedBanner(versionName: String, onDismiss: () -> Unit) = UpdateB
     stringResource(R.string.updated_banner_title),
     stringResource(R.string.updated_banner_text, versionName),
     onDismiss,
-    onDismiss
+    onDismiss,
+    said = true
 )
 
+/**
+ * After [SHOWN_MS] the banner slides away by itself, so it never sits over a screen's title for good. One that has
+ * [said] all it has to say (the app was updated) is then done; an update on offer comes back with the next start.
+ */
 @Composable
-private fun UpdateBanner(title: String, text: String, onOpen: () -> Unit, onDismiss: () -> Unit) {
+private fun UpdateBanner(
+    title: String,
+    text: String,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
+    said: Boolean = false
+) {
     var visible by remember { mutableStateOf(true) }
+    PutAway(said, onHide = { visible = false }, onDismiss)
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 10.dp), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
             visible,
@@ -95,7 +110,7 @@ private fun UpdateBanner(title: String, text: String, onOpen: () -> Unit, onDism
                     )
                 }
                 FlowFolioGlyph(
-                    Glyph.Back,
+                    Glyph.Close,
                     stringResource(R.string.update_banner_dismiss),
                     color = FlowFolio.palette.ink2,
                     size = 18.dp,
@@ -112,5 +127,21 @@ private fun UpdateBanner(title: String, text: String, onOpen: () -> Unit, onDism
     }
 }
 
+/** Hides the banner after [SHOWN_MS], and dismisses it for good once it has slid away if it has [said] its piece. */
+@Composable
+private fun PutAway(said: Boolean, onHide: () -> Unit, onDismiss: () -> Unit) {
+    val hide by rememberUpdatedState(onHide)
+    val done by rememberUpdatedState(onDismiss)
+    LaunchedEffect(Unit) {
+        delay(SHOWN_MS)
+        hide()
+        if (said) {
+            delay(Motion.MEDIUM_MS.toLong())
+            done()
+        }
+    }
+}
+
 private val MAX_WIDTH = 480.dp
 private const val FILL_ALPHA = 0.9f
+private const val SHOWN_MS = 8_000L

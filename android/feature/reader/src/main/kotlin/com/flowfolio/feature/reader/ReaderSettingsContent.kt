@@ -5,6 +5,7 @@ package com.flowfolio.feature.reader
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -308,9 +311,7 @@ private fun ScreenChoice(settings: UserSettings, viewModel: ReaderSettingsViewMo
 
 @Composable
 private fun TouchChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
-    TapAction(R.string.reader_tap_left, Options.TAP_LEFT, settings, viewModel)
-    TapAction(R.string.reader_tap_centre, Options.TAP_CENTRE, settings, viewModel)
-    TapAction(R.string.reader_tap_right, Options.TAP_RIGHT, settings, viewModel)
+    TapZones(settings, viewModel)
     StackedOpt(stringResource(R.string.reader_volume_keys)) {
         FlowFolioSegmented(
             listOf(R.string.reader_volume_off, R.string.reader_volume_down, R.string.reader_volume_up)
@@ -576,21 +577,58 @@ private fun BookTextScope(viewModel: ReaderSettingsViewModel) {
     }
 }
 
-/** What a tap in one third of the page does (see `customTap`): as usual, back, forward, the bars, or nothing. */
+/**
+ * What a tap in each third of the page does (see `customTap`): as usual, back, forward, the bars, or nothing. The page
+ * is shown as its three thirds, each naming what it does now; choose one, then what it should do.
+ */
 @Composable
-private fun TapAction(label: Int, key: String, settings: UserSettings, viewModel: ReaderSettingsViewModel) {
-    StackedOpt(stringResource(label)) {
+private fun TapZones(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
+    val zones = listOf(
+        R.string.reader_tap_zone_left to Options.TAP_LEFT,
+        R.string.reader_tap_zone_centre to Options.TAP_CENTRE,
+        R.string.reader_tap_zone_right to Options.TAP_RIGHT
+    )
+    val actions = listOf(
+        R.string.reader_tap_usual,
+        R.string.reader_tap_back,
+        R.string.reader_tap_next,
+        R.string.reader_tap_bars,
+        R.string.reader_tap_nothing
+    ).map { stringResource(it) }
+    var chosen by rememberSaveable { mutableIntStateOf(0) }
+    val key = zones[chosen].second
+    StackedOpt(stringResource(R.string.reader_tap_zones)) {
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            zones.forEachIndexed { i, (name, zone) ->
+                val does = actions.getOrElse(Options.tapAction(settings.options, zone)) { actions.first() }
+                TapZone(stringResource(name), does, i == chosen) { chosen = i }
+            }
+        }
         FlowFolioSegmented(
-            listOf(
-                R.string.reader_tap_usual,
-                R.string.reader_tap_back,
-                R.string.reader_tap_next,
-                R.string.reader_tap_bars,
-                R.string.reader_tap_nothing
-            ).map { stringResource(it) },
+            actions,
             Options.tapAction(settings.options, key),
             { viewModel.setOption(key, it.toString()) },
             modifier = Modifier.fillMaxWidth()
         )
+    }
+}
+
+/** One third of the page: its name, and what a tap there does now. */
+@Composable
+private fun RowScope.TapZone(name: String, does: String, on: Boolean, onClick: () -> Unit) {
+    val p = FlowFolio.palette
+    val fill by animateColorAsState(if (on) p.accentSoft else p.surface2, Motion.colorSpec(), label = "tapZone")
+    Column(
+        Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(14.dp))
+            .background(fill)
+            .selectable(on, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(name, style = FlowFolioType.rowDetail.copy(color = if (on) p.accent else p.ink2), maxLines = 1)
+        Text(does, style = FlowFolioType.body.copy(fontSize = 15.sp, color = p.ink), maxLines = 1)
     }
 }

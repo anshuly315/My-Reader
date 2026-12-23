@@ -322,10 +322,22 @@ private fun drawGeneratedCover(canvas: android.graphics.Canvas, w: Float, h: Flo
         textSize = w * COVER_TITLE_RATIO
     }
     val margin = w * 0.12f
-    val layout = StaticLayout.Builder.obtain(face.title, 0, face.title.length, paint, (w - margin * 1.75f).roundToInt())
+    val room = w - margin * 1.75f
+    // A long word ("Frankenstein") is set a little smaller so it stays whole; one too long even then breaks at a
+    // syllable with a hyphen, never mid-letter.
+    val longest = face.title.split(Regex("\\s+")).maxOfOrNull { paint.measureText(it) } ?: 0f
+    val shrink = if (longest > room) (room / longest * COVER_WORD_SLACK).coerceAtLeast(COVER_TITLE_SHRINK) else 1f
+    paint.textSize *= shrink
+    // Hyphens only where a word cannot fit: left on, the line breaker also splits words that would fit whole.
+    val wholeWords = longest * shrink <= room
+    val layout = StaticLayout.Builder.obtain(face.title, 0, face.title.length, paint, room.roundToInt())
         .setAlignment(Layout.Alignment.ALIGN_NORMAL)
         .setLineSpacing(0f, 0.98f)
         .setMaxLines(COVER_MAX_LINES)
+        .setEllipsize(android.text.TextUtils.TruncateAt.END)
+        .setHyphenationFrequency(
+            if (wholeWords) Layout.HYPHENATION_FREQUENCY_NONE else Layout.HYPHENATION_FREQUENCY_NORMAL
+        )
         .build()
     canvas.save()
     canvas.translate(margin, margin)
@@ -364,6 +376,12 @@ private const val SPINE_TEXT_RATIO = 0.42f
 private const val MAX_SPINE_TEXT = 11f
 private const val COVER_TITLE_RATIO = 0.14f
 private const val COVER_MAX_LINES = 4
+
+/** The smallest a cover's title is set, as a share of its usual size, to keep a long word whole. */
+private const val COVER_TITLE_SHRINK = 0.7f
+
+/** A hair under an exact fit, so rounding never pushes the word over. */
+private const val COVER_WORD_SLACK = 0.97f
 
 /** The mock's spine shading, and a lighter version for spines painted in the cover's colour. */
 private val SPINE_SHADE = intArrayOf(0x66000000, 0x1AFFFFFF, 0x4D000000)

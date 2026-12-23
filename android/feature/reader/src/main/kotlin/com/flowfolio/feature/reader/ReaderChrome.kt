@@ -471,6 +471,8 @@ private fun BoxScope.PageNumber(
     controlsVisible: Boolean,
     lift: Dp
 ) {
+    // Not while a pinch has the page larger or smaller than it is: the number would sit on the enlarged text.
+    if (LocalPageResized.current) return
     val spread = state.layout == ReaderLayout.SPREAD
     val pages = if (spread) Spreads.pagesOf(state.unit, state.pageCount, state.coverAlone) else listOf(state.anchorPage)
     // Two screen pages of one printed page (a reflowed book's page list) show its number once.
