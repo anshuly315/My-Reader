@@ -112,6 +112,7 @@ object Options {
     const val TAB_ORDER = "tab_order"
     const val DAY_PAPER = "day_paper"
     const val NIGHT_PAPER = "night_paper"
+    const val BOOKMARK_DESIGN = "bookmark_design"
 
     /** Paper for Auto in a light app, then in a dark one (names of [PaperStyle]); a dark app starts on Black. */
     val dayPapers = listOf("AUTO", "PAPER", "SEPIA")
@@ -182,6 +183,10 @@ object Options {
     /** The paper's surface, drawn faintly over the page. */
     fun paperTexture(o: Map<String, String>): PaperTexture =
         PaperTexture.entries.firstOrNull { it.name == o[PAPER_TEXTURE] } ?: PaperTexture.NONE
+
+    /** The bookmark hanging over a marked page. */
+    fun bookmarkDesign(o: Map<String, String>): BookmarkDesign =
+        BookmarkDesign.entries.firstOrNull { it.name == o[BOOKMARK_DESIGN] } ?: BookmarkDesign.RIBBON
 
     /** The E-Ink look: black on white in greys only, pages changing at once, whatever paper is chosen. */
     fun eInk(o: Map<String, String>) = on(o, E_INK, false)

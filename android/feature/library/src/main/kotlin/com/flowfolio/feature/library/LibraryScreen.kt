@@ -56,6 +56,8 @@ import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.LocalBookOpener
 import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.Motion
+import com.flowfolio.core.designsystem.Scene
+import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
 import com.flowfolio.core.designsystem.Selection
 import com.flowfolio.core.designsystem.chromeStart
@@ -542,9 +544,10 @@ private fun LazyListScope.libraryBody(
 @Composable
 private fun EmptyLibrary(actions: LibraryActions) {
     androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 96.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        SceneArt(Scene.EMPTY_LIBRARY)
         Text(
             stringResource(R.string.library_empty),
             style = FlowFolioType.prose.merge(FlowFolio.hint),
@@ -571,12 +574,15 @@ private fun EmptyLibrary(actions: LibraryActions) {
 
 @Composable
 internal fun NoMatch() {
-    Text(
-        stringResource(R.string.library_no_match),
-        style = FlowFolioType.sub.merge(FlowFolio.hint),
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(32.dp)
-    )
+    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        SceneArt(Scene.NO_RESULTS)
+        Text(
+            stringResource(R.string.library_no_match),
+            style = FlowFolioType.sub.merge(FlowFolio.hint),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(8.dp)
+        )
+    }
 }
 
 /** The global search rises in from a twelfth of its height. */

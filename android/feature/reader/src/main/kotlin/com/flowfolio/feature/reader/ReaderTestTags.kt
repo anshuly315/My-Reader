@@ -30,6 +30,7 @@ object ReaderTestTags {
     const val SETTING_CROP = "reader_setting_crop"
     const val SETTING_ROTATE = "reader_setting_rotate"
     const val SETTING_TEXTURE = "reader_setting_texture"
+    const val SETTING_BOOKMARK = "reader_setting_bookmark"
     const val SETTING_E_INK = "reader_setting_e_ink"
     const val SETTING_WARMTH = "reader_setting_warmth"
     const val LIGHT = "reader_light"

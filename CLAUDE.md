@@ -16,6 +16,10 @@ Unreleased): the tabs are Home, Library, Notebook, Tools and Settings; Shelves i
 `ShelvesBackup` in `:core:data`; `PageView`/`ViewedPdfDocument` (crop and rotate) in `:core:pdf`; `OwnFonts` in
 `:core:designsystem`. Room stays at v22. The Home pictures are `drawable-nodpi/art_*.webp`, our own work.
 
+**Pagewell's artwork added 2026-12-22, implemented but untested on a device**: `SceneArt` (six scenes, light and dark)
+and `BookmarkDesign` (the `bookmark_design` option, drawn by the reader's `Ribbon`) in `:core:designsystem`, and the
+Free books categories (`Category`) in `:feature:tools`.
+
 **PROJECT COMPLETE: signed off by the owner 2026-11-12** (`docs/plans/project-signoff.md`). Phases 0–7, the UX
 overhaul and both tightening milestones are signed off; the release at sign-off is **0.7.0-beta.5 (build 700005)**,
 built by `.github/workflows/release.yml` (push a `v*` tag). Since then: 0.7.0-beta.6 (contents and indexes, the
