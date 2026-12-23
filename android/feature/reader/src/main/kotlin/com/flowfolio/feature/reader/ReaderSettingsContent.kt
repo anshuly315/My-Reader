@@ -3,6 +3,7 @@
 package com.flowfolio.feature.reader
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -391,7 +392,7 @@ private fun SoundRow(
             )
             FlowFolioToggle(on, onToggle, Modifier.testTag(tags.first))
         }
-        if (on) {
+        AnimatedVisibility(on) {
             FlowFolioSlider(
                 volume,
                 onValueChangeFinished = onVolume,
@@ -554,7 +555,7 @@ private fun BookTextScope(viewModel: ReaderSettingsViewModel) {
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Text(
             stringResource(if (own) R.string.reader_text_own else R.string.reader_text_defaults),
-            style = com.flowfolio.core.designsystem.FlowFolioType.body.copy(fontSize = 12.5.sp, color = p.ink2)
+            style = com.flowfolio.core.designsystem.FlowFolioType.rowDetail.copy(color = p.ink2)
         )
         if (own) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

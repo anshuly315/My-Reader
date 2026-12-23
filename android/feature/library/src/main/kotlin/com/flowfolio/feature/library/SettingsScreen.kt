@@ -5,6 +5,7 @@ package com.flowfolio.feature.library
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -852,7 +853,8 @@ internal fun Group(title: Int, order: Int, content: @Composable ColumnScope.() -
             style = FlowFolioType.eyebrow.copy(color = FlowFolio.palette.ink3),
             modifier = Modifier.padding(start = 10.dp, top = 22.dp, bottom = 10.dp)
         )
-        FlowFolioCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+        // A card whose rows come and go (Material You's colours, a sound's slider) grows and shrinks; it does not jump.
+        FlowFolioCard(Modifier.fillMaxWidth().animateContentSize(Motion.springSpec()), padding = PaddingValues(0.dp)) {
             Column(content = content)
         }
     }

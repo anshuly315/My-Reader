@@ -253,7 +253,9 @@ internal fun LazyListScope.shelfRow(
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     modifier = Modifier.testTag(LibraryTestTags.shelfRow(key))
                 ) {
-                    items(items, key = { it.book.id }) { item -> BookTile(item, origin, actions, Modifier.width(tile)) }
+                    items(items, key = {
+                        it.book.id
+                    }) { item -> BookTile(item, origin, actions, Modifier.animateItem().width(tile)) }
                 }
                 ShelfPlank(Modifier.padding(horizontal = gutter).padding(top = 16.dp, bottom = 6.dp))
             }

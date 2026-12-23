@@ -23,6 +23,7 @@ import com.flowfolio.core.designsystem.FlowFolioSlider
 import com.flowfolio.core.designsystem.FlowFolioToggle
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
+import com.flowfolio.core.designsystem.rememberTick
 
 /** `.set-row` with a toggle; the whole row toggles. */
 @Composable
@@ -33,10 +34,14 @@ internal fun SwitchRow(
     onChange: (Boolean) -> Unit,
     enabled: Boolean = true
 ) {
+    val tick = rememberTick()
     Row(
         Modifier
             .fillMaxWidth()
-            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .toggleable(checked, enabled = enabled, role = Role.Switch) {
+                tick()
+                onChange(it)
+            }
             .padding(horizontal = 16.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

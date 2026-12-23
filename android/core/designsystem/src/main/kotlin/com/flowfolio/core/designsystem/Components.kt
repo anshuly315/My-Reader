@@ -110,6 +110,7 @@ fun FlowFolioChip(
     val ink by animateColorAsState(if (selected) p.accentInk else p.ink2, Motion.colorSpec(), label = "chipInk")
     val edge by animateColorAsState(if (selected) p.accent else p.line, Motion.colorSpec(), label = "chipEdge")
     val source = remember { MutableInteractionSource() }
+    val tick = rememberTick()
     Row(
         modifier
             .pressScale(source, CHIP_PRESSED)
@@ -117,7 +118,10 @@ fun FlowFolioChip(
             .clip(shape)
             .background(fill, shape)
             .border(EDGE_WIDTH, edge, shape)
-            .selectable(selected, interactionSource = source, indication = null, role = Role.Tab, onClick = onClick)
+            .selectable(selected, interactionSource = source, indication = null, role = Role.Tab) {
+                if (!selected) tick()
+                onClick()
+            }
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)

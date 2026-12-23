@@ -1045,7 +1045,7 @@
     <string name="feel_section_colours">Coloured section icons</string>
     <string name="feel_section_colours_detail">Each Settings section in its own colour; off uses your accent colour for all</string>
     <string name="feel_press">Press feel</string>
-    <string name="feel_press_detail">Cards dip slightly while pressed</string>
+    <string name="feel_press_detail">Cards dip slightly while pressed, and switches and tabs give a light tick</string>
     <string name="tabbar_group">Tab bar</string>
     <string name="tabbar_labels">Names under the icons</string>
     <string name="tabbar_labels_detail">Hide them for a calmer bar</string>

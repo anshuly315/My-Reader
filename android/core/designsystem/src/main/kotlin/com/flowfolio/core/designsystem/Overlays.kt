@@ -117,22 +117,32 @@ fun FlowFolioSheet(
             )
         }
     ) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 26.dp).navigationBarsPadding()) {
-            if (title != null || trailing != null) {
-                Row(
-                    Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        title.orEmpty(),
-                        style = FlowFolioType.dialogTitle.copy(color = p.ink),
-                        modifier = Modifier.weight(1f)
-                    )
-                    trailing?.invoke()
-                }
-            }
-            content()
+        OverlayEntrance {
+            SheetBody(title, trailing, content)
         }
+    }
+}
+
+/** A sheet's title line and content; its own function so the parts' entrance starts when the sheet opens. */
+@Composable
+private fun SheetBody(
+    title: String?,
+    trailing: (@Composable () -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val p = FlowFolio.palette
+    Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 26.dp).navigationBarsPadding()) {
+        if (title != null || trailing != null) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title.orEmpty(),
+                    style = FlowFolioType.dialogTitle.copy(color = p.ink),
+                    modifier = Modifier.weight(1f)
+                )
+                trailing?.invoke()
+            }
+        }
+        content()
     }
 }
 

@@ -411,7 +411,9 @@ private fun BookRow(
             contentPadding = PaddingValues(horizontal = gutter),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            items(books, key = { it.book.id }) { BookTile(it, origin, actions, Modifier.width(ROW_BOOK_WIDTH)) }
+            items(books, key = {
+                it.book.id
+            }) { BookTile(it, origin, actions, Modifier.animateItem().width(ROW_BOOK_WIDTH)) }
         }
     }
 }

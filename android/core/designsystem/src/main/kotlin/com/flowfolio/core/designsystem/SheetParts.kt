@@ -97,6 +97,7 @@ fun SheetTile(text: String, glyph: Glyph, onClick: () -> Unit, modifier: Modifie
     val p = FlowFolio.palette
     Column(
         modifier
+            .pressFeel()
             .clip(GROUP)
             .background(if (on) p.accent else p.surface2)
             .clickable(role = Role.Button, onClick = onClick)

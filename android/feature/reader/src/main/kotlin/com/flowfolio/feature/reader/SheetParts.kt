@@ -265,7 +265,7 @@ internal fun OptRow(
         ) {
             Column(Modifier.padding(end = 12.dp)) {
                 Text(label, style = FlowFolioType.body.copy(fontSize = 15.sp, color = p.ink))
-                sub?.let { Text(it, style = FlowFolioType.body.copy(fontSize = 12.5.sp, color = p.ink3)) }
+                sub?.let { Text(it, style = FlowFolioType.rowDetail.copy(color = p.ink2)) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, content = content)
         }
@@ -284,8 +284,20 @@ internal fun SwitchRow(
     divider: Boolean = true,
     onChange: (Boolean) -> Unit
 ) {
-    OptRow(label, sub, divider, Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) {
-        FlowFolioToggle(checked, if (enabled) onChange else null, Modifier.testTag(tag), enabled = enabled)
+    // A Row, not [OptRow]'s wrapping one: with a long line under the name the switch dropped to the left below it.
+    val p = FlowFolio.palette
+    Column(Modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = OPT_HEIGHT).padding(vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(label, style = FlowFolioType.body.copy(fontSize = 15.sp, color = p.ink))
+                sub?.let { Text(it, style = FlowFolioType.rowDetail.copy(color = p.ink2)) }
+            }
+            FlowFolioToggle(checked, if (enabled) onChange else null, Modifier.testTag(tag), enabled = enabled)
+        }
+        if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
     }
 }
 

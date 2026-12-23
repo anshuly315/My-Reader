@@ -79,6 +79,7 @@ fun FlowFolioSegmented(
     @Suppress("UNUSED_PARAMETER") selectedStyle: TextStyle = FlowFolio.title
 ) {
     val p = FlowFolio.palette
+    val tick = rememberTick()
     val density = LocalDensity.current
     val pill = RoundedCornerShape(50)
     val bounds =
@@ -113,7 +114,10 @@ fun FlowFolioSegmented(
                     Modifier
                         .onGloballyPositioned { bounds[i] = it.positionInParent().x to it.size.width.toFloat() }
                         .clip(pill)
-                        .selectable(on, role = Role.Tab) { onSelect(i) }
+                        .selectable(on, role = Role.Tab) {
+                            if (!on) tick()
+                            onSelect(i)
+                        }
                         .heightIn(min = 40.dp)
                         .padding(horizontal = 15.dp),
                     contentAlignment = Alignment.Center
@@ -146,6 +150,7 @@ fun FlowFolioTabs(
     counts: List<Int?> = emptyList()
 ) {
     val p = FlowFolio.palette
+    val tick = rememberTick()
     val bounds =
         remember(tabs) { mutableStateListOf<Pair<Float, Float>>().apply { repeat(tabs.size) { add(0f to 0f) } } }
     val target = bounds.getOrNull(selected) ?: (0f to 0f)
@@ -172,7 +177,10 @@ fun FlowFolioTabs(
                     Modifier
                         .onGloballyPositioned { bounds[i] = it.positionInParent().x to it.size.width.toFloat() }
                         .heightIn(min = 44.dp)
-                        .selectable(on, role = Role.Tab) { onSelect(i) },
+                        .selectable(on, role = Role.Tab) {
+                            if (!on) tick()
+                            onSelect(i)
+                        },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {

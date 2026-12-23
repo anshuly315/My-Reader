@@ -102,8 +102,12 @@ private fun ToggleBody(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, 
         Motion.colorSpec(),
         label = "track"
     )
+    val tick = rememberTick()
     val interactive = if (onCheckedChange != null) {
-        Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+        Modifier.toggleable(checked, enabled = enabled, role = Role.Switch) {
+            tick()
+            onCheckedChange(it)
+        }
     } else {
         Modifier
     }

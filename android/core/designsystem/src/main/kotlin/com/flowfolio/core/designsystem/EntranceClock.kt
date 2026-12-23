@@ -56,6 +56,17 @@ fun ScreenEntrance(
 }
 
 /**
+ * A fresh entrance for something that opens over a screen (a sheet): its parts marked [reveal] rise in one after
+ * another as it arrives, whatever the screen behind is doing.
+ */
+@Composable
+fun OverlayEntrance(content: @Composable () -> Unit) {
+    val clock = remember { EntranceClock(still = false) }
+    LaunchedEffect(clock) { clock.ms.animateTo(WAVE_END_MS, tween(WAVE_END_MS.toInt(), easing = LinearEasing)) }
+    CompositionLocalProvider(LocalEntrance provides clock, content = content)
+}
+
+/**
  * Rises into place as the screen appears (ADR-0034, calmed by ADR-0052): starting [order] x 30 ms in, the element fades
  * in while rising the last 16 dp to its place over 420 ms on Material's emphasized curve, so a screen's sections, rows
  * and tiles arrive as a gentle wave. Elements composed after their turn (rows scrolled into view later) simply appear.

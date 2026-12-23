@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **Smoother to use.** Menus open with their parts rising into place, the chosen tab's icon gives a small bounce, books
+  slide to their new places when you sort, and cards grow or shrink instead of jumping. Switches, tabs and choices give
+  a light tick; "Press feel" in Settings → Glass and effects turns it off.
+- **Aa panel tidied.** Every switch sits on the right, "Crop margins" included, and small notes are easier to read.
 - **A paper look.** Textured cream paper, white cards, a terracotta accent and book lettering on every screen, with a
   warm dark version. If you were on Material You, Pagewell now opens in Paper; Settings → Appearance changes it back.
 - **A clearer book menu.** Press and hold a book for a sheet with its cover, big buttons for the usual actions, and

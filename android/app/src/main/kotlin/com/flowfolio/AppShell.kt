@@ -142,7 +142,9 @@ fun AppShell(route: String?, onSelect: (TopLevel) -> Unit, content: @Composable 
     val current = TopLevel.of(route)
     // A tab tap shows its page from the top, even when that page is the one already showing (owner, M4c).
     val scrollSignals = remember { ScrollToTopSignals() }
+    val tick = com.flowfolio.core.designsystem.rememberTick()
     val select: (TopLevel) -> Unit = { destination ->
+        if (destination != current) tick()
         scrollSignals.tapped(destination.route)
         onSelect(destination)
     }
@@ -393,7 +395,7 @@ private fun TabItem(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            TabPill(destination.glyph, pill, glyph)
+            TabPill(destination.glyph, pill, glyph, selected)
             val labelShown = when (look.labels) {
                 1 -> false
                 2 -> selected
@@ -419,10 +421,13 @@ private fun TabItem(
     }
 }
 
-/** The tab's glyph on its pill; [pill] (0 to 1) is how far the accent has grown out from the centre. */
+/** The tab's glyph on its pill; [pill] (0 to 1) is how far the accent has grown out from the centre;
+ * [lifted] is the chosen tab. */
 @Composable
-private fun TabPill(glyph: Glyph, pill: Float, color: androidx.compose.ui.graphics.Color) {
+private fun TabPill(glyph: Glyph, pill: Float, color: androidx.compose.ui.graphics.Color, lifted: Boolean) {
     val p = FlowFolio.palette
+    // The chosen tab's glyph swells a little and settles, so the eye lands on it.
+    val pop by animateFloatAsState(if (lifted) GLYPH_POP else 1f, Motion.bouncySpec(), label = "tabPop")
     Box(
         Modifier
             .size(width = PILL_WIDTH, height = PILL_HEIGHT)
@@ -439,13 +444,24 @@ private fun TabPill(glyph: Glyph, pill: Float, color: androidx.compose.ui.graphi
             },
         contentAlignment = Alignment.Center
     ) {
-        FlowFolioGlyph(glyph, contentDescription = null, color = color, size = TAB_GLYPH, glow = false)
+        FlowFolioGlyph(
+            glyph,
+            contentDescription = null,
+            color = color,
+            size = TAB_GLYPH,
+            glow = false,
+            modifier = Modifier.graphicsLayer {
+                scaleX = pop
+                scaleY = pop
+            }
+        )
     }
 }
 
 private val RAIL_MIN_WIDTH = 600.dp
 private val BAR_HEIGHTS = listOf(56.dp, 64.dp, 72.dp)
 private val BAR_RADIUS = 24.dp
+private const val GLYPH_POP = 1.12f
 private val PILL_INSET = 5.dp
 private val BAR_BOTTOM = 14.dp
 private val BAR_SIDE = 12.dp

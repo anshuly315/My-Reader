@@ -91,12 +91,12 @@ internal fun BookMenu(item: LibraryItem, origin: String, open: Boolean, actions:
     }
     FlowFolioSheet(onDismissRequest = onClose) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            BookMenuHead(item)
-            BookMenuTiles(item, origin, actions, ::run)
-            BookMenuOrganise(item, actions, ::run)
-            BookMenuNotebook(item, actions, ::run)
-            BookMenuEdit(item, actions, ::run)
-            SheetGroup {
+            Column(Modifier.reveal(0)) { BookMenuHead(item) }
+            Column(Modifier.reveal(1)) { BookMenuTiles(item, origin, actions, ::run) }
+            Column(Modifier.reveal(2)) { BookMenuOrganise(item, actions, ::run) }
+            Column(Modifier.reveal(3)) { BookMenuNotebook(item, actions, ::run) }
+            Column(Modifier.reveal(4)) { BookMenuEdit(item, actions, ::run) }
+            SheetGroup(Modifier.reveal(5)) {
                 SheetRow(
                     stringResource(R.string.action_remove_from_library),
                     run { actions.onDelete(book) },
@@ -250,9 +250,9 @@ private fun BookMenuEdit(item: LibraryItem, actions: LibraryActions, run: (() ->
 
 /** Equal tiles side by side, all as tall as the tallest. */
 @Composable
-private fun TileRow(content: @Composable RowScope.() -> Unit) {
+private fun TileRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content
     )
@@ -276,7 +276,7 @@ internal fun SortViewMenu(sort: LibrarySort, view: LibraryView, actions: Library
     if (!open) return
     FlowFolioSheet(onDismissRequest = { open = false }, title = stringResource(R.string.library_sort_view)) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            TileRow {
+            TileRow(Modifier.reveal(0)) {
                 LibraryView.entries.forEach { v ->
                     SheetTile(stringResource(v.label), v.glyph, {
                         open = false
@@ -284,7 +284,7 @@ internal fun SortViewMenu(sort: LibrarySort, view: LibraryView, actions: Library
                     }, cell(), on = v == view)
                 }
             }
-            SheetGroup(title = stringResource(R.string.library_sort_by)) {
+            SheetGroup(Modifier.reveal(1), title = stringResource(R.string.library_sort_by)) {
                 LibrarySort.entries.forEach { s ->
                     SheetRow(stringResource(s.label), {
                         open = false
@@ -318,7 +318,7 @@ internal fun ImportMenu(actions: LibraryActions) {
     }
     if (!open) return
     FlowFolioSheet(onDismissRequest = { open = false }, title = stringResource(R.string.import_title)) {
-        SheetGroup {
+        SheetGroup(Modifier.reveal(0)) {
             SheetRow(stringResource(R.string.import_files_menu), {
                 open = false
                 actions.onImport()
@@ -332,7 +332,7 @@ internal fun ImportMenu(actions: LibraryActions) {
                 actions.onImportFolderAsShelves()
             }, glyph = Glyph.Shelves, detail = stringResource(R.string.import_make_shelves_detail))
         }
-        SheetGroup {
+        SheetGroup(Modifier.reveal(1)) {
             SheetRow(stringResource(R.string.discover_free_books), {
                 open = false
                 actions.onDiscover()
