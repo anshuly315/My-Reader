@@ -26,6 +26,7 @@ enum class Glyph(internal val pathData: String, internal val stroke: Float = 2f,
     Back("M15 18l-6-6 6-6", stroke = 2.4f),
     Search("M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0z M20 20l-3.5-3.5"),
     Add("M12 5v14 M5 12h14", stroke = 2.2f),
+    Compass("M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z"),
     More(
         "M7 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M14 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M21 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0z",
         filled = true

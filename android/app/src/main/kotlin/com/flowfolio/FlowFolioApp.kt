@@ -74,6 +74,7 @@ import com.flowfolio.feature.reader.AutoPaper
 import com.flowfolio.feature.reader.ReaderScreen
 import com.flowfolio.feature.tools.AiSettingsScreen
 import com.flowfolio.feature.tools.DiscoverScreen
+import com.flowfolio.feature.tools.ExploreScreen
 import com.flowfolio.feature.tools.LocalOpenAiSettings
 import com.flowfolio.feature.tools.LocalToolPrefs
 import com.flowfolio.feature.tools.PdfToolsScreen
@@ -179,7 +180,7 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
                             ScreenEntrance {
                                 LibraryScreen(
                                     onOpenShelves = { nav.navigate(Destinations.SHELVES) },
-                                    onOpenDiscover = { nav.navigate(Routes.DISCOVER) },
+                                    onOpenDiscover = { nav.switchTo(TopLevel.Explore) },
                                     onOpenDetails = { book, origin -> nav.navigate(Routes.details(book.id, origin)) },
                                     onRead = { book -> nav.navigate(Routes.reader(book.id)) },
                                     onOpenShelf = { id -> nav.navigate(Routes.shelf(id)) },
@@ -210,6 +211,9 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
                         readingPages(nav)
                         notebookBookDestination(nav)
                         retiredDestinations(nav)
+                        destination(TopLevel.Explore.route) {
+                            ScreenEntrance { ExploreScreen(onOtherCatalogs = { nav.navigate(Routes.DISCOVER) }) }
+                        }
                         destination(TopLevel.Tools.route) {
                             ScreenEntrance {
                                 PdfToolsScreen(onOpenAi = { nav.navigate(Routes.AI) })

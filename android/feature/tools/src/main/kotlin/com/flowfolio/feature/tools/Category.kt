@@ -67,9 +67,9 @@ internal enum class Category(
     }
 }
 
-/** The kinds of book as round pictures, scrolling sideways; a tap searches the open catalog for that kind. */
+/** The kinds of book as round pictures, scrolling sideways; a tap picks one. */
 @Composable
-internal fun CategoryRow(query: String, onSearch: (String) -> Unit) {
+internal fun CategoryRow(query: String, onPick: (Category) -> Unit) {
     val p = FlowFolio.palette
     Row(
         Modifier.horizontalScroll(rememberScrollState()),
@@ -80,7 +80,7 @@ internal fun CategoryRow(query: String, onSearch: (String) -> Unit) {
             Column(
                 Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .selectable(chosen, role = Role.Button) { onSearch(c.search) }
+                    .selectable(chosen, role = Role.Button) { onPick(c) }
                     .padding(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)

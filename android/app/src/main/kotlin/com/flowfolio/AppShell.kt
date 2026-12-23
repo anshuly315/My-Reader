@@ -112,6 +112,7 @@ private fun shownTabs(skipSettings: Boolean): List<TopLevel> {
 enum class TopLevel(val route: String, val glyph: Glyph, @StringRes val label: Int) {
     Home("home", Glyph.Home, R.string.tab_home),
     Library("library", Glyph.Library, R.string.tab_library),
+    Explore("explore", Glyph.Compass, R.string.tab_explore),
     Notebook("notebook", Glyph.Notebook, R.string.tab_notebook),
     Tools("tools", Glyph.Tools, R.string.tab_tools),
     Settings("settings", Glyph.Settings, R.string.tab_settings);

@@ -26,6 +26,7 @@ import kotlin.math.roundToInt
 /** The tabs a reader may hide; Settings always stays so the choice can be undone. */
 internal val HIDEABLE_TABS =
     listOf(
+        "explore" to R.string.custom_tab_explore,
         "notebook" to R.string.custom_tab_notebook,
         "tools" to R.string.custom_tab_tools
     )

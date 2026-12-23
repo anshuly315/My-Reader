@@ -86,6 +86,32 @@ class CatalogTest {
     }
 
     @Test
+    fun gutenbergReadsTheFactsAboutABook() {
+        val facts = "Summary: A novel. (This is an automatically generated summary.) Reading Level: Reading ease " +
+            "score: 64.4 (8th grade). Author: Austen, Jane Published: Jun 1, 1998 Downloads: 156370"
+        val feed = """<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>P</title><content>$facts</content>
+            <link type="application/epub+zip" rel="http://opds-spec.org/acquisition" href="/ebooks/1.epub.images"/>
+            </entry></feed>"""
+        val url = "https://www.gutenberg.org/ebooks/1.opds"
+        val book = GutenbergSource { feed }.details(CatalogBook("gutenberg", "1", "P", emptyList(), detailsUrl = url))
+        assertEquals("A novel.", book.summary)
+        assertEquals(156370, book.downloads)
+        assertEquals("Jun 1, 1998", book.released)
+        assertEquals(64, book.ease)
+        assertEquals("s.Courtship s.Fiction", GutenbergSource.subject("Courtship -- Fiction"))
+    }
+
+    @Test
+    fun gutenbergTakesADownloadCountForWhatItIs() {
+        val feed = """<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Memorabilia</title>
+            <content type="text">2427 downloads</content>
+            <link type="application/atom+xml;profile=opds-catalog" href="/ebooks/44730.opds"/></entry></feed>"""
+        val book = GutenbergSource { feed }.search("").books.single()
+        assertEquals(emptyList<String>(), book.authors)
+        assertEquals(2427, book.downloads)
+    }
+
+    @Test
     fun gutenbergOpensANextPageAsItIs() {
         var asked = ""
         val next = "https://www.gutenberg.org/ebooks/search.opds/?query=austen&start_index=26"

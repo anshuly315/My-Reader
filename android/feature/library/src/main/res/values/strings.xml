@@ -903,6 +903,7 @@
     <string name="custom_widget_clear">Clear</string>
     <string name="custom_tabs">Tabs shown</string>
     <string name="custom_tab_notebook">Notebook</string>
+    <string name="custom_tab_explore">Explore</string>
     <string name="custom_tab_tools">Tools</string>
     <string name="backup_save">Save settings to a file</string>
     <string name="backup_save_detail">Pick any folder, including one in Drive or Dropbox, to keep a copy of your settings.</string>

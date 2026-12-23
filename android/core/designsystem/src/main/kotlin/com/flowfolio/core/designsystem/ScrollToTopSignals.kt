@@ -60,6 +60,10 @@ fun ScrollToTopOnTab(route: String?, state: ScrollState) {
     OnNewTap(taps) { state.animateScrollTo(0) }
 }
 
+/** Runs [action] when [route]'s tab is tapped while it shows, for a page that keeps its own way back to its start. */
+@Composable
+fun OnTabTap(route: String, action: () -> Unit) = OnNewTap(LocalScrollToTop.current.taps(route)) { action() }
+
 /** Runs [scroll] once for each new tap, not again when the reader comes back to the page from one opened over it. */
 @Composable
 private fun OnNewTap(taps: Int, scroll: suspend () -> Unit) {

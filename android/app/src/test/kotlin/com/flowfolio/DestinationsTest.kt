@@ -10,7 +10,14 @@ class DestinationsTest {
     @Test
     fun theShellHasFiveTabsWithSettingsLast() {
         assertEquals(
-            listOf(TopLevel.Home, TopLevel.Library, TopLevel.Notebook, TopLevel.Tools, TopLevel.Settings),
+            listOf(
+                TopLevel.Home,
+                TopLevel.Library,
+                TopLevel.Explore,
+                TopLevel.Notebook,
+                TopLevel.Tools,
+                TopLevel.Settings
+            ),
             TopLevel.entries.toList()
         )
     }

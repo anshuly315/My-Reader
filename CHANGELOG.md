@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **Explore, a tab of its own.** Free classics from Project Gutenberg as rows of covers by shelf, a search by title,
+  author or subject, and a page for each book with what it is about, how easy it reads and its subjects. One tap adds
+  it to your library. Pages you have opened still show without a connection. The Internet Archive and catalogs you
+  add are under "Other catalogs". Settings can hide the tab.
 - **More of your books on Home.** Under what you are reading come the books you added last, your authors as round
   badges with how many of their books you have (tap one to see them), and your shelves as coloured cards.
 - **Back keeps your place.** Coming back to Home, the Library or Settings from a page opened there no longer jumps

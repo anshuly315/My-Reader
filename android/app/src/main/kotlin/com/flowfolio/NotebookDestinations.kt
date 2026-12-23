@@ -77,7 +77,7 @@ internal fun NavGraphBuilder.homeDestination(nav: NavHostController, library: Li
                         },
                         onStats = { nav.navigate(Destinations.STATS) },
                         onFlashcards = { nav.navigate(Destinations.FLASHCARDS) },
-                        onDiscover = { nav.navigate(Routes.DISCOVER) },
+                        onDiscover = { nav.switchTo(TopLevel.Explore) },
                         onAuthor = { author ->
                             library.onFilter(LibraryFilter.ALL)
                             library.onQuery(author)

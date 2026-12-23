@@ -4,7 +4,6 @@ package com.flowfolio.feature.tools
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,9 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,7 +43,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowfolio.core.catalog.CatalogBook
 import com.flowfolio.core.catalog.CatalogFolder
-import com.flowfolio.core.catalog.UrlHttp
 import com.flowfolio.core.designsystem.ButtonStyle
 import com.flowfolio.core.designsystem.DialogAction
 import com.flowfolio.core.designsystem.DialogField
@@ -64,8 +58,6 @@ import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.Scene
 import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.chromeStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Free books: pick a catalog, search or browse it, and add a book (with its author and details) to the library. */
 @Composable
@@ -108,7 +100,7 @@ fun DiscoverScreen(onBack: () -> Unit, viewModel: DiscoverViewModel = hiltViewMo
                 if (state.canSearch && state.path.isEmpty()) {
                     item(key = "categories") {
                         CategoryRow(state.query) {
-                            viewModel.query(it)
+                            viewModel.query(it.search)
                             viewModel.search()
                         }
                     }
@@ -301,35 +293,5 @@ private fun BookRow(book: CatalogBook, busy: Boolean, percent: Int?, added: Bool
                 }
             }
         }
-    }
-}
-
-private val covers = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 60
-}
-
-/** A cover from a web address, shown when it arrives; a quiet block stands in until then. */
-@Composable
-private fun RemoteCover(url: String?, modifier: Modifier) {
-    val p = FlowFolio.palette
-    var image by remember(url) { mutableStateOf(url?.let { synchronized(covers) { covers[it] } }) }
-    LaunchedEffect(url) {
-        if (url == null || image != null) return@LaunchedEffect
-        image = withContext(Dispatchers.IO) {
-            try {
-                val bytes = UrlHttp.bytes(url)
-                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
-                    ?.also { synchronized(covers) { covers[url] = it } }
-            } catch (e: Exception) {
-                null
-            }
-        }
-    }
-    val shown = image
-    if (shown != null) {
-        Image(shown, null, modifier, contentScale = ContentScale.Crop)
-    } else {
-        Box(modifier.background(p.line))
     }
 }

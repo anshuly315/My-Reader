@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import com.flowfolio.core.catalog.CatalogBook
 import com.flowfolio.core.catalog.CatalogFolder
 import com.flowfolio.core.catalog.CatalogSource
-import com.flowfolio.core.catalog.Downloader
 import com.flowfolio.core.catalog.OpdsSource
 import com.flowfolio.core.catalog.SavedCatalog
 import com.flowfolio.core.catalog.defaultSources
@@ -19,8 +18,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -90,10 +87,9 @@ private class CatalogPrefs(context: Context) {
 @HiltViewModel
 class DiscoverViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val importer: BookImporter
+    private val adder: BookAdder
 ) : ViewModel() {
     private val catalogs = CatalogPrefs(context)
-    private val downloads = Downloader(File(context.cacheDir, "discover"))
     private var loading: Job? = null
     private var checking: Job? = null
 
@@ -101,7 +97,7 @@ class DiscoverViewModel @Inject constructor(
     val state: StateFlow<DiscoverState> = _state.asStateFlow()
 
     init {
-        viewModelScope.launch(Dispatchers.IO) { downloads.tidy() }
+        viewModelScope.launch { adder.tidy() }
         pick(_state.value.sources.first().id)
     }
 
@@ -179,42 +175,16 @@ class DiscoverViewModel @Inject constructor(
         if (key in _state.value.busy || key in _state.value.added) return
         _state.update { it.copy(busy = it.busy + (key to null), message = null) }
         viewModelScope.launch {
-            val outcome = try {
-                withContext(Dispatchers.IO) { fetch(source, book) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                AddOutcome.FAILED
+            val outcome = adder.add(source, book) { percent ->
+                if (_state.value.busy[key] != percent) _state.update { it.copy(busy = it.busy + (key to percent)) }
             }
             _state.update {
                 it.copy(
                     busy = it.busy - key,
                     added = if (outcome == AddOutcome.FAILED) it.added else it.added + key,
-                    message = when (outcome) {
-                        AddOutcome.FAILED -> context.getString(R.string.discover_failed, book.title)
-                        AddOutcome.ALREADY_THERE -> context.getString(R.string.discover_already, book.title)
-                        AddOutcome.ADDED -> context.getString(R.string.discover_added, book.title)
-                    }
+                    message = outcome.message(context, book.title)
                 )
             }
-        }
-    }
-
-    private suspend fun fetch(source: CatalogSource, book: CatalogBook): AddOutcome {
-        val job = currentCoroutineContext()
-        val full = if (book.files.isEmpty()) source.details(book) else book
-        val file = downloads.download(full) { got, total ->
-            // Leaving the screen stops the download here; the part stays for the next try.
-            job.ensureActive()
-            val percent = if (total > 0) (got * PERCENT / total).toInt() else null
-            if (_state.value.busy[book.key] != percent) {
-                _state.update { it.copy(busy = it.busy + (book.key to percent)) }
-            }
-        }
-        return try {
-            importer.import(file, full)
-        } finally {
-            file.delete()
         }
     }
 
@@ -256,9 +226,5 @@ class DiscoverViewModel @Inject constructor(
     private fun save(all: List<SavedCatalog>) {
         catalogs.saved = all
         _state.update { it.copy(sources = catalogs.sources()) }
-    }
-
-    private companion object {
-        const val PERCENT = 100
     }
 }

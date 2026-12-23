@@ -33,7 +33,11 @@ data class CatalogBook(
     val downloads: Int = 0,
     val files: List<BookFile> = emptyList(),
     /** Where [CatalogSource.details] finds the download links when [files] is empty. */
-    val detailsUrl: String? = null
+    val detailsUrl: String? = null,
+    /** When the catalog brought the book out, as it writes it. */
+    val released: String = "",
+    /** The Flesch reading ease score, 0 to 100 and higher for easier, when the catalog gives one. */
+    val ease: Int? = null
 ) {
     /** The best file for the reader: EPUB first, then PDF. */
     val preferred: BookFile? get() = files.firstOrNull { it.format == "EPUB" }
@@ -147,13 +151,16 @@ class GutenbergSource(private val http: Http = UrlHttp) : CatalogSource {
         // The feed mixes books with links such as "Sort alphabetically"; only a book's address ends in its number.
         val books = feed.folders.mapNotNull { f ->
             val number = BOOK.find(f.url)?.groupValues?.get(1) ?: return@mapNotNull null
+            // A book with no author on record has its download count where the author would be.
+            val count = COUNT.matchEntire(f.detail)?.groupValues?.get(1)?.toIntOrNull()
             CatalogBook(
                 source = id,
                 id = number,
                 title = f.title,
-                authors = listOf(f.detail).filter { it.isNotEmpty() },
+                authors = listOf(f.detail).filter { it.isNotEmpty() && count == null },
                 coverUrl = "$BASE/cache/epub/$number/pg$number.cover.medium.jpg",
                 pageUrl = "$BASE/ebooks/$number",
+                downloads = count ?: 0,
                 detailsUrl = f.url
             )
         }
@@ -168,19 +175,35 @@ class GutenbergSource(private val http: Http = UrlHttp) : CatalogSource {
         val best = files.firstOrNull { it.url.endsWith(".epub3.images") }
             ?: files.firstOrNull { it.url.endsWith(".epub.images") }
         val about = editions.firstOrNull()
+        val facts = about?.summary.orEmpty()
         return book.copy(
             files = listOfNotNull(best) + (files - setOfNotNull(best)),
             languages = about?.languages.orEmpty(),
             subjects = about?.subjects.orEmpty(),
-            summary = about?.let { SUMMARY.find(it.summary)?.groupValues?.get(1) }.orEmpty().take(MAX_SUMMARY)
+            summary = SUMMARY.find(facts)?.groupValues?.get(1).orEmpty().take(MAX_SUMMARY),
+            downloads = DOWNLOADS.find(facts)?.groupValues?.get(1)?.toIntOrNull() ?: book.downloads,
+            released = RELEASED.find(facts)?.groupValues?.get(1).orEmpty(),
+            ease = EASE.find(facts)?.groupValues?.get(1)?.toDoubleOrNull()?.toInt()?.coerceIn(0, MAX_EASE)
         )
     }
 
-    private companion object {
-        const val BASE = "https://www.gutenberg.org"
-        val SUMMARY =
+    companion object {
+        /** The most downloaded books of one of the site's own shelves, as a page for [search]. */
+        fun shelf(number: Int) = "$BASE/ebooks/bookshelf/$number.opds?sort_order=downloads"
+
+        /** A search for books filed under [subject], as words for [search]. */
+        fun subject(subject: String) = subject.split(NOT_WORD).filter { it.isNotEmpty() }.joinToString(" ") { "s.$it" }
+
+        private const val BASE = "https://www.gutenberg.org"
+        private const val MAX_EASE = 100
+        private val NOT_WORD = Regex("[^\\p{L}\\p{N}]+")
+        private val DOWNLOADS = Regex("Downloads: (\\d+)")
+        private val COUNT = Regex("(\\d+) downloads")
+        private val RELEASED = Regex("Published: ([A-Z][a-z]{2} \\d{1,2}, \\d{4})")
+        private val EASE = Regex("Reading ease score: ([\\d.]+)")
+        private val SUMMARY =
             Regex("Summary: (.*?)(?: \\(This is an automatically generated summary|\\s+Reading Level:|\\s+Author:|$)")
-        val BOOK = Regex("/ebooks/(\\d+)\\.opds")
+        private val BOOK = Regex("/ebooks/(\\d+)\\.opds")
     }
 }
 
