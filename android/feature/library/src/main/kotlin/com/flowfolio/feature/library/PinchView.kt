@@ -22,17 +22,22 @@ import androidx.compose.ui.unit.dp
 import com.flowfolio.core.model.LibraryView
 import com.flowfolio.core.model.Options
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.sign
 
-/** Views from the smallest to the biggest books; a pinch out moves toward the covers, a pinch in toward the list. */
+/**
+ * Views from the smallest to the biggest books; a pinch out moves toward the grid, a pinch in toward the list. Covers
+ * comes before Shelf and Grid: it fits two more books in a row.
+ */
 private val ZOOM_ORDER = listOf(
     LibraryView.CONDENSED,
     LibraryView.LIST,
+    LibraryView.COVERS,
     LibraryView.SHELF,
-    LibraryView.GRID,
-    LibraryView.COVERS
+    LibraryView.GRID
 )
 
 /** The views that show covers, where a pinch resizes them before it changes the view. */
@@ -43,10 +48,20 @@ private const val PINCH_STEP = 1.25f
 private const val MAX_STEPS = 3
 private const val MIN_COLUMNS = 2
 private const val MAX_COLUMNS = 6
+private const val MAX_ACROSS = 8
 
 /** How far the page follows the fingers while they pinch, before it settles on the new size. */
 private const val PREVIEW_MIN = 0.85f
 private const val PREVIEW_MAX = 1.15f
+
+/**
+ * How many books of size [scale] fit across where [base] of size 1 do. Rounded so that a size below 1 always fits more:
+ * rounding down showed the same three across a phone at 0.8 as at 1.
+ */
+internal fun booksAcross(base: Int, scale: Float): Int {
+    val fit = base / scale
+    return (if (scale < 1f) ceil(fit) else floor(fit)).toInt().coerceIn(1, MAX_ACROSS)
+}
 
 /** What a pinch does to the library when the fingers lift. */
 internal sealed interface PinchResult {
@@ -67,22 +82,26 @@ internal fun pinchSteps(scale: Float): Int {
 /**
  * Pinch to resize (owner, 2026-12-12). Where covers show, a pinch out makes them bigger and a pinch in smaller: the
  * cover size, or the number of columns when Settings fixes it. Past the biggest or smallest size, or in the lists, the
- * pinch moves one view along [ZOOM_ORDER] as it did before.
+ * pinch moves one view along [ZOOM_ORDER] as it did before. [across] is how many books a size index shows in a row:
+ * sizes that look the same are passed over, so every step shows.
  */
-internal fun pinchTo(view: LibraryView, sizeIndex: Int, columns: Int, steps: Int): PinchResult {
-    val resized = if (steps != 0 && view in COVER_VIEWS) resize(sizeIndex, columns, steps) else null
+internal fun pinchTo(view: LibraryView, sizeIndex: Int, columns: Int, steps: Int, across: (Int) -> Int): PinchResult {
+    val resized = if (steps != 0 && view in COVER_VIEWS) resize(sizeIndex, columns, steps, across) else null
     val next = ZOOM_ORDER.getOrNull(ZOOM_ORDER.indexOf(view) + steps.sign)?.takeIf { steps != 0 && it != view }
     return resized ?: next?.let { PinchResult.View(it) } ?: PinchResult.None
 }
 
 /** The cover size or column count [steps] pinches away, or null when it is already at its end. */
-private fun resize(sizeIndex: Int, columns: Int, steps: Int): PinchResult.Option? = if (columns > 0) {
-    // More columns are smaller books, so a pinch out takes columns away.
-    val to = (columns - steps).coerceIn(MIN_COLUMNS, MAX_COLUMNS)
-    if (to == columns) null else PinchResult.Option(Options.COLUMNS, to.toString())
-} else {
-    val to = (sizeIndex + steps).coerceIn(0, Options.coverSizes.lastIndex)
-    if (to == sizeIndex) null else PinchResult.Option(Options.COVER_SIZE, to.toString())
+private fun resize(sizeIndex: Int, columns: Int, steps: Int, across: (Int) -> Int): PinchResult.Option? {
+    if (columns > 0) {
+        // More columns are smaller books, so a pinch out takes columns away.
+        val to = (columns - steps).coerceIn(MIN_COLUMNS, MAX_COLUMNS)
+        return if (to == columns) null else PinchResult.Option(Options.COLUMNS, to.toString())
+    }
+    val sizes = if (steps > 0) sizeIndex + 1..Options.coverSizes.lastIndex else sizeIndex - 1 downTo 0
+    // The first size of each look that differs from the one before it, nearest first.
+    val looks = sizes.filter { across(it) != across(it - steps.sign) }
+    return looks.take(abs(steps)).lastOrNull()?.let { PinchResult.Option(Options.COVER_SIZE, it.toString()) }
 }
 
 /** The pinch under way, for the page to follow the fingers; [scale] is 1 when no pinch is. */
@@ -107,20 +126,22 @@ internal fun Modifier.followPinch(preview: PinchPreview): Modifier = graphicsLay
 }
 
 /**
- * Two fingers on the library resize its covers or change its view ([pinchTo]). It watches without consuming, so
- * scrolling and taps work exactly as before; the page follows the fingers a little ([preview]) and the change is made
- * once, when they lift.
+ * Two fingers on the library resize its covers or change its view ([pinchTo]). One finger passes through untouched;
+ * from the second finger on the touches are taken, so a pinch never opens a book or its menu, or scrolls the page. The
+ * page follows the fingers a little ([preview]) and the change is made once, when they lift.
  */
 @Suppress("LongParameterList")
 internal fun Modifier.pinchToResize(
     view: LibraryView,
     sizeIndex: Int,
     columns: Int,
+    across: (Int) -> Int,
     onView: (LibraryView) -> Unit,
     onOption: (String, String) -> Unit,
     preview: PinchPreview
 ): Modifier = composed {
     val current = rememberUpdatedState(Triple(view, sizeIndex, columns))
+    val fit = rememberUpdatedState(across)
     val changeView = rememberUpdatedState(onView)
     val changeOption = rememberUpdatedState(onOption)
     pointerInput(Unit) {
@@ -142,13 +163,14 @@ internal fun Modifier.pinchToResize(
                             preview.scale = last / start
                         }
                     }
+                    if (start > 0f) event.changes.forEach { it.consume() }
                 } while (event.changes.any { it.pressed })
             } finally {
                 preview.scale = 1f
             }
             if (start > 0f) {
                 val (v, size, cols) = current.value
-                when (val result = pinchTo(v, size, cols, pinchSteps(last / start))) {
+                when (val result = pinchTo(v, size, cols, pinchSteps(last / start), fit.value)) {
                     PinchResult.None -> Unit
                     is PinchResult.View -> changeView.value(result.view)
                     is PinchResult.Option -> changeOption.value(result.key, result.value)
