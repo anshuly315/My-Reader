@@ -80,7 +80,7 @@ internal fun LazyListScope.shelfSections(state: LibraryUiState, actions: Library
                 name,
                 row.items.size,
                 onOpen = { actions.onOpenShelf(page) },
-                modifier = Modifier.padding(horizontal = gutter).reveal(ROWS_REVEAL_ORDER + i),
+                modifier = Modifier.morphSlide().padding(horizontal = gutter).reveal(ROWS_REVEAL_ORDER + i),
                 color = row.shelf?.color?.color,
                 tag = LibraryTestTags.shelfCount(page)
             )

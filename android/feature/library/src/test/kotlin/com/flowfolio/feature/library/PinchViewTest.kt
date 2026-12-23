@@ -6,23 +6,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PinchViewTest {
-    /** A phone's row, three books at size 1. */
-    private fun pinch(view: LibraryView, sizeIndex: Int, columns: Int, steps: Int, views: Boolean? = null) =
-        pinchTo(view, sizeIndex, columns, steps, views) { booksAcross(3, Options.coverSizes[it]) }
+    private val across: (Int) -> Int = { booksAcross(3, Options.coverSizes[it]) }
 
-    @Test
-    fun onePinchResizesOrChangesTheViewNeverBoth() {
-        val biggest = Options.coverSizes.lastIndex
-        // A pinch that has resized stops at the biggest size; it does not run on into the next view.
-        assertEquals(PinchResult.None, pinch(LibraryView.SHELF, biggest, 0, 1, views = false))
-        assertEquals(
-            PinchResult.Option(Options.COVER_SIZE, "3"),
-            pinch(LibraryView.SHELF, biggest, 0, -1, views = false)
-        )
-        // A pinch that changed the view goes back the way it came, without resizing on the way.
-        assertEquals(PinchResult.View(LibraryView.GRID), pinch(LibraryView.SHELF, biggest, 0, 1))
-        assertEquals(PinchResult.View(LibraryView.SHELF), pinch(LibraryView.GRID, biggest, 0, -1, views = true))
-    }
+    /** A phone's row, three books at size 1. */
+    private fun pinch(
+        view: LibraryView,
+        sizeIndex: Int,
+        columns: Int,
+        direction: Int,
+        cover: LibraryView = LibraryView.COVERS
+    ) = pinchTo(view, sizeIndex, columns, direction, cover, across)
+
+    private fun size(index: Int) = PinchResult.Option(Options.COVER_SIZE, index.toString())
 
     @Test
     fun aSmallerSizeFitsMoreBooksAcross() {
@@ -39,9 +34,9 @@ class PinchViewTest {
     @Test
     fun aPinchPassesOverASizeThatLooksTheSame() {
         // 1.2 and 1.5 both show two across a phone, so one step out from 1.2 is 1.8, and back is 1.5.
-        assertEquals(PinchResult.Option(Options.COVER_SIZE, "4"), pinch(LibraryView.GRID, 2, 0, 1))
-        assertEquals(PinchResult.Option(Options.COVER_SIZE, "3"), pinch(LibraryView.GRID, 4, 0, -1))
-        assertEquals(PinchResult.Option(Options.COVER_SIZE, "1"), pinch(LibraryView.GRID, 3, 0, -1))
+        assertEquals(size(4), pinch(LibraryView.GRID, 2, 0, 1))
+        assertEquals(size(3), pinch(LibraryView.GRID, 4, 0, -1))
+        assertEquals(size(1), pinch(LibraryView.GRID, 3, 0, -1))
     }
 
     @Test
@@ -55,7 +50,6 @@ class PinchViewTest {
         assertEquals("back where the fingers started", -1, steps.due(200f))
         steps.taken(-1)
         assertEquals(0, steps.due(200f))
-        assertEquals(1f, steps.scale(200f), 0.001f)
     }
 
     @Test
@@ -79,15 +73,6 @@ class PinchViewTest {
     }
 
     @Test
-    fun aPinchKeepsItsOwnCountOfWhereTheLibraryStands() {
-        val at = Triple(LibraryView.GRID, 1, 0)
-        assertEquals(Triple(LibraryView.GRID, 2, 0), at.after(PinchResult.Option(Options.COVER_SIZE, "2")))
-        assertEquals(Triple(LibraryView.GRID, 1, 4), at.after(PinchResult.Option(Options.COLUMNS, "4")))
-        assertEquals(Triple(LibraryView.SHELF, 1, 0), at.after(PinchResult.View(LibraryView.SHELF)))
-        assertEquals(at, at.after(PinchResult.None))
-    }
-
-    @Test
     fun aStepThatCannotBeMadeLeavesTheReferenceWhereItWas() {
         // At the smallest size: the fingers close a step that changes nothing, then spread back to where they began.
         val steps = PinchSteps(300f)
@@ -97,37 +82,105 @@ class PinchViewTest {
     }
 
     @Test
-    fun aStepMorphsFromTheSizeTheCoversWere() {
-        val across: (Int) -> Int = { booksAcross(3, Options.coverSizes[it]) }
-        // Three across to two: each cover is half as wide again.
-        assertEquals(1.5f, coverGrowth(Triple(LibraryView.GRID, 1, 0), Triple(LibraryView.GRID, 2, 0), across), 0.001f)
-        // Fixed columns, three to four: three quarters as wide.
-        assertEquals(0.75f, coverGrowth(Triple(LibraryView.GRID, 1, 3), Triple(LibraryView.GRID, 1, 4), across), 0.001f)
-        // A change of view, or a list, is swapped at once.
-        assertEquals(1f, coverGrowth(Triple(LibraryView.SHELF, 1, 0), Triple(LibraryView.GRID, 1, 0), across), 0f)
-        assertEquals(1f, coverGrowth(Triple(LibraryView.LIST, 1, 0), Triple(LibraryView.LIST, 2, 0), across), 0f)
+    fun aPinchKeepsItsOwnCountOfWhereTheLibraryStands() {
+        val at = Triple(LibraryView.GRID, 1, 0)
+        assertEquals(Triple(LibraryView.GRID, 2, 0), at.after(size(2)))
+        assertEquals(Triple(LibraryView.GRID, 1, 4), at.after(PinchResult.Option(Options.COLUMNS, "4")))
+        assertEquals(Triple(LibraryView.LIST, 1, 0), at.after(PinchResult.View(LibraryView.LIST)))
+        assertEquals(Triple(LibraryView.COVERS, 0, 0), at.after(PinchResult.View(LibraryView.COVERS, size(0))))
+        assertEquals(at, at.after(PinchResult.None))
     }
 
     @Test
-    fun pinchOutOnCoversMakesThemBigger() {
-        assertEquals(PinchResult.Option(Options.COVER_SIZE, "2"), pinch(LibraryView.GRID, 1, 0, 1))
-        assertEquals(PinchResult.Option(Options.COVER_SIZE, "0"), pinch(LibraryView.SHELF, 1, 0, -2))
+    fun pinchOutOnCoversMakesThemBiggerOneStepAtATime() {
+        assertEquals(size(2), pinch(LibraryView.GRID, 1, 0, 1))
+        assertEquals(size(0), pinch(LibraryView.SHELF, 1, 0, -1))
     }
 
     @Test
     fun fixedColumnsChangeInsteadOfTheSize() {
         assertEquals(PinchResult.Option(Options.COLUMNS, "3"), pinch(LibraryView.GRID, 1, 4, 1))
-        assertEquals(PinchResult.Option(Options.COLUMNS, "6"), pinch(LibraryView.GRID, 1, 4, -3))
+        assertEquals(PinchResult.Option(Options.COLUMNS, "5"), pinch(LibraryView.GRID, 1, 4, -1))
     }
 
     @Test
-    fun pastTheEndsThePinchChangesTheView() {
+    fun theSizesRunInOneLineFromTheCondensedListToTheBiggestCovers() {
         val biggest = Options.coverSizes.lastIndex
-        assertEquals(PinchResult.None, pinch(LibraryView.GRID, biggest, 0, 1))
-        assertEquals(PinchResult.View(LibraryView.COVERS), pinch(LibraryView.SHELF, 0, 0, -1))
-        assertEquals(PinchResult.View(LibraryView.COVERS), pinch(LibraryView.LIST, 1, 0, 1))
         assertEquals(PinchResult.None, pinch(LibraryView.CONDENSED, 1, 0, -1))
-        assertEquals(PinchResult.View(LibraryView.SHELF), pinch(LibraryView.COVERS, biggest, 0, 1))
+        assertEquals(PinchResult.View(LibraryView.LIST), pinch(LibraryView.CONDENSED, 1, 0, 1))
+        assertEquals(
+            "out of the list come the smallest covers",
+            PinchResult.View(LibraryView.COVERS, size(0)),
+            pinch(LibraryView.LIST, 3, 0, 1)
+        )
+        assertEquals(
+            "past the smallest covers comes the list",
+            PinchResult.View(LibraryView.LIST),
+            pinch(LibraryView.SHELF, 0, 0, -1)
+        )
+        assertEquals(PinchResult.View(LibraryView.CONDENSED), pinch(LibraryView.LIST, 1, 0, -1))
+        assertEquals("the biggest covers are the end", PinchResult.None, pinch(LibraryView.GRID, biggest, 0, 1))
         assertEquals(PinchResult.None, pinch(LibraryView.GRID, 1, 0, 0))
+    }
+
+    @Test
+    fun aPinchThatClosedACoverViewOpensTheSameOneAgain() {
+        assertEquals(
+            PinchResult.View(LibraryView.GRID, size(0)),
+            pinch(LibraryView.LIST, 0, 0, 1, cover = LibraryView.GRID)
+        )
+        val columns = PinchResult.Option(Options.COLUMNS, "6")
+        assertEquals(PinchResult.View(LibraryView.COVERS, columns), pinch(LibraryView.LIST, 1, 4, 1))
+    }
+
+    @Test
+    fun everyStepOutIsUndoneByAStepIn() {
+        var at = Triple(LibraryView.CONDENSED, 2, 0)
+        val path = mutableListOf(at)
+        while (true) {
+            val next = at.after(pinchTo(at.first, at.second, at.third, 1, LibraryView.COVERS, across))
+            if (next == at) break
+            at = next
+            path += at
+        }
+        assertEquals(LibraryView.COVERS to 4, at.first to at.second)
+        // Sizes that look the same may differ by name on the way back; what is shown must not.
+        fun shown(t: Triple<LibraryView, Int, Int>) =
+            t.first to if (t.first == LibraryView.COVERS) across(t.second) else 0
+        for (expected in path.dropLast(1).reversed()) {
+            at = at.after(pinchTo(at.first, at.second, at.third, -1, LibraryView.COVERS, across))
+            assertEquals(shown(expected), shown(at))
+        }
+    }
+
+    @Test
+    fun aBookMorphsFromWhereItStoodAndTheSizeItHad() {
+        val morph = GridMorph()
+        morph.width = 300f
+        val three = GridLook(per = 3, gap = 0f).also { it.rowHeight = 150f }
+        morph.show(three)
+        assertEquals(1f, morph.t, 0f)
+        val two = GridLook(per = 2, gap = 0f)
+        morph.step(two, oldRow = 0, newRow = 0)
+        assertEquals(0f, morph.t, 0f)
+        assertEquals("a row grows by one and a half of what its books widen", 225f, two.rowHeight, 0.01f)
+        // Book 3 stood first in the second row of three; it now stands second in the second row of two.
+        assertEquals(0f, three.x(3, 300f), 0.01f)
+        assertEquals(150f, three.y(3), 0.01f)
+        assertEquals(150f, two.x(3, 300f), 0.01f)
+        assertEquals(225f, two.y(3), 0.01f)
+    }
+
+    @Test
+    fun theRowAtTheTopOfThePageKeepsItsPlaceThroughAStep() {
+        val morph = GridMorph()
+        morph.width = 300f
+        val three = GridLook(per = 3, gap = 0f).also { it.rowHeight = 150f }
+        morph.show(three)
+        // Row 4 of three across is at the top; its first book, number 12, is in row 6 of two across.
+        val two = GridLook(per = 2, gap = 0f)
+        morph.step(two, oldRow = 4, newRow = 6)
+        assertEquals(three.y(12), two.y(12), 0.01f)
+        assertEquals(0f, two.y(12), 0.01f)
     }
 }

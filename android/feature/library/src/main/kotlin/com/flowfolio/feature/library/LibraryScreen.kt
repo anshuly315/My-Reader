@@ -397,7 +397,7 @@ fun LibraryContent(
     val selection = actions.selection
     // Select mode covers the books shown under the chip (none under Folders, which lists folders).
     val selectable = if (state.filter == LibraryFilter.FOLDERS) emptyList() else state.items.map { it.book.id }
-    val pinch = remember { PinchPreview() }
+    val morph = rememberLibraryMorph(state, list, perRow)
     val gutter = libraryGutter()
     // A tap on the Library tab shows the page from the top (owner, M4c).
     ScrollToTopOnTab("library", list)
@@ -419,8 +419,7 @@ fun LibraryContent(
                 fixedColumns,
                 { booksAcross(usualRow, com.flowfolio.core.model.Options.coverSizes[it]) },
                 actions.onView,
-                actions.onLayoutOption,
-                pinch
+                actions.onLayoutOption
             )
             .swipeBetweenFilters(
                 state.filters,
@@ -429,7 +428,7 @@ fun LibraryContent(
                 onFilter = actions.onFilter
             )
     ) {
-        CompositionLocalProvider(LocalPinchPreview provides pinch) {
+        CompositionLocalProvider(LocalGridMorph provides morph) {
             LazyColumn(
                 Modifier.fillMaxSize().testTag(LibraryTestTags.GRID),
                 state = list,
@@ -527,7 +526,7 @@ private fun LazyListScope.libraryBody(
                 else -> {
                     item(key = "grid-gap") { Spacer(Modifier.height(BODY_GAP)) }
                     bookRows(
-                        "grid",
+                        GRID_KEY,
                         state.items,
                         if (state.view == LibraryView.COVERS) perRow + 2 else perRow,
                         gutter,

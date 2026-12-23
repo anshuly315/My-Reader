@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -81,6 +83,9 @@ internal fun libraryWide(): Boolean = LocalWindowInfo.current.containerDpSize.wi
 /** Books a row: three on the cover screen, six unfolded (`.libgrid`). */
 @Composable
 internal fun booksPerRow(): Int = if (libraryWide()) WIDE_PER_ROW else NARROW_PER_ROW
+
+/** The room between two books in a row of [perRow]. */
+internal fun rowGap(perRow: Int): Dp = if (perRow > NARROW_PER_ROW) 18.dp else 14.dp
 
 /** The page's side margin (`.scroll` padding): 22 dp folded, 30 dp unfolded. */
 @Composable
@@ -215,9 +220,20 @@ internal fun LazyListScope.bookRows(
 ) {
     val rows = items.chunked(perRow)
     itemsIndexed(rows, key = { i, _ -> "$keyPrefix-$i" }) { i, row ->
-        Column(Modifier.pinchMorph().padding(horizontal = gutter).reveal(revealFrom + i)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(if (perRow > NARROW_PER_ROW) 18.dp else 14.dp)) {
-                row.forEach { BookTile(it, origin, actions, Modifier.weight(1f)) }
+        val morph = LocalGridMorph.current
+        Column(
+            Modifier
+                .padding(horizontal = gutter)
+                .onSizeChanged {
+                    morph?.width = it.width.toFloat()
+                    morph?.rowMeasured(it.height.toFloat())
+                }
+                .reveal(revealFrom + i)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(rowGap(perRow))) {
+                row.forEachIndexed { at, book ->
+                    BookTile(book, origin, actions, Modifier.weight(1f).gridMorph(i * perRow + at))
+                }
                 repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
             if (planks) {
@@ -244,18 +260,20 @@ internal fun LazyListScope.shelfRow(
     revealFrom: Int
 ) {
     item(key = key) {
-        BoxWithConstraints(Modifier.pinchMorph().fillMaxWidth().reveal(revealFrom)) {
-            val gap = if (perRow > NARROW_PER_ROW) 18.dp else 14.dp
+        BoxWithConstraints(Modifier.morphSlide().fillMaxWidth().reveal(revealFrom)) {
+            val gap = rowGap(perRow)
             val tile = (maxWidth - gutter * 2 - gap * (perRow - 1)) / perRow
+            LocalGridMorph.current?.width = with(LocalDensity.current) { (maxWidth - gutter * 2).toPx() }
             Column {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = gutter),
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     modifier = Modifier.testTag(LibraryTestTags.shelfRow(key))
                 ) {
-                    items(items, key = {
-                        it.book.id
-                    }) { item -> BookTile(item, origin, actions, Modifier.animateItem().width(tile)) }
+                    itemsIndexed(items, key = { _, item -> item.book.id }) { at, item ->
+                        val slides = Modifier.animateItem(placementSpec = morphSpec())
+                        BookTile(item, origin, actions, slides.width(tile).gridMorph(at))
+                    }
                 }
                 ShelfPlank(Modifier.padding(horizontal = gutter).padding(top = 16.dp, bottom = 6.dp))
             }
@@ -280,7 +298,7 @@ internal fun LazyListScope.bookList(
             item(key = "$keyPrefix-group-$i-$group") { GroupHeading(group, Modifier.padding(horizontal = gutter)) }
         }
         item(key = "$keyPrefix-${item.book.id}") {
-            BookListRow(item, actions, Modifier.pinchMorph().padding(horizontal = gutter).reveal(i), dense)
+            BookListRow(item, actions, Modifier.padding(horizontal = gutter).reveal(i), dense)
         }
     }
 }
