@@ -140,10 +140,14 @@ internal fun LibraryExtras(settings: UserSettings, actions: SettingsActions) {
         ) { actions.onStatsBand(com.flowfolio.core.model.StatsBand.entries[it]) }
         Divider()
         Choice(R.string.custom_cover_size) {
+            // Only the sizes that look different on this screen; a saved size left out shows as the one it looks like.
+            val base = booksPerRow()
+            val sizes = coverSizesFor(base)
+            val now = booksAcross(base, Options.coverSizes[Options.coverSizeIndex(o)])
             FlowFolioSegmented(
-                Options.coverSizes.map { "${it}x" },
-                Options.coverSizeIndex(o),
-                { actions.onOption(Options.COVER_SIZE, it.toString()) }
+                sizes.map { "${Options.coverSizes[it]}x" },
+                sizes.indexOfFirst { booksAcross(base, Options.coverSizes[it]) == now },
+                { actions.onOption(Options.COVER_SIZE, sizes[it].toString()) }
             )
         }
         Divider()

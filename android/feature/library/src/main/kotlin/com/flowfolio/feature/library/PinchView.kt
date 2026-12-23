@@ -63,6 +63,10 @@ internal fun booksAcross(base: Int, scale: Float): Int {
     return (if (scale < 1f) ceil(fit) else floor(fit)).toInt().coerceIn(1, MAX_ACROSS)
 }
 
+/** The cover sizes worth offering where [base] books of size 1 fit across: the first of any that look the same. */
+internal fun coverSizesFor(base: Int): List<Int> =
+    Options.coverSizes.indices.distinctBy { booksAcross(base, Options.coverSizes[it]) }
+
 /** What a pinch does to the library when the fingers lift. */
 internal sealed interface PinchResult {
     data object None : PinchResult

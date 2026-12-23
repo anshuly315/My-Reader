@@ -17,6 +17,12 @@ class PinchViewTest {
     }
 
     @Test
+    fun settingsOffersOnlySizesThatLookDifferent() {
+        assertEquals(listOf(0, 1, 2, 4), coverSizesFor(3))
+        assertEquals(listOf(0, 1, 2, 3, 4), coverSizesFor(6))
+    }
+
+    @Test
     fun aPinchPassesOverASizeThatLooksTheSame() {
         // 1.2 and 1.5 both show two across a phone, so one step out from 1.2 is 1.8, and back is 1.5.
         assertEquals(PinchResult.Option(Options.COVER_SIZE, "4"), pinch(LibraryView.GRID, 2, 0, 1))
