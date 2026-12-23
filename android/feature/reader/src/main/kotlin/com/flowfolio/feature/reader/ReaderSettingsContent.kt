@@ -60,6 +60,7 @@ import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioChip
 import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioMenu
+import com.flowfolio.core.designsystem.FlowFolioMenuItem
 import com.flowfolio.core.designsystem.FlowFolioSegmented
 import com.flowfolio.core.designsystem.FlowFolioSlider
 import com.flowfolio.core.designsystem.FlowFolioTabs
@@ -157,6 +158,7 @@ internal fun ColumnScope.ReaderSettingsContent(
 private fun PageChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel, pdf: Boolean) {
     val reveal = LocalPaperReveal.current
     val eInk = Options.eInk(settings.options)
+    PartHeading(R.string.reader_part_paper)
     StackedOpt(stringResource(R.string.reader_paper)) {
         PaperSwatches(settings.paperStyle.takeUnless { eInk }) { style ->
             if (reveal != null &&
@@ -195,6 +197,7 @@ private fun PageChoice(settings: UserSettings, viewModel: ReaderSettingsViewMode
         sub = stringResource(R.string.reader_e_ink_sub)
     ) { viewModel.setOption(Options.E_INK, if (it) "1" else "0") }
     AtmosphereRow(settings, viewModel::chooseAtmosphere)
+    PartHeading(R.string.reader_part_pages)
     if (pdf) PdfViewChoice(viewModel.pdfView(settings), viewModel::setPdfView)
     OptRow(stringResource(R.string.reader_turn)) {
         FlowFolioSegmented(
@@ -263,10 +266,35 @@ private fun DirectionChoice(viewModel: ReaderSettingsViewModel) {
     }
 }
 
-/** Behaviour: when the controls hide, the two paper sounds with their loudness, brightness, haptics, the screen. */
-@Suppress("LongMethod") // one row per setting
+/** The Controls tab, in three parts: the screen, touch and buttons, then the page sounds. */
 @Composable
 private fun ControlsChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
+    PartHeading(R.string.reader_part_screen)
+    ScreenChoice(settings, viewModel)
+    PartHeading(R.string.reader_part_touch)
+    TouchChoice(settings, viewModel)
+    PartHeading(R.string.reader_part_sound)
+    SoundChoice(settings, viewModel)
+}
+
+@Composable
+private fun ScreenChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
+    LightChoice(settings, viewModel)
+    SwitchRow(
+        stringResource(R.string.reader_chip_keep_screen_on),
+        settings.keepScreenOn,
+        ReaderTestTags.SETTING_KEEP_SCREEN_ON,
+        onChange = viewModel::setKeepScreenOn
+    )
+    StackedOpt(stringResource(R.string.reader_orientation)) {
+        FlowFolioSegmented(
+            listOf(R.string.reader_orient_auto, R.string.reader_orient_portrait, R.string.reader_orient_landscape)
+                .map { stringResource(it) },
+            Options.orientationIndex(settings.options),
+            { viewModel.setOption(Options.ORIENTATION, Options.orientations[it]) },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
     StackedOpt(stringResource(R.string.reader_auto_hide)) {
         FlowFolioSegmented(
             ControlsAutoHide.entries.map { stringResource(it.label) },
@@ -275,6 +303,32 @@ private fun ControlsChoice(settings: UserSettings, viewModel: ReaderSettingsView
             modifier = Modifier.fillMaxWidth().testTag(ReaderTestTags.SETTING_AUTO_HIDE)
         )
     }
+}
+
+@Composable
+private fun TouchChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
+    TapAction(R.string.reader_tap_left, Options.TAP_LEFT, settings, viewModel)
+    TapAction(R.string.reader_tap_centre, Options.TAP_CENTRE, settings, viewModel)
+    TapAction(R.string.reader_tap_right, Options.TAP_RIGHT, settings, viewModel)
+    StackedOpt(stringResource(R.string.reader_volume_keys)) {
+        FlowFolioSegmented(
+            listOf(R.string.reader_volume_off, R.string.reader_volume_down, R.string.reader_volume_up)
+                .map { stringResource(it) },
+            Options.volumeKeys(settings.options),
+            { viewModel.setOption(Options.VOLUME_KEYS, it.toString()) },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+    SwitchRow(
+        stringResource(R.string.reader_chip_haptics),
+        settings.scrubHaptics,
+        ReaderTestTags.SETTING_HAPTICS,
+        onChange = viewModel::setScrubHaptics
+    )
+}
+
+@Composable
+private fun SoundChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
     val sounds = LocalReaderSounds.current
     SoundRow(
         stringResource(R.string.reader_chip_turn_sound),
@@ -300,40 +354,15 @@ private fun ControlsChoice(settings: UserSettings, viewModel: ReaderSettingsView
         sounds?.let { s -> s.settings = s.settings.copy(riffleVolume = it) }
         sounds?.previewRiffle()
     }
-    LightChoice(settings, viewModel)
-    StackedOpt(stringResource(R.string.reader_orientation)) {
-        FlowFolioSegmented(
-            listOf(R.string.reader_orient_auto, R.string.reader_orient_portrait, R.string.reader_orient_landscape)
-                .map { stringResource(it) },
-            Options.orientationIndex(settings.options),
-            { viewModel.setOption(Options.ORIENTATION, Options.orientations[it]) },
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-    TapAction(R.string.reader_tap_left, Options.TAP_LEFT, settings, viewModel)
-    TapAction(R.string.reader_tap_centre, Options.TAP_CENTRE, settings, viewModel)
-    TapAction(R.string.reader_tap_right, Options.TAP_RIGHT, settings, viewModel)
-    StackedOpt(stringResource(R.string.reader_volume_keys)) {
-        FlowFolioSegmented(
-            listOf(R.string.reader_volume_off, R.string.reader_volume_down, R.string.reader_volume_up)
-                .map { stringResource(it) },
-            Options.volumeKeys(settings.options),
-            { viewModel.setOption(Options.VOLUME_KEYS, it.toString()) },
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-    SwitchRow(
-        stringResource(R.string.reader_chip_haptics),
-        settings.scrubHaptics,
-        ReaderTestTags.SETTING_HAPTICS,
-        onChange = viewModel::setScrubHaptics
-    )
-    SwitchRow(
-        stringResource(R.string.reader_chip_keep_screen_on),
-        settings.keepScreenOn,
-        ReaderTestTags.SETTING_KEEP_SCREEN_ON,
-        divider = false,
-        onChange = viewModel::setKeepScreenOn
+}
+
+/** The name of a part of a tab, so a long tab can be scanned. */
+@Composable
+private fun PartHeading(title: Int) {
+    Text(
+        stringResource(title).uppercase(),
+        style = FlowFolioType.eyebrow.copy(color = FlowFolio.palette.accent),
+        modifier = Modifier.padding(top = 18.dp, bottom = 4.dp)
     )
 }
 
@@ -499,26 +528,15 @@ private fun AtmosphereRow(settings: UserSettings, onChoose: (String?) -> Unit) {
                 )
             }
             FlowFolioMenu(expanded = open, onDismissRequest = { open = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.reader_atmosphere_none), style = FlowFolio.item) },
-                    onClick = {
-                        open = false
-                        onChoose(null)
-                    }
-                )
+                FlowFolioMenuItem(stringResource(R.string.reader_atmosphere_none), {
+                    open = false
+                    onChoose(null)
+                }, checked = chosen == null)
                 settings.allAtmospheres().forEach { atmosphere ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                atmosphere.name,
-                                style = if (atmosphere.name == chosen?.name) FlowFolio.title else FlowFolio.item
-                            )
-                        },
-                        onClick = {
-                            open = false
-                            onChoose(atmosphere.name)
-                        }
-                    )
+                    FlowFolioMenuItem(atmosphere.name, {
+                        open = false
+                        onChoose(atmosphere.name)
+                    }, checked = atmosphere.name == chosen?.name)
                 }
             }
         }

@@ -162,7 +162,9 @@ internal fun SearchField(
     query: String,
     onQuery: (String) -> Unit,
     hintRes: Int = R.string.search_hint,
-    autoFocus: Boolean = false
+    autoFocus: Boolean = false,
+    /** Space either side; none where the box lines up with cards under it. */
+    inset: androidx.compose.ui.unit.Dp = 18.dp
 ) {
     val p = FlowFolio.palette
     var isFocused by remember { mutableStateOf(false) }
@@ -215,7 +217,7 @@ internal fun SearchField(
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
                 .onFocusChanged { isFocused = it.isFocused }
-                .padding(horizontal = 18.dp, vertical = 6.dp)
+                .padding(horizontal = inset, vertical = 6.dp)
                 .testTag(LibraryTestTags.SEARCH_FIELD)
         )
     }

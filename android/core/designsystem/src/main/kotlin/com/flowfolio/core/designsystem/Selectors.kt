@@ -67,7 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * A segmented control (`.mini`, ADR-0052): a pill track in surface 2; the chosen option sits on the surface with a
+ * A segmented control (`.mini`, ADR-0052): a pill track in surface 3; the chosen option sits on the surface with a
  * small shadow, in ink, and the raised part springs from one option to the next. [selectedStyle] is kept for callers.
  */
 @Composable
@@ -91,7 +91,7 @@ fun FlowFolioSegmented(
     Box(
         modifier
             .clip(pill)
-            .background(p.surface2, pill)
+            .background(p.surface3.copy(alpha = TRACK_ALPHA), pill)
             .padding(3.dp)
             .height(IntrinsicSize.Min)
     ) {
@@ -199,3 +199,6 @@ fun FlowFolioTabs(
         }
     }
 }
+
+/** Light enough to sit on a card, dark enough to show on the page. */
+private const val TRACK_ALPHA = 0.7f

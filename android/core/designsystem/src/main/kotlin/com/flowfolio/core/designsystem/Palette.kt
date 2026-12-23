@@ -9,8 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The fine texture over the app background (ADR-0028). Quiet Library (ADR-0052) lays none. */
-enum class SurfaceTexture { GRAIN, NONE }
+/** The fine texture over the app background (ADR-0028). PAPER is the Paper look's laid sheet. */
+enum class SurfaceTexture { GRAIN, PAPER, NONE }
 
 /**
  * A light effect: a glow in dark mode (no offset, the element's own colour), a soft drop shadow in light mode.
@@ -136,7 +136,7 @@ data class Palette(
  * hues; the accent is the primary action and the selected state; warnings and removals are [Tokens.danger]. The only
  * glow left is "Night glow"'s soft bloom on display titles in dark mode.
  */
-fun quietPalette(tokens: Tokens, dark: Boolean): Palette = with(tokens) {
+fun quietPalette(tokens: Tokens, dark: Boolean, texture: SurfaceTexture = SurfaceTexture.NONE): Palette = with(tokens) {
     Palette(
         dark = dark,
         background = bg,
@@ -170,27 +170,27 @@ fun quietPalette(tokens: Tokens, dark: Boolean): Palette = with(tokens) {
         pressShadow = if (dark) Color(0x59000000) else Color(0x1F3C2814),
         highlight = Color.Transparent,
         green = ok,
-        texture = SurfaceTexture.NONE,
+        texture = texture,
         buttonGlyph = accentInk,
         tokens = tokens
     )
 }
 
-/** FlowFolio, light (ADR-0052). */
+/** Paper, light: textured cream, white cards and terracotta (owner, 2026-12-23). */
 val LightTokens = Tokens(
-    bg = Color(0xFFF6EFE3),
-    bg2 = Color(0xFFEFE5D3),
-    surface = Color(0xFFFFFBF4),
-    surface2 = Color(0xFFF1E7D6),
-    surface3 = Color(0xFFE9DCC6),
-    line = Color(0xFFE3D6C0),
-    ink = Color(0xFF2A2118),
-    ink2 = Color(0xFF6B5D4E),
+    bg = Color(0xFFF2EBDB),
+    bg2 = Color(0xFFE9DFCA),
+    surface = Color(0xFFFFFDF8),
+    surface2 = Color(0xFFF5EDDD),
+    surface3 = Color(0xFFE8DCC6),
+    line = Color(0xFFE4D8C2),
+    ink = Color(0xFF1F1913),
+    ink2 = Color(0xFF5E5244),
     // Small text is set in this, so it reaches AA's 4.5:1 on every fill that holds text, in each theme.
-    ink3 = Color(0xFF726455),
-    accent = Color(0xFFC2410C),
+    ink3 = Color(0xFF6E6152),
+    accent = Color(0xFFBF3F17),
     accentInk = Color(0xFFFFFFFF),
-    accentSoft = Color(0xFFF8E1D2),
+    accentSoft = Color(0xFFFAE3D8),
     ok = Color(0xFF2F7D5B),
     okSoft = Color(0xFFDCEFE4),
     danger = Color(0xFFB42318),
@@ -200,20 +200,20 @@ val LightTokens = Tokens(
     scrim = Color(0x612A2118)
 )
 
-/** FlowFolio, dark (ADR-0052). */
+/** Paper, dark: warm near-black with a lighter terracotta. */
 val DarkTokens = Tokens(
-    bg = Color(0xFF15110E),
-    bg2 = Color(0xFF1B1612),
-    surface = Color(0xFF211B16),
-    surface2 = Color(0xFF2A231D),
-    surface3 = Color(0xFF342B24),
-    line = Color(0xFF3A3129),
-    ink = Color(0xFFF2EADF),
-    ink2 = Color(0xFFBDAF9E),
-    ink3 = Color(0xFF988A7A),
-    accent = Color(0xFFF59E5B),
-    accentInk = Color(0xFF1A120B),
-    accentSoft = Color(0xFF3B2718),
+    bg = Color(0xFF121110),
+    bg2 = Color(0xFF0D0C0B),
+    surface = Color(0xFF1D1B19),
+    surface2 = Color(0xFF272421),
+    surface3 = Color(0xFF332F2B),
+    line = Color(0xFF36322D),
+    ink = Color(0xFFF5F0E8),
+    ink2 = Color(0xFFC0B7AB),
+    ink3 = Color(0xFF9C9387),
+    accent = Color(0xFFFF8155),
+    accentInk = Color(0xFF230D04),
+    accentSoft = Color(0xFF3D2217),
     ok = Color(0xFF6FCF97),
     okSoft = Color(0xFF1E3327),
     danger = Color(0xFFFF8A7A),
@@ -223,9 +223,9 @@ val DarkTokens = Tokens(
     scrim = Color(0x8C000000)
 )
 
-val LightPalette = quietPalette(LightTokens, dark = false)
+val LightPalette = quietPalette(LightTokens, dark = false, texture = SurfaceTexture.PAPER)
 
-val DarkPalette = quietPalette(DarkTokens, dark = true)
+val DarkPalette = quietPalette(DarkTokens, dark = true, texture = SurfaceTexture.PAPER)
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
 

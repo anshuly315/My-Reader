@@ -36,7 +36,7 @@ class SettingsTextUiTest {
             }
         }
         // Settings > Text now lives behind the menu (M3).
-        compose.onNodeWithText(res.getString(R.string.settings_text)).performClick()
+        compose.onNodeWithText(res.getString(R.string.settings_text)).performScrollTo().performClick()
         return { changed }
     }
 

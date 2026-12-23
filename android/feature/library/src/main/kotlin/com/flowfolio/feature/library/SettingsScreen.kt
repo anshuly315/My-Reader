@@ -79,6 +79,7 @@ import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.Motion
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
 import com.flowfolio.core.designsystem.SettingsTile
+import com.flowfolio.core.designsystem.SoftTile
 import com.flowfolio.core.designsystem.TileSize
 import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
@@ -170,24 +171,35 @@ fun SettingsScreen(
 /** What Settings needs beyond the stored settings: the build it is running, and what the cache weighs. */
 data class Housekeeping(val version: String = "", val update: UpdateState = UpdateState.Idle, val cacheBytes: Long = 0L)
 
-/** The Settings sections (ADR-0052), in the mock's order: each a hub row and a page of its own. */
+/** Settings pages: each a hub row and a page of its own, listed under its [SettingsSection]. */
 internal enum class SettingsPage(val glyph: Glyph, @StringRes val title: Int) {
     Appearance(Glyph.Paper, R.string.settings_appearance),
+    Effects(Glyph.Brightness, R.string.settings_effects),
+    Tabs(Glyph.Home, R.string.settings_tabs),
     Text(Glyph.TextSize, R.string.settings_text),
     Reading(Glyph.OpenBook, R.string.settings_reading),
     Sound(Glyph.Sound, R.string.settings_sound),
     Atmosphere(Glyph.Ambience, R.string.settings_atmosphere),
     Library(Glyph.Library, R.string.settings_library),
+    Backup(Glyph.Storage, R.string.settings_backup),
     Ai(Glyph.Sparkle, R.string.settings_ai),
-    Backup(Glyph.Folder, R.string.settings_backup),
-    Flow(Glyph.DynamicFlow, R.string.settings_conversion),
     Updates(Glyph.Refresh, R.string.settings_updates),
-    Storage(Glyph.Storage, R.string.settings_housekeeping),
     Help(Glyph.Help, R.string.settings_help)
 }
 
+/** The hub's four groups, so twelve pages are quick to look through (owner, 2026-12-23). */
+internal enum class SettingsSection(@StringRes val title: Int, val pages: List<SettingsPage>) {
+    LOOK(R.string.settings_section_look, listOf(SettingsPage.Appearance, SettingsPage.Effects, SettingsPage.Tabs)),
+    READING(
+        R.string.settings_section_reading,
+        listOf(SettingsPage.Text, SettingsPage.Reading, SettingsPage.Sound, SettingsPage.Atmosphere)
+    ),
+    BOOKS(R.string.settings_section_books, listOf(SettingsPage.Library, SettingsPage.Backup)),
+    APP(R.string.settings_section_app, listOf(SettingsPage.Ai, SettingsPage.Updates, SettingsPage.Help))
+}
+
 /** A section's current values in one line, for its hub row (ADR-0052). */
-@Suppress("CyclomaticComplexMethod") // one line per section
+@Suppress("CyclomaticComplexMethod", "LongMethod") // one line per section
 @Composable
 private fun SettingsPage.summary(settings: UserSettings, housekeeping: Housekeeping): String = when (this) {
     SettingsPage.Appearance -> listOf(
@@ -200,6 +212,24 @@ private fun SettingsPage.summary(settings: UserSettings, housekeeping: Housekeep
             }
         )
     ).joinToString(" · ")
+
+    SettingsPage.Effects -> stringResource(
+        listOf(R.string.glass_off, R.string.glass_soft, R.string.glass_frosted, R.string.glass_crystal)[
+            Options.glass(settings.options).ordinal
+        ]
+    )
+
+    SettingsPage.Tabs -> stringResource(
+        R.string.settings_tabs_summary,
+        stringResource(
+            when (Options.startTab(settings.options)) {
+                "library" -> R.string.custom_tab_library
+                "notebook" -> R.string.custom_tab_notebook
+                "tools" -> R.string.custom_tab_tools
+                else -> R.string.custom_tab_home
+            }
+        )
+    )
 
     SettingsPage.Text -> stringResource(
         R.string.settings_text_summary,
@@ -236,7 +266,7 @@ private fun SettingsPage.summary(settings: UserSettings, housekeeping: Housekeep
 
     SettingsPage.Backup -> settings.options[com.flowfolio.core.model.Options.SYNC_FOLDER]
         ?.let { stringResource(R.string.settings_backup_summary_on) }
-        ?: stringResource(R.string.settings_backup_summary_off)
+        ?: stringResource(R.string.settings_storage_summary, readableBytes(housekeeping.cacheBytes))
 
     SettingsPage.Library -> stringResource(
         if (settings.storageMode == StorageMode.COPY) {
@@ -246,13 +276,7 @@ private fun SettingsPage.summary(settings: UserSettings, housekeeping: Housekeep
         }
     )
 
-    SettingsPage.Flow -> stringResource(
-        if (settings.dynamicFlowOnOpen) R.string.settings_flow_summary_on else R.string.settings_flow_summary_off
-    )
-
     SettingsPage.Updates -> housekeeping.version
-
-    SettingsPage.Storage -> stringResource(R.string.settings_storage_summary, readableBytes(housekeeping.cacheBytes))
 
     SettingsPage.Help -> stringResource(R.string.settings_help_summary)
 }
@@ -289,25 +313,19 @@ private fun SettingsMenu(
         // Search every row by name (idea from Lede): results name the row and the page it is on.
         var query by rememberSaveable { mutableStateOf("") }
         Box(Modifier.padding(top = if (compact) 8.dp else 14.dp).reveal(1)) {
-            SearchField(query, { query = it }, hintRes = R.string.settings_search_hint)
+            SearchField(query, { query = it }, hintRes = R.string.settings_search_hint, inset = 0.dp)
         }
-        val coloured = Options.on(settings.options, Options.SECTION_COLOURS, true)
-        Column(
-            Modifier.padding(top = if (compact) 12.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp)
-        ) {
-            if (query.trim().length >= 2) {
+        val coloured = Options.on(settings.options, Options.SECTION_COLOURS, false)
+        if (query.trim().length >= 2) {
+            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsSearchResults(query.trim(), coloured, onPage)
-            } else {
-                SettingsPage.entries.forEachIndexed { i, page ->
-                    SettingsHubRow(
-                        page,
-                        page.summary(settings, housekeeping),
-                        compact,
-                        page == selected,
-                        Modifier.reveal(2 + i),
-                        coloured
-                    ) { onPage(page) }
+            }
+        } else {
+            SettingsSection.entries.forEachIndexed { i, section ->
+                HubSection(section, compact, Modifier.reveal(2 + i)) { page ->
+                    SettingsHubRow(page, page.summary(settings, housekeeping), compact, page == selected, coloured) {
+                        onPage(page)
+                    }
                 }
             }
         }
@@ -327,9 +345,38 @@ private fun HelpButton(onClick: () -> Unit) {
     }
 }
 
+/** One group of the hub: its name over a single card of rows; [compact] (unfolded) leaves the card out. */
+@Composable
+private fun HubSection(
+    section: SettingsSection,
+    compact: Boolean,
+    modifier: Modifier,
+    row: @Composable (SettingsPage) -> Unit
+) {
+    Column(modifier.padding(top = if (compact) 14.dp else 20.dp)) {
+        Text(
+            stringResource(section.title).uppercase(),
+            style = FlowFolioType.eyebrow.copy(color = FlowFolio.palette.ink3),
+            modifier = Modifier.padding(start = 10.dp, bottom = if (compact) 4.dp else 9.dp)
+        )
+        if (compact) {
+            section.pages.forEach { row(it) }
+        } else {
+            FlowFolioCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+                Column {
+                    section.pages.forEachIndexed { i, page ->
+                        if (i > 0) Box(Modifier.padding(start = HUB_TEXT_START)) { Divider() }
+                        row(page)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /**
- * A hub row (`.hubrow`): the section's tile, its name, its values in one line and a chevron, on a card. Compact, it
- * drops the card and the chevron, and the chosen one sits on the soft accent.
+ * A hub row (`.hubrow`): the page's tile, its name, its values in one line and a chevron. Compact, it drops the
+ * chevron, and the chosen one sits on the soft accent.
  */
 @Composable
 private fun SettingsHubRow(
@@ -337,34 +384,22 @@ private fun SettingsHubRow(
     summary: String,
     compact: Boolean,
     selected: Boolean,
-    modifier: Modifier,
-    coloured: Boolean = true,
+    coloured: Boolean,
     onClick: () -> Unit
 ) {
     val p = FlowFolio.palette
-    val shape = RoundedCornerShape(if (compact) 14.dp else 20.dp)
-    val surface = when {
-        compact && selected -> Modifier.background(p.accentSoft, shape)
-        compact -> Modifier
-        else -> Modifier.card(shape)
-    }
+    val chosen = Modifier.background(p.accentSoft, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp))
     Row(
-        modifier
+        Modifier
             .fillMaxWidth()
-            .then(surface)
-            .pressFeel()
-            .clip(shape)
+            .then(if (compact && selected) chosen else Modifier)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 8.dp else 12.dp)
+            .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 8.dp else 11.dp)
             .testTag(LibraryTestTags.settingsPage(page.name)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SettingsTile(
-            page.glyph,
-            size = if (compact) TileSize.COMPACT else TileSize.ROW,
-            tint = if (coloured) page.colour(p.dark) else null
-        )
+        PageTile(page, coloured, if (compact) 32.dp else HUB_TILE)
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(page.title),
@@ -372,7 +407,7 @@ private fun SettingsHubRow(
             )
             Text(
                 summary,
-                style = FlowFolioType.body.copy(fontSize = if (compact) 11.5.sp else 12.5.sp, color = p.ink3),
+                style = FlowFolioType.rowDetail.copy(color = p.ink2),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -382,7 +417,7 @@ private fun SettingsHubRow(
                 Glyph.Back,
                 contentDescription = null,
                 color = p.ink3,
-                size = 18.dp,
+                size = 16.dp,
                 glow = false,
                 modifier = Modifier.graphicsLayer { rotationZ = 180f }
             )
@@ -390,7 +425,17 @@ private fun SettingsHubRow(
     }
 }
 
-/** A dedicated settings page: back, a piece of art (the page's own icon), then its settings. */
+/** A page's mark: on the soft accent, or in the page's own colour when Section colours is on. */
+@Composable
+private fun PageTile(page: SettingsPage, coloured: Boolean, size: androidx.compose.ui.unit.Dp) {
+    if (coloured) {
+        SettingsTile(page.glyph, size = TileSize.COMPACT, tint = page.colour(FlowFolio.palette.dark))
+    } else {
+        SoftTile(page.glyph, size = size)
+    }
+}
+
+/** A dedicated settings page: back and its name on one line, then its settings. */
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 private fun SettingsPageScreen(
@@ -411,40 +456,22 @@ private fun SettingsPageScreen(
             .padding(top = insets.calculateTopPadding())
             .padding(horizontal = 18.dp)
     ) {
-        // A dedicated page (ADR-0052): Back (folded), then the section's large tile and its name.
-        if (onBack != null) {
-            FlowFolioIconButton(
-                onClick = onBack,
-                tooltip = stringResource(R.string.action_back),
-                modifier = Modifier.padding(top = 8.dp)
-            ) {
-                FlowFolioGlyph(Glyph.Back, null, size = 20.dp)
-            }
-        }
         Row(
-            Modifier.padding(top = 16.dp, bottom = 8.dp).reveal(0),
+            Modifier.padding(top = 10.dp, bottom = 2.dp).reveal(0),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            SettingsTile(
-                page.glyph,
-                size = TileSize.BIG,
-                tint = if (Options.on(
-                        settings.options,
-                        Options.SECTION_COLOURS,
-                        true
-                    )
-                ) {
-                    page.colour(FlowFolio.palette.dark)
-                } else {
-                    null
+            // Unfolded, the hub stands beside the page, so there is nothing to go back to.
+            if (onBack != null) {
+                FlowFolioIconButton(onClick = onBack, tooltip = stringResource(R.string.action_back)) {
+                    FlowFolioGlyph(Glyph.Back, null, size = 20.dp)
                 }
-            )
+            }
             Text(
                 stringResource(page.title),
                 style = FlowFolioType.screenTitle.copy(
-                    fontSize = 30.sp,
-                    lineHeight = 33.sp,
+                    fontSize = 25.sp,
+                    lineHeight = 29.sp,
                     color = FlowFolio.palette.ink
                 )
             )
@@ -454,6 +481,10 @@ private fun SettingsPageScreen(
                 AppearanceGroup(settings, actions)
                 AppearanceExtras(settings, actions)
             }
+
+            SettingsPage.Effects -> EffectsGroups(settings, actions)
+
+            SettingsPage.Tabs -> TabsGroups(settings, actions)
 
             SettingsPage.Text -> {
                 Text(
@@ -467,6 +498,7 @@ private fun SettingsPageScreen(
             SettingsPage.Reading -> {
                 ReadingGroup(settings, actions)
                 ReadingExtras(settings, actions)
+                ConversionGroup(settings, actions)
             }
 
             SettingsPage.Sound -> SoundGroup(settings, actions)
@@ -481,13 +513,12 @@ private fun SettingsPageScreen(
             // Opened from the hub straight into the AI screen; this page only shows if that is not wired.
             SettingsPage.Ai -> Unit
 
-            SettingsPage.Backup -> SyncBackupGroups(settings, actions)
-
-            SettingsPage.Flow -> ConversionGroup(settings, actions)
+            SettingsPage.Backup -> {
+                SyncBackupGroups(settings, actions)
+                HousekeepingGroup(housekeeping.cacheBytes, actions)
+            }
 
             SettingsPage.Updates -> UpdatesGroup(settings, housekeeping.version, housekeeping.update, actions)
-
-            SettingsPage.Storage -> HousekeepingGroup(housekeeping.cacheBytes, actions)
 
             SettingsPage.Help -> HelpGroup(settings, housekeeping.version, actions, onOpenLicenses)
         }
@@ -598,6 +629,8 @@ fun SettingsContent(
 }
 
 private val WIDE_LIST = 260.dp
+private val HUB_TILE = 38.dp
+private val HUB_TEXT_START = 66.dp
 private const val PANE_DELAY_MS = 60
 private const val PANE_RISE = 24
 private const val PAGE_OUT = 8
@@ -816,10 +849,10 @@ internal fun Group(title: Int, order: Int, content: @Composable ColumnScope.() -
     Column(Modifier.reveal(order)) {
         Text(
             stringResource(title).uppercase(),
-            style = FlowFolioType.eyebrow.merge(FlowFolio.subItem),
+            style = FlowFolioType.eyebrow.copy(color = FlowFolio.palette.ink3),
             modifier = Modifier.padding(start = 10.dp, top = 22.dp, bottom = 10.dp)
         )
-        FlowFolioCard(Modifier.fillMaxWidth(), radius = 24.dp, padding = PaddingValues(0.dp)) {
+        FlowFolioCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
             Column(content = content)
         }
     }
@@ -848,9 +881,9 @@ internal fun SettingsPage.colour(dark: Boolean): androidx.compose.ui.graphics.Co
             SettingsPage.Library -> 72f
             SettingsPage.Ai -> 28f
             SettingsPage.Backup -> 232f
-            SettingsPage.Flow -> 140f
+            SettingsPage.Effects -> 140f
+            SettingsPage.Tabs -> 100f
             SettingsPage.Updates -> 212f
-            SettingsPage.Storage -> 100f
             SettingsPage.Help -> 280f
         },
         dark
@@ -889,7 +922,7 @@ private fun SettingsSearchResults(query: String, coloured: Boolean, onPage: (Set
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SettingsTile(page.glyph, size = TileSize.COMPACT, tint = if (coloured) page.colour(p.dark) else null)
+            PageTile(page, coloured, 34.dp)
             Column(Modifier.weight(1f)) {
                 Text(
                     name,

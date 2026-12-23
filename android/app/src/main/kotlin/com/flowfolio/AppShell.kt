@@ -131,7 +131,7 @@ object ShellTestTags {
 /**
  * The app shell (ADR-0052): screens on the app background, with a floating glass tab bar over them when folded, or a
  * rail down the left edge when the window is at least [RAIL_MIN_WIDTH] wide (unfolded, tablets): the app's mark at
- * its top, the tabs, and Settings on its own at the bottom. The selected tab sits on a soft accent pill. The chrome
+ * its top, the tabs, and Settings on its own at the bottom. The selected tab sits on an accent tile. The chrome
  * stays on every screen and slides away only for the reader. On a page under a tab (a book's details, a shelf) that
  * tab stays lit. Screens learn the space it takes from [LocalChromePadding]; the glass blurs them through
  * [LocalGlassState].
@@ -230,9 +230,9 @@ data class TabBarLook(
 val LocalTabBarLook = compositionLocalOf { TabBarLook() }
 
 /**
- * `.tabbar`: the tabs on glass, fully round, floating above the bottom edge. With sliding tabs on, one pill moves
- * behind the chosen tab: its leading edge springs ahead and the trailing edge follows, so it stretches as it travels,
- * and a finger dragged along the bar carries it, choosing the tab where it is let go.
+ * `.tabbar`: the tabs on glass, with rounded corners, floating above the bottom edge. With sliding tabs on, one pill
+ * moves behind the chosen tab: its leading edge springs ahead and the trailing edge follows, so it stretches as it
+ * travels, and a finger dragged along the bar carries it, choosing the tab where it is let go.
  */
 @Suppress("LongMethod")
 @Composable
@@ -253,7 +253,7 @@ private fun TabBar(selected: TopLevel, onSelect: (TopLevel) -> Unit) {
                 .padding(start = BAR_SIDE, end = BAR_SIDE, bottom = BAR_BOTTOM)
                 .fillMaxWidth()
                 .height(look.barHeight)
-                .glass(RoundedCornerShape(look.barHeight / 2))
+                .glass(RoundedCornerShape(BAR_RADIUS))
                 .then(
                     if (look.sliding && tabs.size > 1) {
                         Modifier
@@ -263,11 +263,11 @@ private fun TabBar(selected: TopLevel, onSelect: (TopLevel) -> Unit) {
                                 val right = (maxOf(lead, trail) + 1f) * cell - PILL_INSET.toPx()
                                 val inset = PILL_INSET.toPx()
                                 drawRoundRect(
-                                    p.accentSoft,
+                                    p.accent,
                                     topLeft = Offset(left, inset),
                                     size = androidx.compose.ui.geometry.Size(right - left, size.height - 2 * inset),
                                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(
-                                        (size.height - 2 * inset) / 2f
+                                        (BAR_RADIUS - PILL_INSET).toPx()
                                     )
                                 )
                             }
@@ -348,8 +348,8 @@ private fun AppMark(modifier: Modifier = Modifier) {
 }
 
 /**
- * `.nv`: the tab's glyph on a pill and its name under it, in the third ink. Selected, the pill fills with the soft
- * accent and grows out from its centre on a spring, the glyph turns accent and the name ink. TalkBack reads the name;
+ * `.nv`: the tab's glyph on a pill and its name under it, in the third ink. Selected, the pill fills with the
+ * accent and grows out from its centre on a spring, and the glyph takes the accent's ink. TalkBack reads the name;
  * a long press shows it as a tooltip.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -365,8 +365,10 @@ private fun TabItem(
     // With sliding tabs the bar draws one pill that travels; each tab's own pill stays empty.
     val pillOn = selected && !look.sliding
     val pill by animateFloatAsState(if (pillOn) 1f else 0f, Motion.bouncySpec(), label = "tabPill")
-    val glyph by animateColorAsState(if (selected) p.accent else p.ink3, Motion.colorSpec(), label = "tabGlyph")
-    val ink by animateColorAsState(if (selected) p.ink else p.ink3, Motion.colorSpec(), label = "tabInk")
+    // On the sliding tile the glyph and name take the accent's ink; elsewhere the tile holds the glyph alone.
+    val glyph by animateColorAsState(if (selected) p.accentInk else p.ink3, Motion.colorSpec(), label = "tabGlyph")
+    val lit = if (look.sliding) p.accentInk else p.ink
+    val ink by animateColorAsState(if (selected) lit else p.ink3, Motion.colorSpec(), label = "tabInk")
     val name = stringResource(destination.label)
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
@@ -417,7 +419,7 @@ private fun TabItem(
     }
 }
 
-/** The tab's glyph on its pill; [pill] (0 to 1) is how far the soft accent has grown out from the centre. */
+/** The tab's glyph on its pill; [pill] (0 to 1) is how far the accent has grown out from the centre. */
 @Composable
 private fun TabPill(glyph: Glyph, pill: Float, color: androidx.compose.ui.graphics.Color) {
     val p = FlowFolio.palette
@@ -428,7 +430,7 @@ private fun TabPill(glyph: Glyph, pill: Float, color: androidx.compose.ui.graphi
                 if (pill > 0f) {
                     val w = size.width * pill
                     drawRoundRect(
-                        p.accentSoft.copy(alpha = pill.coerceIn(0f, 1f)),
+                        p.accent.copy(alpha = pill.coerceIn(0f, 1f)),
                         topLeft = Offset((size.width - w) / 2f, 0f),
                         size = size.copy(width = w),
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
@@ -443,7 +445,8 @@ private fun TabPill(glyph: Glyph, pill: Float, color: androidx.compose.ui.graphi
 
 private val RAIL_MIN_WIDTH = 600.dp
 private val BAR_HEIGHTS = listOf(56.dp, 64.dp, 72.dp)
-private val PILL_INSET = 3.dp
+private val BAR_RADIUS = 24.dp
+private val PILL_INSET = 5.dp
 private val BAR_BOTTOM = 14.dp
 private val BAR_SIDE = 12.dp
 private val RAIL_WIDTH = 84.dp

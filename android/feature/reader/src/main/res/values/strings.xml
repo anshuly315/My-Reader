@@ -342,4 +342,10 @@
         <item quantity="one">%d minute left</item>
         <item quantity="other">%d minutes left</item>
     </plurals>
+    <!-- Headings inside the "Aa" panel's tabs (2026-12-23). -->
+    <string name="reader_part_paper">Paper</string>
+    <string name="reader_part_pages">Pages</string>
+    <string name="reader_part_screen">Screen</string>
+    <string name="reader_part_touch">Taps and buttons</string>
+    <string name="reader_part_sound">Page sounds</string>
 </resources>

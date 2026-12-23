@@ -16,6 +16,11 @@ Unreleased): the tabs are Home, Library, Notebook, Tools and Settings; Shelves i
 `ShelvesBackup` in `:core:data`; `PageView`/`ViewedPdfDocument` (crop and rotate) in `:core:pdf`; `OwnFonts` in
 `:core:designsystem`. Room stays at v22. The Home pictures are `drawable-nodpi/art_*.webp`, our own work.
 
+**The Paper look built 2026-12-23, seen in laptop renders, untested on a device**: `AppStyle.FLOWFOLIO` is called Paper
+(new tokens, `LaidPaper` texture, Literata as `UiFamily`); a stored Material You opens as Paper until a theme is picked
+again (`orPaper`). `SheetParts` (`SheetGroup`, `SheetRow`, `SheetTile`, `SoftTile`) builds the book, sort and import
+sheets. Settings has twelve pages in four `SettingsSection`s; a new page must join one and `SettingsIndex`.
+
 **Pagewell's artwork added 2026-12-22, implemented but untested on a device**: `SceneArt` (six scenes, light and dark)
 and `BookmarkDesign` (the `bookmark_design` option, drawn by the reader's `Ribbon`) in `:core:designsystem`, and the
 Free books categories (`Category`) in `:feature:tools`.

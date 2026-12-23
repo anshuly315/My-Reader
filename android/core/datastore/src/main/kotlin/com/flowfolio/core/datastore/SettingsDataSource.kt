@@ -77,7 +77,7 @@ class SettingsDataSource @Inject constructor(private val store: DataStore<Prefer
                 ?: defaults.readerBrightness,
             keepScreenOn = p[KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
             text = readerText(p),
-            appStyle = p[APP_STYLE].toEnum(defaults.appStyle),
+            appStyle = p[APP_STYLE].toEnum(defaults.appStyle).orPaper(chosen = p[STYLE_CHOSEN] == true),
             dynamicFlowOnOpen = p[FLOW_ON_OPEN] ?: defaults.dynamicFlowOnOpen,
             flowCarry = p[FLOW_CARRY].toEnum(defaults.flowCarry),
             atmosphereOn = p[ATMOSPHERE_ON] ?: defaults.atmosphereOn,
@@ -102,7 +102,10 @@ class SettingsDataSource @Inject constructor(private val store: DataStore<Prefer
     }
 
     suspend fun setAppStyle(style: AppStyle) {
-        store.edit { it[APP_STYLE] = style.name }
+        store.edit {
+            it[APP_STYLE] = style.name
+            it[STYLE_CHOSEN] = true
+        }
     }
 
     suspend fun setMaterialSeed(seed: MaterialSeed) {
@@ -397,6 +400,9 @@ class SettingsDataSource @Inject constructor(private val store: DataStore<Prefer
         val READER_BRIGHTNESS = floatPreferencesKey("reader_brightness")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val APP_STYLE = stringPreferencesKey("app_style")
+
+        /** Set once a style is picked in a build that has the Paper look. */
+        val STYLE_CHOSEN = booleanPreferencesKey("app_style_chosen_2026_12")
         val FLOW_ON_OPEN = booleanPreferencesKey("dynamic_flow_on_open")
         val FLOW_CARRY = stringPreferencesKey("flow_carry")
         val MATERIAL_SEED = stringPreferencesKey("material_seed")
@@ -423,3 +429,10 @@ object DataStoreModule {
     fun preferences(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
 }
+
+/**
+ * Material You from before the Paper look opens as Paper, once: the owner asked for the paper style (2026-12-23), and
+ * a grey wallpaper was hiding it. Picking a theme in Settings, Material You included, settles it for good.
+ */
+internal fun AppStyle.orPaper(chosen: Boolean): AppStyle =
+    if (this == AppStyle.MATERIAL && !chosen) AppStyle.FLOWFOLIO else this

@@ -78,11 +78,11 @@ private fun Modifier.pressScale(source: MutableInteractionSource, pressed: Float
     }
 }
 
-/** A card (`.card`, ADR-0052): the surface with a hairline and the soft two-layer shadow, 22 dp round. */
+/** A card (`.card`, ADR-0052): the surface with a hairline and the soft two-layer shadow, 20 dp round. */
 @Composable
 fun FlowFolioCard(
     modifier: Modifier = Modifier,
-    radius: Dp = 22.dp,
+    radius: Dp = 20.dp,
     padding: PaddingValues = PaddingValues(18.dp),
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -91,8 +91,8 @@ fun FlowFolioCard(
 }
 
 /**
- * A filter chip (`.chip`, ADR-0052): 34 dp, a hairline and the second ink; selected, it fills with ink and its text
- * takes the background colour. [count] trails the name, dimmed. [glow] is kept for callers and no longer lights it.
+ * A filter chip (`.chip`, ADR-0052): 34 dp, a hairline and the second ink; selected, it fills with the accent and its
+ * text takes the accent's ink. [count] trails the name, dimmed. [glow] is kept for callers and no longer lights it.
  */
 @Composable
 fun FlowFolioChip(
@@ -106,9 +106,9 @@ fun FlowFolioChip(
 ) {
     val p = FlowFolio.palette
     val shape = RoundedCornerShape(50)
-    val fill by animateColorAsState(if (selected) p.ink else Color.Transparent, Motion.colorSpec(), label = "chipFill")
-    val ink by animateColorAsState(if (selected) p.bg else p.ink2, Motion.colorSpec(), label = "chipInk")
-    val edge by animateColorAsState(if (selected) p.ink else p.line, Motion.colorSpec(), label = "chipEdge")
+    val fill by animateColorAsState(if (selected) p.accent else p.surface, Motion.colorSpec(), label = "chipFill")
+    val ink by animateColorAsState(if (selected) p.accentInk else p.ink2, Motion.colorSpec(), label = "chipInk")
+    val edge by animateColorAsState(if (selected) p.accent else p.line, Motion.colorSpec(), label = "chipEdge")
     val source = remember { MutableInteractionSource() }
     Row(
         modifier

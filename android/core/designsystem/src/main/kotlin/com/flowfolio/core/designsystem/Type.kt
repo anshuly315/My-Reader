@@ -55,8 +55,19 @@ val ProseFamily = FontFamily(
     fraunces(400, italic = true, TEXT_OPSZ, SOFT_TEXT, 0f)
 )
 
-/** Instrument Sans for UI labels, buttons, metadata, the tab bar. */
-val UiFamily = FontFamily(listOf(400, 600, 650, 700, 800).map { instrument(it) } + instrument(400, italic = true))
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun literata(weight: Int, italic: Boolean = false) = Font(
+    resId = if (italic) R.font.reading_literata_italic else R.font.reading_literata,
+    weight = FontWeight(weight),
+    style = if (italic) FontStyle.Italic else FontStyle.Normal,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight))
+)
+
+/** Literata for labels, buttons, rows and the tab bar, so the whole app reads like a book (owner, 2026-12-23). */
+val UiFamily = FontFamily(listOf(400, 500, 600, 700, 800).map { literata(it) } + literata(400, italic = true))
+
+/** Instrument Sans for small secondary lines, where a plain face is easier to read. */
+val SmallFamily = FontFamily(listOf(400, 600, 650, 700).map { instrument(it) } + instrument(400, italic = true))
 
 /**
  * Named text styles from the Quiet Library mock's CSS (ADR-0052), in sp. Colours and glows come from [FlowFolio]'s role
@@ -93,17 +104,17 @@ object FlowFolioType {
     val prose = TextStyle(fontFamily = ProseFamily, fontSize = 16.sp, lineHeight = 25.6.sp)
 
     /** `.hdr .sub` and other secondary lines. */
-    val sub = TextStyle(fontFamily = UiFamily, fontSize = 13.5.sp)
+    val sub = TextStyle(fontFamily = SmallFamily, fontSize = 13.5.sp)
 
     /** Row labels (`.set-row .lbl b`). */
     val rowLabel = TextStyle(fontFamily = UiFamily, fontWeight = FontWeight(600), fontSize = 15.sp)
 
     /** Row details (`.set-row .lbl span`). */
-    val rowDetail = TextStyle(fontFamily = UiFamily, fontSize = 12.sp)
+    val rowDetail = TextStyle(fontFamily = SmallFamily, fontSize = 12.5.sp, lineHeight = 17.sp)
 
     /** `.set-h`, `.eyebrow`: small caps-style section labels (write the text in upper case). */
     val eyebrow =
-        TextStyle(fontFamily = UiFamily, fontWeight = FontWeight(700), fontSize = 11.sp, letterSpacing = 0.14.em)
+        TextStyle(fontFamily = SmallFamily, fontWeight = FontWeight(700), fontSize = 11.sp, letterSpacing = 0.14.em)
 
     /** `.btn`. */
     val button = TextStyle(fontFamily = UiFamily, fontWeight = FontWeight(600), fontSize = 14.5.sp)
@@ -112,7 +123,7 @@ object FlowFolioType {
     val chip = TextStyle(fontFamily = UiFamily, fontWeight = FontWeight(500), fontSize = 13.sp)
 
     /** `.pill`, `.seg button`. */
-    val pill = TextStyle(fontFamily = UiFamily, fontWeight = FontWeight(600), fontSize = 11.5.sp)
+    val pill = TextStyle(fontFamily = SmallFamily, fontWeight = FontWeight(600), fontSize = 11.5.sp)
 
     /** `.tab`: tab bar labels. */
     val tab = TextStyle(fontFamily = UiFamily, fontWeight = FontWeight(500), fontSize = 11.sp)

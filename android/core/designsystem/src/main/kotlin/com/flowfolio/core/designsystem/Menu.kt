@@ -1,6 +1,7 @@
 package com.flowfolio.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -57,8 +57,8 @@ fun FlowFolioMenu(
 }
 
 /**
- * One entry in a [FlowFolioMenu] (`.menu button`): an optional [glyph] in the third ink, the [text], then a
- * [trailing] note, or a check in the accent when [checked]. [destructive] entries are in the danger colour.
+ * One entry in a [FlowFolioMenu] (`.menu button`): an optional [glyph] in the accent, the [text], then a
+ * [trailing] note, or a check on the soft accent when [checked]. [destructive] entries are in the danger colour.
  */
 @Composable
 fun FlowFolioMenuItem(
@@ -77,8 +77,9 @@ fun FlowFolioMenuItem(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .clip(shape)
+            .then(if (checked) Modifier.background(p.accentSoft, shape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { if (checked) selected = true }
             .padding(horizontal = 12.dp),
@@ -86,11 +87,11 @@ fun FlowFolioMenuItem(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (glyph != null) {
-            FlowFolioGlyph(glyph, null, color = if (destructive) p.danger else p.ink3, size = 18.dp, glow = false)
+            FlowFolioGlyph(glyph, null, color = if (destructive) p.danger else p.accent, size = 20.dp, glow = false)
         }
         Text(
             text,
-            style = FlowFolioType.body.copy(fontSize = 14.sp, color = ink.copy(alpha = if (enabled) 1f else 0.4f)),
+            style = FlowFolioType.body.copy(fontSize = 15.sp, color = ink.copy(alpha = if (enabled) 1f else 0.4f)),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
@@ -107,12 +108,7 @@ fun FlowFolioMenuItem(
 fun FlowFolioMenuHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
-        style = FlowFolioType.body.copy(
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.05.sp,
-            color = FlowFolio.palette.ink3
-        ),
+        style = FlowFolioType.eyebrow.copy(color = FlowFolio.palette.ink3),
         modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp)
     )
 }

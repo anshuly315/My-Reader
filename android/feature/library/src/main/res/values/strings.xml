@@ -208,7 +208,7 @@
     <string name="settings_sub">Make it yours</string>
     <string name="settings_app_theme">Theme</string>
     <string name="settings_app_theme_detail">The look of every screen, menu and button</string>
-    <string name="style_flowfolio">Classic</string>
+    <string name="style_flowfolio">Paper</string>
     <string name="style_rustic">Rustic</string>
     <string name="style_material">Material You</string>
     <string name="seed_wallpaper">Wallpaper colours</string>
@@ -459,8 +459,8 @@
     <string name="sort_file_size">File size</string>
     <string name="sort_page_count">Page count</string>
     <string name="sort_oldest_added">Oldest added</string>
-    <string name="view_condensed">Condensed list</string>
-    <string name="view_covers">Book covers</string>
+    <string name="view_condensed">Compact</string>
+    <string name="view_covers">Covers</string>
     <string name="sort_read_goal">Read Goal</string>
     <string name="sort_custom">Custom</string>
     <string name="action_batch_flow">Fit text in all books</string>
@@ -709,7 +709,7 @@
     <string name="goal_unit_week">week</string>
     <string name="goal_unit_month">month</string>
     <string name="tile_finished">Finished</string>
-    <string name="tile_not_started">Not started</string>
+    <string name="tile_not_started">New</string>
     <string name="tile_new">New</string>
     <string name="list_meta">%1$s · %2$s · %3$s</string>
     <string name="menu_notebook">Notebook</string>
@@ -809,8 +809,6 @@
     <string name="state_off">Off</string>
     <string name="settings_library_summary_copy">Copy into Pagewell</string>
     <string name="settings_library_summary_link">Read in place</string>
-    <string name="settings_flow_summary_on">On when a PDF opens</string>
-    <string name="settings_flow_summary_off">Off when a PDF opens</string>
     <string name="settings_storage_summary">Cache %1$s</string>
     <string name="settings_help_summary">Tour, tips, licences, feedback</string>
     <string name="settings_text_defaults">Defaults for every book whose text you haven’t changed in the reader. The reader’s Aa panel sets a book’s own.</string>
@@ -948,9 +946,8 @@
     <string name="save_epub_not_ready">Choose Fit text to screen for this book first and let it finish converting; then it can be saved as an e-book.</string>
     <string name="settings_ai">AI</string>
     <string name="settings_ai_summary">Provider, key, on-device model</string>
-    <string name="settings_backup">Backup and sync</string>
+    <string name="settings_backup">Backup and storage</string>
     <string name="settings_backup_summary_on">Folder sync on</string>
-    <string name="settings_backup_summary_off">Not syncing</string>
     <string name="settings_danger">Start over</string>
     <string name="sync_group">Folder sync</string>
     <string name="backup_group">Settings file</string>
@@ -1138,4 +1135,20 @@
         <item quantity="one">%d word to review today</item>
         <item quantity="other">%d words to review today</item>
     </plurals>
+    <!-- The Paper look: menus as sheets, and Settings in four groups (2026-12-23). -->
+    <string name="menu_favourite">Favourite</string>
+    <string name="menu_finished">Finished</string>
+    <string name="menu_edit">Edit</string>
+    <string name="import_title">Add books</string>
+    <string name="import_files_detail">Pick PDF, EPUB or text files</string>
+    <string name="import_folder_detail">Every book in a folder</string>
+    <string name="import_make_shelves_detail">Each folder inside becomes a shelf</string>
+    <string name="discover_free_books_detail">Classics to download, at no cost</string>
+    <string name="settings_section_look">Look</string>
+    <string name="settings_section_reading">Reading</string>
+    <string name="settings_section_books">Books</string>
+    <string name="settings_section_app">App</string>
+    <string name="settings_effects">Glass and effects</string>
+    <string name="settings_tabs">Tabs and start-up</string>
+    <string name="settings_tabs_summary">Opens on %1$s</string>
 </resources>

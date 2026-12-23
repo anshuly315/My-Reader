@@ -64,6 +64,7 @@ import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalBookOpener
 import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
+import com.flowfolio.core.designsystem.SoftTile
 import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.reveal
@@ -431,7 +432,7 @@ internal fun LinkCard(glyph: Glyph, title: String, detail: String, onOpen: () ->
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        FlowFolioGlyph(glyph, null, color = p.accent, size = 24.dp, glow = false)
+        SoftTile(glyph)
         Column(Modifier.weight(1f)) {
             Text(
                 title,

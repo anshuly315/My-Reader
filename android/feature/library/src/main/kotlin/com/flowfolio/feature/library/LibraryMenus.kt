@@ -7,14 +7,20 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,9 +56,13 @@ import com.flowfolio.core.designsystem.FlowFolioMenuHeader
 import com.flowfolio.core.designsystem.FlowFolioMenuItem
 import com.flowfolio.core.designsystem.FlowFolioPill
 import com.flowfolio.core.designsystem.FlowFolioProgressBar
+import com.flowfolio.core.designsystem.FlowFolioSheet
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalCoverFlights
+import com.flowfolio.core.designsystem.SheetGroup
+import com.flowfolio.core.designsystem.SheetRow
+import com.flowfolio.core.designsystem.SheetTile
 import com.flowfolio.core.designsystem.ShelfPlank
 import com.flowfolio.core.designsystem.coverLanding
 import com.flowfolio.core.designsystem.coverSpot
@@ -68,195 +78,265 @@ import com.flowfolio.core.model.ReadingIntent
 import kotlin.math.roundToInt
 
 /**
- * The book's menu (ADR-0052), from a long press or the Continue reading card's ⋯: open it or its details; favourite,
- * finished, shelf; its Notebook pages; Dynamic Flow for a PDF; its reading goal; then removing it, in red.
+ * The book's menu, from a long press or the Continue reading card's ⋯: a sheet headed by the book itself, the four
+ * most used actions as tiles, then organising, its Notebook pages and editing, and removing it last, in red.
  */
-@Suppress("CyclomaticComplexMethod", "LongMethod")
 @Composable
 internal fun BookMenu(item: LibraryItem, origin: String, open: Boolean, actions: LibraryActions, onClose: () -> Unit) {
+    if (!open) return
     val book = item.book
     fun run(action: () -> Unit): () -> Unit = {
         onClose()
         action()
     }
-    FlowFolioMenu(expanded = open, onDismissRequest = onClose) {
-        FlowFolioMenuItem(stringResource(R.string.action_open), run { actions.onResume(item) }, glyph = Glyph.Book)
-        FlowFolioMenuItem(
-            stringResource(R.string.action_details),
-            run { actions.onOpen(item, origin) },
-            glyph = Glyph.Help
-        )
-        FlowFolioMenuDivider()
-        actions.onFavorite?.let { fav ->
-            FlowFolioMenuItem(
-                stringResource(if (book.favorite) R.string.action_favorite_remove else R.string.action_favorite_add),
-                run { fav(book) },
-                glyph = if (book.favorite) Glyph.StarFilled else Glyph.Star
-            )
+    FlowFolioSheet(onDismissRequest = onClose) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            BookMenuHead(item)
+            BookMenuTiles(item, origin, actions, ::run)
+            BookMenuOrganise(item, actions, ::run)
+            BookMenuNotebook(item, actions, ::run)
+            BookMenuEdit(item, actions, ::run)
+            SheetGroup {
+                SheetRow(
+                    stringResource(R.string.action_remove_from_library),
+                    run { actions.onDelete(book) },
+                    glyph = Glyph.Close,
+                    destructive = true
+                )
+                SheetRow(
+                    stringResource(R.string.action_delete_file),
+                    run { actions.onDeleteFile(book) },
+                    glyph = Glyph.Trash,
+                    destructive = true
+                )
+            }
         }
-        actions.onWanted?.let { want ->
-            val wanted = book.intent == ReadingIntent.WANT_TO_READ
-            FlowFolioMenuItem(
-                stringResource(if (wanted) R.string.action_want_remove else R.string.intent_want_to_read),
-                run { want(book) },
-                glyph = if (wanted) Glyph.Check else Glyph.Add
+    }
+}
+
+/** Which book the sheet is about: its cover, title, author and how far it has been read. */
+@Composable
+private fun BookMenuHead(item: LibraryItem) {
+    val p = FlowFolio.palette
+    val book = item.book
+    val cover by rememberCover(book)
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        BookCover(book.face(cover), Modifier.width(MENU_COVER))
+        Column(Modifier.weight(1f)) {
+            Text(
+                book.title,
+                style = FlowFolioType.dialogTitle.copy(color = p.ink, lineHeight = 25.sp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            book.author?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    it,
+                    style = FlowFolioType.sub.copy(color = p.ink2),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 3.dp)
+                )
+            }
+            if (book.started() && !book.finished) {
+                FlowFolioProgressBar(book.progress, Modifier.padding(top = 9.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BookMenuTiles(item: LibraryItem, origin: String, actions: LibraryActions, run: (() -> Unit) -> () -> Unit) {
+    val book = item.book
+    TileRow {
+        SheetTile(stringResource(R.string.action_open), Glyph.OpenBook, run { actions.onResume(item) }, cell())
+        SheetTile(stringResource(R.string.action_details), Glyph.Page, run { actions.onOpen(item, origin) }, cell())
+        actions.onFavorite?.let { fav ->
+            SheetTile(
+                stringResource(R.string.menu_favourite),
+                if (book.favorite) Glyph.StarFilled else Glyph.Star,
+                run { fav(book) },
+                cell(),
+                on = book.favorite
             )
         }
         actions.onFinished?.let { fin ->
-            FlowFolioMenuItem(
-                stringResource(if (book.finished) R.string.action_mark_unfinished else R.string.action_mark_finished),
+            SheetTile(
+                stringResource(R.string.menu_finished),
+                Glyph.Check,
                 run { fin(book) },
-                glyph = Glyph.Check
+                cell(),
+                on = book.finished
             )
         }
-        FlowFolioMenuItem(
+    }
+}
+
+@Composable
+private fun BookMenuOrganise(item: LibraryItem, actions: LibraryActions, run: (() -> Unit) -> () -> Unit) {
+    val book = item.book
+    SheetGroup {
+        actions.onWanted?.let { want ->
+            val wanted = book.intent == ReadingIntent.WANT_TO_READ
+            SheetRow(
+                stringResource(R.string.intent_want_to_read),
+                run { want(book) },
+                glyph = Glyph.Bookmark,
+                checked = wanted
+            )
+        }
+        SheetRow(
             stringResource(R.string.action_add_to_shelf),
             run { actions.onAddToShelf(book) },
             glyph = Glyph.Shelves
         )
+        actions.onSetBookGoal?.let {
+            SheetRow(stringResource(R.string.action_set_read_goal), run { it(book) }, glyph = Glyph.ReadingGoal)
+        }
         actions.selection?.let { sel ->
-            FlowFolioMenuItem(
-                stringResource(R.string.action_select),
-                run {
-                    sel.startWith(book.id)
-                },
-                glyph = Glyph.Select
-            )
+            SheetRow(stringResource(R.string.action_select), run { sel.startWith(book.id) }, glyph = Glyph.Select)
         }
-        if (actions.onAnnotations != null || actions.onBookmarks != null || actions.onDictionary != null) {
-            FlowFolioMenuDivider()
-            FlowFolioMenuHeader(stringResource(R.string.menu_notebook))
-            actions.onAnnotations?.let {
-                FlowFolioMenuItem(stringResource(R.string.menu_highlights), run { it(book) }, glyph = Glyph.Highlight)
-            }
-            actions.onBookmarks?.let {
-                FlowFolioMenuItem(stringResource(R.string.action_bookmarks), run { it(book) }, glyph = Glyph.Bookmark)
-            }
-            actions.onDictionary?.let {
-                FlowFolioMenuItem(stringResource(R.string.menu_words), run { it(book) }, glyph = Glyph.Translate)
-            }
+    }
+}
+
+@Composable
+private fun BookMenuNotebook(item: LibraryItem, actions: LibraryActions, run: (() -> Unit) -> () -> Unit) {
+    val pages = listOf(
+        Triple(R.string.menu_highlights, Glyph.Highlight, actions.onAnnotations),
+        Triple(R.string.action_bookmarks, Glyph.Bookmark, actions.onBookmarks),
+        Triple(R.string.menu_words, Glyph.Translate, actions.onDictionary)
+    ).filter { it.third != null }
+    if (pages.isEmpty()) return
+    Text(
+        stringResource(R.string.menu_notebook).uppercase(),
+        style = FlowFolioType.eyebrow.copy(color = FlowFolio.palette.ink3),
+        modifier = Modifier.padding(start = 6.dp, top = 16.dp, bottom = 8.dp)
+    )
+    TileRow {
+        pages.forEach { (name, glyph, show) ->
+            SheetTile(stringResource(name), glyph, run { show?.invoke(item.book) }, cell())
         }
-        FlowFolioMenuDivider()
+    }
+}
+
+@Composable
+private fun BookMenuEdit(item: LibraryItem, actions: LibraryActions, run: (() -> Unit) -> () -> Unit) {
+    val book = item.book
+    SheetGroup(title = stringResource(R.string.menu_edit)) {
         actions.onFlow?.takeIf { book.format == BookFormat.PDF }?.let { flow ->
-            FlowFolioMenuItem(
+            SheetRow(
                 stringResource(if (book.flowMode == true) R.string.action_flow_off else R.string.action_flow_on),
                 run { flow(book) },
                 glyph = Glyph.DynamicFlow
             )
         }
-        actions.onSetBookGoal?.let {
-            FlowFolioMenuItem(
-                stringResource(R.string.action_set_read_goal),
-                run {
-                    it(book)
-                },
-                glyph = Glyph.ReadingGoal
-            )
-        }
         actions.onRename?.let {
-            FlowFolioMenuItem(stringResource(R.string.action_rename), run { it(book) }, glyph = Glyph.Edit)
+            SheetRow(stringResource(R.string.action_rename), run { it(book) }, glyph = Glyph.Edit)
         }
-        if (book.storage is BookStorage.Linked) {
-            FlowFolioMenuItem(
-                stringResource(R.string.action_locate),
-                run {
-                    actions.onLocate(book)
-                },
-                glyph = Glyph.Folder
-            )
-        }
-        FlowFolioMenuItem(
+        SheetRow(
             stringResource(R.string.action_find_cover),
-            run {
-                actions.onFindCover(book)
-            },
-            glyph = Glyph.Edit
+            run { actions.onFindCover(book) },
+            glyph = Glyph.Cover
         )
-        FlowFolioMenuDivider()
-        FlowFolioMenuItem(
-            stringResource(R.string.action_remove_from_library),
-            run { actions.onDelete(book) },
-            glyph = Glyph.Trash,
-            destructive = true
-        )
-        FlowFolioMenuItem(
-            stringResource(R.string.action_delete_file),
-            run { actions.onDeleteFile(book) },
-            glyph = Glyph.Trash,
-            destructive = true
-        )
+        if (book.storage is BookStorage.Linked) {
+            SheetRow(stringResource(R.string.action_locate), run { actions.onLocate(book) }, glyph = Glyph.Folder)
+        }
     }
 }
 
-/** Sort and view (ADR-0052): the library's six orders, then Shelf, Grid or List; both remembered. */
+/** Equal tiles side by side, all as tall as the tallest. */
+@Composable
+private fun TileRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = content
+    )
+}
+
+private fun RowScope.cell(): Modifier = Modifier.weight(1f).fillMaxHeight()
+
+private val MENU_COVER = 58.dp
+
+/** Sort and view: how the books are laid out, as tiles, then the orders; both remembered. */
 @Composable
 internal fun SortViewMenu(sort: LibrarySort, view: LibraryView, actions: LibraryActions, canSelect: Boolean = false) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        FlowFolioIconButton(
-            onClick = { open = true },
-            tooltip = stringResource(R.string.library_sort_view),
-            modifier = Modifier.testTag(LibraryTestTags.SORT)
-        ) {
-            FlowFolioGlyph(Glyph.Sort, null, size = 20.dp)
-        }
-        FlowFolioMenu(expanded = open, onDismissRequest = { open = false }) {
+    FlowFolioIconButton(
+        onClick = { open = true },
+        tooltip = stringResource(R.string.library_sort_view),
+        modifier = Modifier.testTag(LibraryTestTags.SORT)
+    ) {
+        FlowFolioGlyph(Glyph.Sort, null, size = 20.dp)
+    }
+    if (!open) return
+    FlowFolioSheet(onDismissRequest = { open = false }, title = stringResource(R.string.library_sort_view)) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            TileRow {
+                LibraryView.entries.forEach { v ->
+                    SheetTile(stringResource(v.label), v.glyph, {
+                        open = false
+                        actions.onView(v)
+                    }, cell(), on = v == view)
+                }
+            }
+            SheetGroup(title = stringResource(R.string.library_sort_by)) {
+                LibrarySort.entries.forEach { s ->
+                    SheetRow(stringResource(s.label), {
+                        open = false
+                        actions.onSort(s)
+                    }, checked = s == sort)
+                }
+            }
             // Select mode for the books shown (owner, 2026-12-12); the bar under the title then offers Select all.
             actions.selection?.takeIf { canSelect }?.let { sel ->
-                FlowFolioMenuItem(stringResource(R.string.action_select), {
-                    open = false
-                    sel.start()
-                }, glyph = Glyph.Select, modifier = Modifier.testTag(LibraryTestTags.SELECT))
-                FlowFolioMenuDivider()
-            }
-            FlowFolioMenuHeader(stringResource(R.string.library_sort_by))
-            LibrarySort.entries.forEach { s ->
-                FlowFolioMenuItem(stringResource(s.label), {
-                    open = false
-                    actions.onSort(s)
-                }, checked = s == sort)
-            }
-            FlowFolioMenuDivider()
-            FlowFolioMenuHeader(stringResource(R.string.library_view_as))
-            LibraryView.entries.forEach { v ->
-                FlowFolioMenuItem(stringResource(v.label), {
-                    open = false
-                    actions.onView(v)
-                }, glyph = v.glyph, checked = v == view)
+                SheetGroup {
+                    SheetRow(stringResource(R.string.action_select), {
+                        open = false
+                        sel.start()
+                    }, Modifier.testTag(LibraryTestTags.SELECT), glyph = Glyph.Select)
+                }
             }
         }
     }
 }
 
-/** Import (ADR-0052): files, a folder, or a folder made straight into shelves. */
+/** Adding books: files, a folder, a folder made straight into shelves, or free books. */
 @Composable
 internal fun ImportMenu(actions: LibraryActions) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        FlowFolioIconButton(
-            onClick = { open = true },
-            tooltip = stringResource(R.string.action_import),
-            modifier = Modifier.testTag(LibraryTestTags.IMPORT)
-        ) {
-            FlowFolioGlyph(Glyph.Add, null, size = 20.dp)
-        }
-        FlowFolioMenu(expanded = open, onDismissRequest = { open = false }) {
-            FlowFolioMenuItem(stringResource(R.string.import_files_menu), {
+    FlowFolioIconButton(
+        onClick = { open = true },
+        tooltip = stringResource(R.string.action_import),
+        modifier = Modifier.testTag(LibraryTestTags.IMPORT)
+    ) {
+        FlowFolioGlyph(Glyph.Add, null, size = 20.dp)
+    }
+    if (!open) return
+    FlowFolioSheet(onDismissRequest = { open = false }, title = stringResource(R.string.import_title)) {
+        SheetGroup {
+            SheetRow(stringResource(R.string.import_files_menu), {
                 open = false
                 actions.onImport()
-            }, glyph = Glyph.Page)
-            FlowFolioMenuItem(stringResource(R.string.import_folder_menu), {
+            }, glyph = Glyph.Page, detail = stringResource(R.string.import_files_detail))
+            SheetRow(stringResource(R.string.import_folder_menu), {
                 open = false
                 actions.onImportFolder()
-            }, glyph = Glyph.Folder)
-            FlowFolioMenuItem(stringResource(R.string.import_make_shelves), {
+            }, glyph = Glyph.Folder, detail = stringResource(R.string.import_folder_detail))
+            SheetRow(stringResource(R.string.import_make_shelves), {
                 open = false
                 actions.onImportFolderAsShelves()
-            }, glyph = Glyph.Shelves)
-            FlowFolioMenuItem(stringResource(R.string.discover_free_books), {
+            }, glyph = Glyph.Shelves, detail = stringResource(R.string.import_make_shelves_detail))
+        }
+        SheetGroup {
+            SheetRow(stringResource(R.string.discover_free_books), {
                 open = false
                 actions.onDiscover()
-            }, glyph = Glyph.OpenBook)
+            }, glyph = Glyph.OpenBook, detail = stringResource(R.string.discover_free_books_detail))
         }
     }
 }
@@ -289,6 +369,6 @@ private val LibraryView.glyph: Glyph
         LibraryView.SHELF -> Glyph.Shelves
         LibraryView.GRID -> Glyph.Library
         LibraryView.LIST -> Glyph.Contents
-        LibraryView.CONDENSED -> Glyph.Contents
-        LibraryView.COVERS -> Glyph.Library
+        LibraryView.CONDENSED -> Glyph.Justify
+        LibraryView.COVERS -> Glyph.Cover
     }

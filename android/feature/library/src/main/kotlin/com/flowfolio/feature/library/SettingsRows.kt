@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -113,6 +114,9 @@ internal fun ChoiceRow(
 /** The narrowest a row's label may get beside its options before they move under it. */
 private val MIN_LABEL_WIDTH = 140.dp
 
+/** Turns the Back arrow into a "goes on" chevron. */
+private const val HALF_TURN = 180f
+
 @Composable
 internal fun Label(title: Int, detail: Int?, modifier: Modifier) {
     Column(modifier) {
@@ -141,11 +145,12 @@ internal fun ActionRow(title: Int, detail: Int, onClick: () -> Unit) {
             Text(stringResource(detail), style = FlowFolioType.rowDetail.merge(FlowFolio.hint))
         }
         FlowFolioGlyph(
-            Glyph.GoTo,
+            Glyph.Back,
             contentDescription = null,
-            color = FlowFolio.palette.ink2,
-            size = 18.dp,
-            glow = false
+            color = FlowFolio.palette.ink3,
+            size = 16.dp,
+            glow = false,
+            modifier = Modifier.padding(start = 10.dp).graphicsLayer { rotationZ = HALF_TURN }
         )
     }
 }

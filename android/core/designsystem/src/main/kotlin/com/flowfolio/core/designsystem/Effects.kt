@@ -182,6 +182,7 @@ fun Modifier.grain(): Modifier = drawWithCache {
 fun Modifier.appBackground(palette: Palette): Modifier = drawBehind { drawRect(palette.background) }.then(
     when (palette.texture) {
         SurfaceTexture.GRAIN -> Modifier.grain()
+        SurfaceTexture.PAPER -> Modifier.laidPaper(palette.dark)
         SurfaceTexture.NONE -> Modifier
     }
 )

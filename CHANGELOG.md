@@ -6,6 +6,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **A paper look.** Textured cream paper, white cards, a terracotta accent and book lettering on every screen, with a
+  warm dark version. If you were on Material You, Pagewell now opens in Paper; Settings → Appearance changes it back.
+- **A clearer book menu.** Press and hold a book for a sheet with its cover, big buttons for the usual actions, and
+  removing it kept apart at the bottom. Sort and view, and Add books, have the same style.
+- **Settings in four groups:** Look, Reading, Books and App. Glass and effects, and Tabs and start-up, have pages of their
+  own; Fit text to screen is under Reading; storage is with backup.
+- **Aa in parts.** Page and Controls have headings, so a setting is quicker to find.
 - **A Home tab.** The app opens on the book you are reading, your streak and week, today's goal, your "Want to read"
   list, what you read recently, the words due for review and the free books, under a painted kingfisher that sleeps in
   dark themes. The tabs are now Home, Library, Notebook, Tools and Settings; Shelves is beside Books in the Library.

@@ -51,6 +51,7 @@ import com.flowfolio.core.designsystem.FlowFolioIconButton
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalChromePadding
+import com.flowfolio.core.designsystem.SoftTile
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.pressFeel
 
@@ -137,7 +138,7 @@ private fun AiCard(provider: String, ready: Boolean, onClick: () -> Unit) {
         padding = androidx.compose.foundation.layout.PaddingValues(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            FlowFolioGlyph(Glyph.Tools, null, color = p.accent, size = 30.dp)
+            SoftTile(Glyph.Sparkle, size = 42.dp)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.ai_title), style = FlowFolioType.rowLabel.copy(color = p.ink))
                 Text(
@@ -169,9 +170,9 @@ private fun RecentTools(tools: List<PdfTool>, onOpen: (PdfTool) -> Unit) {
 private fun ToolCard(tool: PdfTool, view: Int, onClick: () -> Unit) {
     val p = FlowFolio.palette
     val icon = when (view) {
-        0 -> 24.dp
-        3 -> 34.dp
-        else -> 20.dp
+        0 -> 42.dp
+        3 -> 52.dp
+        else -> 36.dp
     }
     FlowFolioCard(
         Modifier.fillMaxWidth().pressFeel().clickable(onClick = onClick),
@@ -189,8 +190,8 @@ private fun ToolCard(tool: PdfTool, view: Int, onClick: () -> Unit) {
         }
         if (view == 0 || view == 3) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                FlowFolioGlyph(tool.glyph, null, color = p.accent, size = icon)
-                Spacer(Modifier.height(6.dp))
+                SoftTile(tool.glyph, size = icon)
+                Spacer(Modifier.height(8.dp))
                 title()
                 if (view == 3) {
                     Text(
@@ -202,8 +203,8 @@ private fun ToolCard(tool: PdfTool, view: Int, onClick: () -> Unit) {
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                FlowFolioGlyph(tool.glyph, null, color = p.accent, size = icon)
-                Spacer(Modifier.width(8.dp))
+                SoftTile(tool.glyph, size = icon)
+                Spacer(Modifier.width(12.dp))
                 Column {
                     title()
                     if (view == 2) {

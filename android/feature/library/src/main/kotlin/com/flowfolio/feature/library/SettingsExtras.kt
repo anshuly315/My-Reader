@@ -30,10 +30,24 @@ internal val HIDEABLE_TABS =
         "tools" to R.string.custom_tab_tools
     )
 
-/** Appearance, after the theme: glass, the reader's day and night papers, and the widgets' look. */
-@Suppress("LongMethod")
+/** Appearance, after the theme: the reader's day and night papers, and the widgets' look. */
 @Composable
 internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) {
+    PaperGroup(settings, actions)
+    WidgetGroup(settings, actions)
+}
+
+/** Tabs and start-up: what the app opens on, which tabs show and in what order, and the bar itself. */
+@Composable
+internal fun TabsGroups(settings: UserSettings, actions: SettingsActions) {
+    StartupGroup(settings, actions)
+    TabBarGroup(settings, actions)
+}
+
+/** Glass and effects: the see-through bars and panels, then how rows and buttons feel. */
+@Suppress("LongMethod")
+@Composable
+internal fun EffectsGroups(settings: UserSettings, actions: SettingsActions) {
     val o = settings.options
     Group(R.string.custom_glass, 2) {
         Choice(R.string.custom_glass_detail) {
@@ -105,8 +119,6 @@ internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) 
     ) {
         GlassCustomGroup(settings, actions)
     }
-    PaperGroup(settings, actions)
-    WidgetGroup(settings, actions)
     Group(R.string.feel_group, 5) {
         SwitchRow(
             R.string.feel_section_colours,
@@ -114,7 +126,7 @@ internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) 
             Options.on(
                 o,
                 Options.SECTION_COLOURS,
-                true
+                false
             ),
             {
                 actions.onOption(Options.SECTION_COLOURS, if (it) "1" else "0")
@@ -127,7 +139,7 @@ internal fun AppearanceExtras(settings: UserSettings, actions: SettingsActions) 
     }
 }
 
-/** Library, after import: how covers look, then which tabs show, in which order, and what the app opens on. */
+/** Library, after import: how covers look, then keeping the library in order. */
 @Composable
 internal fun LibraryExtras(settings: UserSettings, actions: SettingsActions) {
     val o = settings.options
@@ -168,9 +180,7 @@ internal fun LibraryExtras(settings: UserSettings, actions: SettingsActions) {
             )
         }
     }
-    StartupGroup(settings, actions)
-    TabBarGroup(settings, actions)
-    LibraryUpkeepGroup(actions, 8)
+    LibraryUpkeepGroup(actions, 5)
 }
 
 /** Reading, after spreads and turns: what taps and the volume buttons do, the bookmark, warmth and orientation. */

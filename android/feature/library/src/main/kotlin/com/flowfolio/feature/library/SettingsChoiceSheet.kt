@@ -60,10 +60,10 @@ internal fun ChoiceSheetRow(
         choices.getOrNull(selected)?.let {
             Text(
                 it.label,
-                style = FlowFolioType.chip.copy(color = p.accentInk),
+                style = FlowFolioType.chip.copy(color = p.accent),
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(p.accent)
+                    .background(p.accentSoft)
                     .padding(horizontal = 12.dp, vertical = 5.dp)
             )
         }
