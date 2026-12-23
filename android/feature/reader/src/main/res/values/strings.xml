@@ -39,6 +39,12 @@
     <string name="reader_spacing_normal">Normal</string>
     <string name="reader_spacing_relaxed">Relaxed</string>
     <string name="reader_spacing_loose">Loose</string>
+    <string name="reader_paragraphs">Paragraphs</string>
+    <string name="reader_paragraphs_close">Compact</string>
+    <string name="reader_paragraphs_standard">Book’s</string>
+    <string name="reader_paragraphs_open">Open</string>
+    <string name="reader_paragraphs_airy">Airy</string>
+    <string name="reader_font_add">Add font</string>
     <string name="reader_margins">Margins</string>
     <string name="reader_margins_narrow">Narrow</string>
     <string name="reader_margins_normal">Normal</string>
@@ -47,7 +53,6 @@
     <string name="reader_justify_detail">Straight edges on both sides, as the book sets them.</string>
     <string name="reader_hyphenate">Hyphenation</string>
     <string name="reader_hyphenate_detail">Break long words at line ends, for even spacing.</string>
-    <string name="reader_settings_button">Aa</string>
     <string name="reader_settings">Reading settings</string>
     <string name="reader_settings_spreads">Two pages side by side</string>
     <string name="reader_settings_spreads_detail">On wide screens, like the unfolded Fold. Turn off for one larger page.</string>
@@ -202,11 +207,6 @@
     <string name="reader_orient_auto">Auto</string>
     <string name="reader_orient_portrait">Portrait</string>
     <string name="reader_orient_landscape">Landscape</string>
-    <string name="reader_blue_light">Blue-light filter</string>
-    <string name="reader_blue_off">Off</string>
-    <string name="reader_blue_low">Low</string>
-    <string name="reader_blue_medium">Medium</string>
-    <string name="reader_blue_high">High</string>
     <string name="reader_dictionary">Dictionary</string>
     <string name="reader_tab_definitions">Definitions</string>
     <string name="reader_tab_translations">Translations</string>
@@ -222,6 +222,7 @@
     <string name="reader_atmosphere_none">None</string>
     <!-- VoiceMark (owner, M5). -->
     <string name="reader_voicemark">Voice note</string>
+    <string name="reader_voicemark_short">Voice</string>
     <string name="reader_voicemark_record">Record a voice note</string>
     <string name="reader_voicemark_stop">Stop recording</string>
     <string name="reader_voicemark_play">Play this voice note</string>
@@ -310,4 +311,34 @@
     <string name="reader_translate_ai">AI</string>
     <string name="reader_translate_fell_back">The AI did not answer, so the phone translated it instead.</string>
     <string name="reader_translate_online">AI translation sends this passage to the online service chosen in Settings → AI.</string>
+    <!-- First release: the page's light, its paper, a PDF's margins and turns, and the sleep timer. -->
+    <string name="reader_look">Display</string>
+    <string name="reader_light">Brightness</string>
+    <string name="reader_bright_phone">Phone</string>
+    <string name="reader_bright_night">Night</string>
+    <string name="reader_bright_dim">Dim</string>
+    <string name="reader_bright_room">Room</string>
+    <string name="reader_bright_sun">Sun</string>
+    <string name="reader_warmth">Warmth</string>
+    <string name="reader_texture">Texture</string>
+    <string name="reader_texture_none">None</string>
+    <string name="reader_texture_grain">Grain</string>
+    <string name="reader_texture_linen">Linen</string>
+    <string name="reader_texture_fibre">Fibre</string>
+    <string name="reader_e_ink">E-Ink look</string>
+    <string name="reader_e_ink_sub">Black on pale grey, no colour, no page animation</string>
+    <string name="reader_crop_margins">Crop margins</string>
+    <string name="reader_crop_margins_sub">Cuts the white edges while you read. The file stays as it is.</string>
+    <string name="reader_rotate">Rotate pages</string>
+    <string name="reader_sleep">Sleep timer</string>
+    <string name="reader_sleep_off">Off</string>
+    <string name="reader_sleep_chapter">End of chapter</string>
+    <plurals name="reader_sleep_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="reader_sleep_left">
+        <item quantity="one">%d minute left</item>
+        <item quantity="other">%d minutes left</item>
+    </plurals>
 </resources>

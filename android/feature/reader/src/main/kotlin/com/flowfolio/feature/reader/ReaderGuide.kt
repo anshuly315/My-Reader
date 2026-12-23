@@ -52,6 +52,7 @@ internal enum class ReaderGuide(val id: String, val glyph: Glyph, @StringRes val
             Panel.NONE -> null
             Panel.SEARCH -> null
             Panel.NARRATOR -> null
+            Panel.LIGHT -> null
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.flowfolio.feature.reader
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,7 +28,7 @@ import com.flowfolio.core.designsystem.FlowFolioToggle
 import com.flowfolio.core.designsystem.FlowFolioType
 
 /** Narrator Mode's controls: play/pause, speed, page turns, and the phone speech engine's voice (ADR-0059). */
-@Suppress("LongMethod") // the panel's rows, one after another
+@Suppress("LongMethod", "LongParameterList") // the panel's rows, one after another
 @Composable
 internal fun ReaderNarratorPanel(
     narrating: Boolean,
@@ -39,7 +42,10 @@ internal fun ReaderNarratorPanel(
     onContinuous: (Boolean) -> Unit,
     onVoice: (String) -> Unit,
     onSpeechSettings: () -> Unit,
-    onShown: () -> Unit = {}
+    onShown: () -> Unit = {},
+    sleep: SleepTimer = SleepTimer(),
+    chapters: Boolean = false,
+    onSleep: (SleepAfter) -> Unit = {}
 ) {
     androidx.compose.runtime.LaunchedEffect(Unit) { onShown() }
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp)) {
@@ -80,6 +86,14 @@ internal fun ReaderNarratorPanel(
             )
             FlowFolioToggle(continuous, onContinuous)
         }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(stringResource(R.string.reader_sleep), style = FlowFolioType.rowLabel.merge(FlowFolio.item))
+            SleepPicker(sleep, chapters, onSleep)
+        }
         Text(
             stringResource(R.string.reader_narrator_voice),
             style = FlowFolioType.rowLabel.merge(FlowFolio.item),
@@ -97,6 +111,47 @@ internal fun ReaderNarratorPanel(
             )
         }
     }
+}
+
+/** The sleep timer: what is left of it on the button, and a menu of when to stop. */
+@Composable
+private fun SleepPicker(sleep: SleepTimer, chapters: Boolean, onSleep: (SleepAfter) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val now = if (sleep.minutesLeft > 0) {
+        pluralStringResource(R.plurals.reader_sleep_left, sleep.minutesLeft, sleep.minutesLeft)
+    } else {
+        sleepName(sleep.after)
+    }
+    Box {
+        FlowFolioGhostButton(
+            text = now,
+            onClick = { open = true },
+            modifier = Modifier.testTag(ReaderTestTags.SLEEP_TIMER)
+        )
+        FlowFolioMenu(expanded = open, onDismissRequest = { open = false }) {
+            SleepAfter.entries.filter { it != SleepAfter.CHAPTER || chapters }.forEach { after ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            sleepName(after),
+                            color = if (after == sleep.after) FlowFolio.palette.accent else FlowFolio.palette.text
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        onSleep(after)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun sleepName(after: SleepAfter): String = when (after) {
+    SleepAfter.OFF -> stringResource(R.string.reader_sleep_off)
+    SleepAfter.CHAPTER -> stringResource(R.string.reader_sleep_chapter)
+    else -> pluralStringResource(R.plurals.reader_sleep_minutes, after.minutes, after.minutes)
 }
 
 /** "English (Australia) · Voice 2 · Online". */

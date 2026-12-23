@@ -67,12 +67,13 @@ internal fun SlideReader(
     val isNarrating by rememberUpdatedState(narrating)
     val last = state.unitCount - 1
     val sounds = LocalReaderSounds.current
-    LaunchedEffect(state.unit) { stack.follow(state.unit, last, isNarrating, sounds) }
+    LaunchedEffect(state.unit) { stack.follow(state.unit, last, isNarrating, sounds, state.instantTurns) }
+    val instant by rememberUpdatedState(state.instantTurns)
     val turn = { direction: Int ->
         // The flip sounds as the page starts to slide, when there is a page to slide to (ADR-0025).
         val turning = (direction > 0 && stack.unit < last) || (direction < 0 && stack.unit > 0)
         if (turning) sounds?.turn(forward = direction > 0)
-        scope.launch { stack.settle(direction, last)?.let(report) }
+        scope.launch { stack.settle(direction, last, instant)?.let(report) }
         Unit
     }
     BoxWithConstraints(
@@ -139,11 +140,11 @@ private class PageStack(start: Int) {
         unit = target
     }
 
-    suspend fun follow(target: Int, last: Int, narrating: Boolean, sounds: ReaderSounds?) {
+    suspend fun follow(target: Int, last: Int, narrating: Boolean, sounds: ReaderSounds?, instant: Boolean) {
         if (target == unit) return
         if (narrating && target == unit + 1) {
             sounds?.turn(forward = true)
-            settle(1, last)
+            settle(1, last, instant)
         } else {
             if (narrating && target > unit) sounds?.turn(forward = true)
             jumpTo(target)
@@ -151,7 +152,7 @@ private class PageStack(start: Int) {
     }
 
     /** Finishes a turn in [direction] (1 forward, -1 back, 0 put back); returns the unit now on top if it changed. */
-    suspend fun settle(direction: Int, last: Int): Int? {
+    suspend fun settle(direction: Int, last: Int, instant: Boolean = false): Int? {
         val allowed = when (direction) {
             1 -> unit < last
             -1 -> unit > 0
@@ -164,7 +165,7 @@ private class PageStack(start: Int) {
         } else {
             1f
         }
-        progress.animateTo(target, tween(STACK_MS, easing = Motion.EaseOut))
+        if (!instant) progress.animateTo(target, tween(STACK_MS, easing = Motion.EaseOut)) else progress.snapTo(0f)
         if (!allowed) return null
         unit += direction
         progress.snapTo(0f)

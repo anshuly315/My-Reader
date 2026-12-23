@@ -221,6 +221,7 @@ internal fun BoxScope.ReadyReader(
         CompositionLocalProvider(LocalReaderSounds provides riffling.sounds) {
             Book(s, images, viewModel, annotating, pageBounds)
         }
+        PageSurface(taps)
     }
     if (overlay.zoom == null && overlay.figure == null) PictureHints(links, framesFor)
     RiffleLanding(s, riffling, images, viewModel.thumbnails)
@@ -351,13 +352,16 @@ internal fun BoxScope.Controls(
             val narratorVoice by parts.book.narratorVoice.collectAsStateWithLifecycle()
             val narratorVoices by parts.book.narratorVoices.collectAsStateWithLifecycle()
             val narratorError by parts.book.narratorError.collectAsStateWithLifecycle()
+            val sleep by parts.book.sleepTimer.collectAsStateWithLifecycle()
             val narrator = NarratorUi(
                 narrating = narrating,
                 rate = narratorRate,
                 continuous = narratorContinuous,
                 voices = narratorVoices,
                 voice = narratorVoice,
-                error = narratorError
+                error = narratorError,
+                sleep = sleep,
+                chapters = Sleep.knowsChapters(navigation.outline)
             )
             val coachTargets = remember { CoachTargets() }
             CompositionLocalProvider(LocalCoachTargets provides coachTargets) {
@@ -412,7 +416,8 @@ internal fun BoxScope.Controls(
                 onNarratorContinuous = parts.book::setNarratorContinuous,
                 onNarratorVoice = parts.book::setNarratorVoice,
                 onSpeechSettings = parts.book::openSpeechSettings,
-                onNarratorShown = parts.book::prepareNarrator
+                onNarratorShown = parts.book::prepareNarrator,
+                onSleep = parts.book::setSleepTimer
             )
             AtmosphereGlimpse(parts.book)
             FootnotePopover(overlay.note, parts.book::footnote, onDismiss = { overlay.note = null })

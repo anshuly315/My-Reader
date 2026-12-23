@@ -22,6 +22,9 @@ interface ReadingRepository {
 
     /** Total time read per book in the library, in milliseconds. */
     fun observeReadMillisByBook(): Flow<Map<String, Long>> = flowOf(emptyMap())
+
+    /** Every stretch of reading in the books still in the library. */
+    fun observeSpans(): Flow<List<ReadingSpan>> = flowOf(emptyList())
 }
 
 class DefaultReadingRepository @Inject constructor(
@@ -46,4 +49,7 @@ class DefaultReadingRepository @Inject constructor(
 
     override fun observeReadMillisByBook(): Flow<Map<String, Long>> =
         dao.observeTotalsByBook().map { list -> list.associate { it.bookId to it.total } }
+
+    override fun observeSpans(): Flow<List<ReadingSpan>> =
+        dao.observeSessions().map { list -> list.map { ReadingSpan(it.bookId, it.startedAt, it.endedAt) } }
 }

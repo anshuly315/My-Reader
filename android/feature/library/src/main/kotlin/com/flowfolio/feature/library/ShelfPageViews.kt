@@ -184,6 +184,7 @@ internal fun BookTile(item: LibraryItem, actions: BookRowActions, origin: String
                 onAddToShelf = actions.onShelves,
                 onRename = actions.onRename,
                 onFlow = actions.onFlow,
+                onWanted = actions.onWanted,
                 onBookmarks = actions.onBookmarks,
                 selection = actions.selection
             ),

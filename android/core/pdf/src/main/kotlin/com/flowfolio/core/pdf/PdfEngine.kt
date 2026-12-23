@@ -82,9 +82,16 @@ data class PdfLink(
 /**
  * Which part of a page lands in the target bitmap: the page is scaled to [pageWidthPx] x [pageHeightPx] and the page
  * pixel ([offsetX], [offsetY]) is drawn at the target's top-left. A full page uses offset 0; a zoom tile uses the
- * tile's position within the zoomed page.
+ * tile's position within the zoomed page. The page is given [turns] clockwise quarter turns first; the sizes and
+ * offsets are of the turned page.
  */
-data class RenderRegion(val pageWidthPx: Int, val pageHeightPx: Int, val offsetX: Int = 0, val offsetY: Int = 0) {
+data class RenderRegion(
+    val pageWidthPx: Int,
+    val pageHeightPx: Int,
+    val offsetX: Int = 0,
+    val offsetY: Int = 0,
+    val turns: Int = 0
+) {
     init {
         require(pageWidthPx > 0 && pageHeightPx > 0) { "page size must be positive: $pageWidthPx x $pageHeightPx" }
     }

@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioSegmented
+import com.flowfolio.core.designsystem.FlowFolioSlider
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.LiquidGlassSupported
 import com.flowfolio.core.model.GlassMode
@@ -24,7 +25,6 @@ import kotlin.math.roundToInt
 /** The tabs a reader may hide; Settings always stays so the choice can be undone. */
 internal val HIDEABLE_TABS =
     listOf(
-        "shelves" to R.string.custom_tab_shelves,
         "notebook" to R.string.custom_tab_notebook,
         "tools" to R.string.custom_tab_tools
     )
@@ -168,7 +168,7 @@ internal fun LibraryExtras(settings: UserSettings, actions: SettingsActions) {
     LibraryUpkeepGroup(actions, 8)
 }
 
-/** Reading, after spreads and turns: what taps and the volume buttons do, the blue-light filter and orientation. */
+/** Reading, after spreads and turns: what taps and the volume buttons do, warmth and orientation. */
 @Suppress("LongMethod")
 @Composable
 internal fun ReadingExtras(settings: UserSettings, actions: SettingsActions) {
@@ -220,11 +220,10 @@ internal fun ReadingExtras(settings: UserSettings, actions: SettingsActions) {
     }
     Group(R.string.reading_screen, 4) {
         Choice(R.string.reading_blue) {
-            FlowFolioSegmented(
-                listOf(R.string.reading_off, R.string.reading_low, R.string.reading_medium, R.string.reading_high)
-                    .map { stringResource(it) },
-                Options.blueLight(o),
-                { actions.onOption(Options.BLUE_LIGHT, it.toString()) }
+            FlowFolioSlider(
+                Options.warmth(o),
+                { actions.onOption(Options.WARMTH, it.toString()) },
+                label = stringResource(R.string.reading_blue)
             )
         }
         Divider()
@@ -247,11 +246,15 @@ internal fun ReadingExtras(settings: UserSettings, actions: SettingsActions) {
 @Composable
 private fun StartupGroup(settings: UserSettings, actions: SettingsActions) {
     val o = settings.options
-    val routes = listOf("library", "shelves", "notebook", "tools")
+    val routes = listOf("home", "library", "notebook", "tools")
     Group(R.string.custom_startup, 5) {
         Choice(R.string.custom_start_tab) {
             FlowFolioSegmented(
-                (listOf(R.string.custom_tab_library) + HIDEABLE_TABS.map { it.second }).map { stringResource(it) },
+                (
+                    listOf(R.string.custom_tab_home, R.string.custom_tab_library) + HIDEABLE_TABS.map {
+                        it.second
+                    }
+                    ).map { stringResource(it) },
                 routes.indexOf(Options.startTab(o)).coerceAtLeast(0),
                 { actions.onOption(Options.START_TAB, routes[it]) }
             )
@@ -269,7 +272,9 @@ private fun StartupGroup(settings: UserSettings, actions: SettingsActions) {
                     R.string.custom_order_notebook_first
                 )
                     .map { stringResource(it) },
-                TAB_ORDERS.indexOfFirst { it == o[Options.TAB_ORDER].orEmpty() }.coerceAtLeast(0),
+                TAB_ORDERS.indexOfFirst {
+                    it.substringBefore(',') == o[Options.TAB_ORDER].orEmpty().substringBefore(',')
+                }.coerceAtLeast(0),
                 { actions.onOption(Options.TAB_ORDER, TAB_ORDERS[it]) }
             )
         }
@@ -340,7 +345,7 @@ private fun WidgetGroup(settings: UserSettings, actions: SettingsActions) {
     }
 }
 
-private val TAB_ORDERS = listOf("", "tools,library,shelves,notebook", "notebook,library,shelves,tools")
+private val TAB_ORDERS = listOf("", "tools,home,library,notebook", "notebook,home,library,tools")
 
 @Composable
 private fun ColumnScope.Choice(label: Int, content: @Composable () -> Unit) {

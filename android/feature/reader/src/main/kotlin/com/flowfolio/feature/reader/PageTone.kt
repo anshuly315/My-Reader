@@ -36,7 +36,10 @@ enum class PageTone(val paper: Color, val ink: Color?, val dark: Boolean) {
     BLACK(Color(0xFF080408), Color(0xFFC9C4D6), true),
 
     /** Rustic (owner, 2026-10-22, ADR-0028): classic wood #48120C -> #4A1008, with cream ink #F6E4CA. */
-    RUSTIC(Color(0xFF4A1008), Color(0xFFF6E4CA), true);
+    RUSTIC(Color(0xFF4A1008), Color(0xFFF6E4CA), true),
+
+    /** The E-Ink look: the pale grey of an e-reader's screen, with black ink. */
+    E_INK(Color(0xFFEFEFEF), Color(0xFF000000), false);
 
     /** The recolouring for the renderer, or null for pages as printed. */
     val tint: PageTint? get() = ink?.let { PageTint(paper.toArgb(), it.toArgb(), invert = dark) }

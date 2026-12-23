@@ -105,6 +105,30 @@ enum class Glyph(internal val pathData: String, internal val stroke: Float = 2f,
     /** A stopwatch: time spent reading. */
     Stopwatch("M19 14a7 7 0 1 1-14 0a7 7 0 1 1 14 0z M12 14v-4 M10 2.5h4 M12 2.5V7 M17.5 7.5l1.5-1.5"),
 
+    /** A house: the Home tab. */
+    Home("M4 11.2L12 4l8 7.2 M6 9.6V20h4.5v-5.5h3V20H18V9.6", stroke = 1.9f),
+
+    /** A flame: days in a row with reading. */
+    Flame(
+        "M12.5 3c.6 3.6 5 5.6 5 10.4a5.5 5.6 0 0 1-11 0c0-2.2 1.1-3.7 2.4-5 .2 1.7.8 2.7 1.9 3.2" +
+            "C10.4 8.6 10.7 5.5 12.5 3z"
+    ),
+
+    /** Two cards, one on the other: word flashcards. */
+    Cards(
+        "M9 8h9.5a1 1 0 0 1 1 1v10.5a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z " +
+            "M4.5 16.5V5a1 1 0 0 1 1-1H15"
+    ),
+
+    /** Bars on a line: reading statistics. */
+    Bars("M4 20h16 M7 16.5v-4 M12 16.5V5 M17 16.5V9", stroke = 2.2f),
+
+    /** A sun: the page's brightness and warmth. */
+    Sun(
+        "M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0z M12 3v2 M12 19v2 M3 12h2 M19 12h2 M5.6 5.6L7 7 M17 17l1.4 1.4 " +
+            "M18.4 5.6L17 7 M7 17l-1.4 1.4"
+    ),
+
     /** A clock face: read time. */
     Clock("M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z M12 7v5l3.2 2"),
 

@@ -125,7 +125,11 @@ private sealed interface ShelfEdit {
  */
 @Suppress("LongMethod")
 @Composable
-fun ShelvesScreen(onOpenShelf: (Long) -> Unit, viewModel: ShelvesViewModel = hiltViewModel()) {
+fun ShelvesScreen(
+    onOpenShelf: (Long) -> Unit,
+    onOpenBooks: () -> Unit = {},
+    viewModel: ShelvesViewModel = hiltViewModel()
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<ShelfEdit?>(null) }
     val selection = rememberSelection()
@@ -160,7 +164,8 @@ fun ShelvesScreen(onOpenShelf: (Long) -> Unit, viewModel: ShelvesViewModel = hil
                     }
                 },
                 onColour = { edit = ShelfEdit.Colour(it) },
-                onOrder = viewModel::setOrder
+                onOrder = viewModel::setOrder,
+                onBooks = onOpenBooks
             )
         }
         FlowFolioSnackbarHost(
@@ -359,7 +364,8 @@ internal fun ShelvesContent(
     onBatchFlow: (Shelf) -> Unit = {},
     onToggleFlow: (ShelfCard) -> Unit = {},
     onColour: (Shelf) -> Unit = {},
-    onOrder: (ShelvesOrder) -> Unit = {}
+    onOrder: (ShelvesOrder) -> Unit = {},
+    onBooks: () -> Unit = {}
 ) {
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val chrome = LocalChromePadding.current
@@ -428,6 +434,7 @@ internal fun ShelvesContent(
                         }
                     }
                 )
+                LibraryParts(LibraryPart.SHELVES, onBooks, Modifier.padding(top = 8.dp, bottom = 6.dp))
                 if (searchOpen) {
                     SearchField(query = query, onQuery = {
                         query = it

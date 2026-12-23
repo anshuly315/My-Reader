@@ -15,7 +15,9 @@ fun ReflowBook.scrollExtent(page: Int): Int {
     when (last) {
         is Slice.Lines -> {
             bottom = last.y + last.layout.getLineBottom(last.last - 1) - last.layout.getLineTop(last.first)
-            if (last.last == last.layout.lineCount) gap = (blocks[last.block] as Block.Text).style.spaceAfterEm
+            if (last.last == last.layout.lineCount) {
+                gap = spec.spaceAfterEm((blocks[last.block] as Block.Text).style)
+            }
         }
 
         is Slice.Box -> {

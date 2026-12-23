@@ -115,7 +115,7 @@ class AppViewModel @Inject constructor(
                 return
             }
         }
-        Options.startTab(o).takeIf { it != "library" }?.let { startRoute.send(it) }
+        Options.startTab(o).takeIf { it != "home" }?.let { startRoute.send(it) }
     }
 
     /** A newer build found by the automatic check, shown as a banner; null once dismissed or when up to date. */
@@ -248,7 +248,13 @@ class AppViewModel @Inject constructor(
     private val shared = Channel<String>(Channel.BUFFERED)
     val sharedFiles: Flow<String> = shared.receiveAsFlow()
 
+    private val sharedArrived = Channel<Unit>(Channel.CONFLATED)
+
+    /** A file came from another app: the Library, which takes [sharedFiles] in, has to be the page showing. */
+    val libraryNeeded: Flow<Unit> = sharedArrived.receiveAsFlow()
+
     fun onSharedFile(uri: String) {
+        sharedArrived.trySend(Unit)
         shared.trySend(uri)
     }
 

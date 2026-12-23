@@ -10,6 +10,8 @@ import com.flowfolio.core.database.AnnotationEntity
 import com.flowfolio.core.database.BookmarkDao
 import com.flowfolio.core.database.BookmarkEntity
 import com.flowfolio.core.model.LibrarySort
+import com.flowfolio.core.model.ReadingIntent
+import com.flowfolio.core.model.ShelfColor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +23,8 @@ data class FolderSyncSummary(val settingsFetched: Boolean, val booksMerged: Int,
 
 /**
  * Keeps a chosen folder on the phone in step with the app: the settings and where each book was left, favourites and
- * finished books, in two small text files. Point the folder at one a sync app (Syncthing, Drive, Dropbox) watches and
+ * finished books, highlights and bookmarks, and shelves, in small text files. Point the folder at one a sync app
+ * (Syncthing, Drive, Dropbox) watches and
  * other devices pick the files up from there. The newer settings file wins; reading places only ever move forward.
  */
 @Suppress(
@@ -37,7 +40,8 @@ class FolderBackup @Inject constructor(
     private val settings: SettingsRepository,
     private val library: LibraryRepository,
     private val annotations: AnnotationDao,
-    private val bookmarks: BookmarkDao
+    private val bookmarks: BookmarkDao,
+    private val shelves: ShelfRepository
 ) {
     private val resolver: ContentResolver get() = context.contentResolver
 
@@ -76,12 +80,61 @@ class FolderBackup @Inject constructor(
             fetched = read(tree, settingsFile.first)?.let { settings.importSettings(it) >= 0 } ?: false
         }
         write(tree, root, SETTINGS_FILE, settingsFile?.first, settings.exportSettings())
-        val merged = existing[PROGRESS_FILE]?.let { read(tree, it.first) }?.let { mergeProgress(it) } ?: 0
-        write(tree, root, PROGRESS_FILE, existing[PROGRESS_FILE]?.first, progressText())
+        val known = library.observeBooks(LibrarySort.RECENT).first().mapTo(HashSet()) { it.id }
+        val progress = existing[PROGRESS_FILE]?.let { read(tree, it.first) }
+        val merged = progress?.let { mergeProgress(it) } ?: 0
+        val otherProgress = linesOfOthers(progress, 0, known)
+        write(tree, root, PROGRESS_FILE, existing[PROGRESS_FILE]?.first, joined(progressText(), otherProgress))
         val marksFile = existing[MARKS_FILE]
-        val marks = marksFile?.let { read(tree, it.first) }?.let { mergeMarks(it) } ?: 0
-        write(tree, root, MARKS_FILE, marksFile?.first, marksText())
+        val marksRead = marksFile?.let { read(tree, it.first) }
+        val marks = marksRead?.let { mergeMarks(it) } ?: 0
+        write(tree, root, MARKS_FILE, marksFile?.first, joined(marksText(), linesOfOthers(marksRead, 1, known)))
+        syncShelves(tree, root, existing[SHELVES_FILE]?.first, known)
         FolderSyncSummary(fetched, merged, marks)
+    }
+
+    /** [text]'s lines about books this phone doesn't have (their id at [idAt]): kept, so a new phone loses nothing. */
+    private fun linesOfOthers(text: String?, idAt: Int, known: Set<String>): List<String> =
+        text?.lines().orEmpty().filter { line ->
+            line.split('\t').getOrNull(idAt)?.let { it.isNotBlank() && it !in known } ?: false
+        }
+
+    private fun joined(mine: String, others: List<String>) =
+        (listOf(mine).filter { it.isNotEmpty() } + others).joinToString("\n")
+
+    /** Takes in the shelves and "Want to read" books the folder has and this phone doesn't, then writes its own. */
+    private suspend fun syncShelves(tree: Uri, root: String, docId: String?, known: Set<String>) {
+        val file = docId?.let { read(tree, it) }?.lines().orEmpty()
+        val written = java.io.File(context.filesDir, WRITTEN_SHELVES)
+        // Only what went to this same folder: a new folder's shelves are all news.
+        val last = runCatching { written.readLines() }.getOrDefault(emptyList())
+            .takeIf { it.firstOrNull() == tree.toString() }.orEmpty().drop(1)
+        takeIn(ShelvesBackup.additions(file, shelfLines(), last), known)
+        val lines = shelfLines() + ShelvesBackup.waiting(file, known)
+        write(tree, root, SHELVES_FILE, docId, lines.joinToString("\n"))
+        written.parentFile?.mkdirs()
+        written.writeText((listOf(tree.toString()) + shelfLines()).joinToString("\n"))
+    }
+
+    private suspend fun shelfLines(): List<String> = ShelvesBackup.lines(
+        shelves.observeShelves().first(),
+        library.observeBooks(LibrarySort.RECENT).first()
+            .mapNotNull { b -> b.intent?.let { b.id to it.name } }
+            .toMap()
+    )
+
+    private suspend fun takeIn(lines: List<String>, known: Set<String>) {
+        val rows = lines.map(ShelvesBackup::fields)
+        val ids = shelves.observeShelves().first().associateTo(HashMap()) { it.name to it.id }
+        for (row in rows.filter { it[0] == ShelvesBackup.SHELF && it[1] !in ids }) {
+            ids[row[1]] = shelves.create(row[1], ShelfColor.entries.firstOrNull { it.name == row[2] })
+        }
+        rows.filter { it[0] == ShelvesBackup.MEMBER && it[2] in known }
+            .groupBy({ it[1] }, { it[2] })
+            .forEach { (shelf, books) -> ids[shelf]?.let { shelves.addBooks(it, books) } }
+        for (row in rows.filter { it[0] == ShelvesBackup.INTENT && it[1] in known }) {
+            ReadingIntent.entries.firstOrNull { it.name == row[2] }?.let { library.setIntent(row[1], it) }
+        }
     }
 
     private suspend fun progressText(): String = library.observeBooks(LibrarySort.RECENT).first().joinToString("\n") {
@@ -234,6 +287,10 @@ class FolderBackup @Inject constructor(
         const val SETTINGS_FILE = "flowfolio-settings.txt"
         const val PROGRESS_FILE = "flowfolio-progress.txt"
         const val MARKS_FILE = "flowfolio-marks.txt"
+        const val SHELVES_FILE = "flowfolio-shelves.txt"
+
+        /** What this phone last wrote to the shelves file, under the folder it went to. */
+        const val WRITTEN_SHELVES = "sync/shelves.txt"
         const val LOCATOR = 3
         const val COLOR = 4
         const val B_CREATED = 5

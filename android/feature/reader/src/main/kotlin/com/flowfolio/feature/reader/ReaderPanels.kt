@@ -96,7 +96,8 @@ internal fun BoxScope.ReaderPanels(
     onNarratorContinuous: (Boolean) -> Unit = {},
     onNarratorVoice: (String) -> Unit = {},
     onSpeechSettings: () -> Unit = {},
-    onNarratorShown: () -> Unit = {}
+    onNarratorShown: () -> Unit = {},
+    onSleep: (SleepAfter) -> Unit = {}
 ) {
     DockPanel(panel == Panel.CONTENTS, inner = LIST_PADDING, onDismiss = onDismiss) {
         ContentsPanel(navigation, s.anchorPage, mark.all, jump) { onPanel(Panel.GO_TO) }
@@ -119,7 +120,7 @@ internal fun BoxScope.ReaderPanels(
         RibbonList(mark.all, navigation, jump)
     }
     DockPanel(panel == Panel.SETTINGS, onDismiss = onDismiss) {
-        ReaderSettingsContent(s.reflowable, s.bookFont, flow, onFlow)
+        ReaderSettingsContent(s.reflowable, s.bookFont, flow, onFlow, pdf = s.pdf)
     }
     DockPanel(panel == Panel.SEARCH, onDismiss = onDismiss) {
         ReaderSearchPanel(
@@ -147,9 +148,13 @@ internal fun BoxScope.ReaderPanels(
             onNarratorContinuous,
             onNarratorVoice,
             onSpeechSettings,
-            onNarratorShown
+            onNarratorShown,
+            narrator.sleep,
+            narrator.chapters,
+            onSleep
         )
     }
+    DockPanel(panel == Panel.LIGHT, onDismiss = onDismiss) { LightPanel() }
 }
 
 /** Narrator Mode's state, collected in [ReadyReader] and passed to [ReaderNarratorPanel] (Phase 6 M3). */
@@ -159,7 +164,10 @@ internal data class NarratorUi(
     val continuous: Boolean = true,
     val voices: List<NarratorVoice> = emptyList(),
     val voice: String? = null,
-    val error: String? = null
+    val error: String? = null,
+    val sleep: SleepTimer = SleepTimer(),
+    /** The book's contents say where its chapters start, so reading can stop at the end of one. */
+    val chapters: Boolean = false
 )
 
 /** `.rpanel` Contents (ADR-0052): the book's contents, and its ribbons under a second tab. */

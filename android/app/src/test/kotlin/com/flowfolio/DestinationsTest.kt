@@ -10,14 +10,18 @@ class DestinationsTest {
     @Test
     fun theShellHasFiveTabsWithSettingsLast() {
         assertEquals(
-            listOf(TopLevel.Library, TopLevel.Shelves, TopLevel.Notebook, TopLevel.Tools, TopLevel.Settings),
+            listOf(TopLevel.Home, TopLevel.Library, TopLevel.Notebook, TopLevel.Tools, TopLevel.Settings),
             TopLevel.entries.toList()
         )
     }
 
     @Test
     fun tabsAreFoundWhateverTheirArguments() {
+        assertEquals(TopLevel.Home, TopLevel.of("home"))
         assertEquals(TopLevel.Library, TopLevel.of("library"))
+        assertEquals(TopLevel.Library, TopLevel.of(Destinations.SHELVES))
+        assertEquals(TopLevel.Notebook, TopLevel.of(Destinations.STATS))
+        assertEquals(TopLevel.Notebook, TopLevel.of(Destinations.FLASHCARDS))
         assertEquals(TopLevel.Notebook, TopLevel.of(Destinations.NOTEBOOK))
         assertEquals(TopLevel.Notebook, TopLevel.of("notebook?section=WORDS"))
         assertEquals(TopLevel.Settings, TopLevel.of("settings"))

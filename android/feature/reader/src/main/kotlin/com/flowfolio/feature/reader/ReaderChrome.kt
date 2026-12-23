@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -259,7 +260,18 @@ private fun TopBar(
                     panel == Panel.MARK
             )
         }
-        Box(Modifier.reveal(3)) { MoreMenu(actions, button) }
+        FlowFolioIconButton(
+            onClick = { actions.onPanel(Panel.LIGHT) },
+            Modifier.reveal(3).testTag(ReaderTestTags.LIGHT),
+            glass = true,
+            size = button,
+            tooltip = stringResource(R.string.reader_light)
+        ) {
+            val on = panel == Panel.LIGHT
+            val color = if (on) FlowFolio.palette.accent else FlowFolio.palette.text
+            FlowFolioGlyph(Glyph.Sun, null, color = color, size = button * GLYPH_SHARE)
+        }
+        Box(Modifier.reveal(4)) { MoreMenu(actions, button) }
     }
 }
 
@@ -311,7 +323,7 @@ private fun ToolDock(actions: ChromeActions, panel: Panel) {
 
 /**
  * The six reading tools (`.tools`, ADR-0052): Contents, Search, Aa, Listen, Notebook and Words, as icons with their
- * names in tooltips, spread across the dock. The tool whose panel is open sits on the soft accent.
+ * names under them, spread across the dock. The tool whose panel is open sits on the soft accent.
  */
 @Composable
 private fun ToolRow(actions: ChromeActions, panel: Panel, modifier: Modifier = Modifier) {
@@ -325,7 +337,7 @@ private fun ToolRow(actions: ChromeActions, panel: Panel, modifier: Modifier = M
         DockTool(
             Panel.SETTINGS,
             Glyph.TextSize,
-            R.string.reader_settings_button,
+            R.string.reader_look,
             ReaderTestTags.SETTINGS,
             panel,
             actions,
@@ -369,7 +381,7 @@ private fun DockTool(
     val name = stringResource(label)
     val fill by animateColorAsState(if (on) p.accentSoft else Color.Transparent, Motion.colorSpec(), label = "toolFill")
     FlowFolioTooltip(name) {
-        Box(
+        Column(
             Modifier
                 .then(coachSpotOf(open)?.let { Modifier.coachSpot(it) } ?: Modifier)
                 .reveal(order)
@@ -379,9 +391,24 @@ private fun DockTool(
                 .clickable(role = androidx.compose.ui.semantics.Role.Button) { actions.onPanel(open) }
                 .semantics { contentDescription = name }
                 .testTag(tag),
-            contentAlignment = Alignment.Center
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            FlowFolioGlyph(glyph, null, color = if (on) p.accent else p.ink2, size = 21.dp, glow = false)
+            FlowFolioGlyph(glyph, null, color = if (on) p.accent else p.ink2, size = 20.dp, glow = false)
+            // The button already says its name to a screen reader.
+            Text(
+                name,
+                style = FlowFolioType.body.copy(
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    color = if (on) p.accent else p.ink2,
+                    fontWeight = FontWeight.Medium
+                ),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
         }
     }
 }
@@ -727,9 +754,9 @@ private val DETOUR_GLYPH = 15.dp
 private const val DETOUR_DIM = 0.3f
 private const val DETOUR_PULSE_MS = 900
 
-private val TOOL_WIDTH = 46.dp
+private val TOOL_WIDTH = 50.dp
 private val CHAPTER_MAX = 260.dp
-private val TOOL_HEIGHT = 44.dp
+private val TOOL_HEIGHT = 48.dp
 private val DOCK_RADIUS = 26.dp
 
 /** The dock tools the coach marks point at. */

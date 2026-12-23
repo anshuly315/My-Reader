@@ -42,13 +42,15 @@ import kotlinx.coroutines.withContext
  * drawn as images for the page cache. Another pane (fold, unfold, spreads on or off) or other text settings (M3) lay
  * the book out again; positions are kept as [Locator]s so the reader stays on the same text.
  */
-@Suppress("TooManyFunctions") // the open book's one place for layout, drawing, links and islands
+@Suppress("TooManyFunctions", "LongParameterList") // the open book's one place for layout, drawing, links and islands
 internal class EpubSession private constructor(
     val opened: OpenedEpub,
     private val book: ReflowBook,
     private val heading: android.graphics.Typeface?,
     /** The reading fonts, loaded once each when first used (null: the system serif). */
     private val fonts: (ReadingFont) -> android.graphics.Typeface?,
+    /** The reader's own font files by name; null when a file is gone (the text is then in its reading font). */
+    private val ownFonts: (String) -> android.graphics.Typeface?,
     /** Where islands are kept on disk ([IslandStore]), all books. */
     private val islandRoot: java.io.File,
     /** The book's own body font (ADR-0030), or null when it ships none: "Book's font" is then Literata. */
@@ -157,16 +159,13 @@ internal class EpubSession private constructor(
                     bodyPx = bodyPx,
                     locale = book.locale,
                     heading = heading,
-                    body = if (text.font ==
-                        ReadingFont.BOOK
-                    ) {
-                        bookFont ?: fonts(ReadingFont.LITERATA)
-                    } else {
-                        fonts(text.font)
-                    },
+                    body = text.ownFont?.let(ownFonts)
+                        ?: bookFont.takeIf { text.font == ReadingFont.BOOK && text.ownFont == null }
+                        ?: fonts(text.font),
                     lineSpacing = text.lineSpacing.factor,
                     justify = text.justify,
                     hyphenate = text.hyphenate,
+                    paragraphSpacing = text.paragraphs.factor,
                     code = CODE_COLORS
                 )
                 val store = IslandStore(islandRoot, opened.book.id, bodyPx, spec.width)
@@ -524,12 +523,14 @@ internal class EpubSession private constructor(
             opened: OpenedEpub,
             heading: android.graphics.Typeface?,
             fonts: (ReadingFont) -> android.graphics.Typeface?,
+            ownFonts: (String) -> android.graphics.Typeface?,
             islandRoot: java.io.File
         ): EpubSession = withContext(Dispatchers.Default) {
             val started = android.os.SystemClock.elapsedRealtime()
             val book = ReflowBook(opened.archive, opened.pkg)
             android.util.Log.i("FlowFolioLayout", "parsed in ${android.os.SystemClock.elapsedRealtime() - started} ms")
-            EpubSession(opened, book, heading, fonts, islandRoot, runCatching { BookTypeface.load(opened) }.getOrNull())
+            val bookFont = runCatching { BookTypeface.load(opened) }.getOrNull()
+            EpubSession(opened, book, heading, fonts, ownFonts, islandRoot, bookFont)
         }
 
         fun colorsOf(tone: PageTone): PageColors {

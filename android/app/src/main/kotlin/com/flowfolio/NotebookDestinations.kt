@@ -20,10 +20,16 @@ import com.flowfolio.core.designsystem.clearOfChrome
 import com.flowfolio.feature.library.AnnotationsScreen
 import com.flowfolio.feature.library.BookmarksScreen
 import com.flowfolio.feature.library.DictionaryScreen
+import com.flowfolio.feature.library.FlashcardsScreen
+import com.flowfolio.feature.library.HomeLinks
+import com.flowfolio.feature.library.HomeScreen
 import com.flowfolio.feature.library.LibraryFilter
+import com.flowfolio.feature.library.LibraryViewModel
 import com.flowfolio.feature.library.NotebookBookScreen
 import com.flowfolio.feature.library.NotebookHome
 import com.flowfolio.feature.library.NotebookSection
+import com.flowfolio.feature.library.ShelvesScreen
+import com.flowfolio.feature.library.StatsScreen
 
 /**
  * The Notebook tab (ADR-0052): every book's marks, counted once ([com.flowfolio.core.data.MarkCounts]).
@@ -41,7 +47,57 @@ internal fun NavGraphBuilder.notebookDestination(nav: NavHostController) = compo
 ) {
     CompositionLocalProvider(LocalDestinationScope provides this) {
         ScreenEntrance {
-            NotebookHome(onOpenBook = { book, kind -> nav.navigate(Destinations.notebookBook(book.id, kind)) })
+            NotebookHome(
+                onOpenBook = { book, kind -> nav.navigate(Destinations.notebookBook(book.id, kind)) },
+                onStats = { nav.navigate(Destinations.STATS) },
+                onFlashcards = { nav.navigate(Destinations.FLASHCARDS) }
+            )
+        }
+    }
+}
+
+/** The reading statistics and the flashcards, from the Notebook and from Home. */
+internal fun NavGraphBuilder.readingPages(nav: NavHostController) {
+    composable(Destinations.STATS) { ScreenEntrance { StatsScreen(onBack = { nav.popBackStack() }) } }
+    composable(Destinations.FLASHCARDS) { ScreenEntrance { FlashcardsScreen(onBack = { nav.popBackStack() }) } }
+}
+
+/** Home, on the Library's own view model. */
+internal fun NavGraphBuilder.homeDestination(nav: NavHostController, library: LibraryViewModel) =
+    composable(TopLevel.Home.route) {
+        CompositionLocalProvider(LocalDestinationScope provides this) {
+            ScreenEntrance {
+                HomeScreen(
+                    HomeLinks(
+                        onOpenDetails = { book, origin -> nav.navigate(Routes.details(book.id, origin)) },
+                        onRead = { book -> nav.navigate(Routes.reader(book.id)) },
+                        onLibrary = { filter ->
+                            library.onFilter(filter)
+                            nav.switchTo(TopLevel.Library)
+                        },
+                        onStats = { nav.navigate(Destinations.STATS) },
+                        onFlashcards = { nav.navigate(Destinations.FLASHCARDS) },
+                        onDiscover = { nav.navigate(Routes.DISCOVER) },
+                        onBookmarks = { nav.navigate(Destinations.notebookBook(it.id, MarkKind.BOOKMARK)) },
+                        onAnnotations = { nav.navigate(Destinations.notebookBook(it.id, MarkKind.HIGHLIGHT)) },
+                        onDictionary = { nav.navigate(Destinations.notebookBook(it.id, MarkKind.WORD)) }
+                    ),
+                    library
+                )
+            }
+        }
+    }
+
+/** The shelves, beside the books in the Library tab; Back and "Books" both lead back to them. */
+internal fun NavGraphBuilder.shelvesDestination(nav: NavHostController) = composable(Destinations.SHELVES) {
+    CompositionLocalProvider(LocalDestinationScope provides this) {
+        ScreenEntrance {
+            ShelvesScreen(
+                onOpenShelf = { id -> nav.navigate(Routes.shelf(id)) },
+                onOpenBooks = {
+                    if (!nav.popBackStack(TopLevel.Library.route, inclusive = false)) nav.switchTo(TopLevel.Library)
+                }
+            )
         }
     }
 }

@@ -26,6 +26,7 @@ import com.flowfolio.core.model.Bookmark
 import com.flowfolio.core.model.FlowStatus
 import com.flowfolio.core.model.HighlightColor
 import com.flowfolio.core.model.NarratorSkip
+import com.flowfolio.core.model.Options
 import com.flowfolio.core.model.OutlineEntry
 import com.flowfolio.core.model.PageLabels
 import com.flowfolio.core.model.PageRect
@@ -38,6 +39,7 @@ import com.flowfolio.core.model.atmosphereInForce
 import com.flowfolio.core.pdf.PageText
 import com.flowfolio.core.pdf.PdfDocument
 import com.flowfolio.core.pdf.PdfException
+import com.flowfolio.core.pdf.ViewedPdfDocument
 import com.flowfolio.core.reflow.CodeFace
 import com.flowfolio.core.reflow.Locator
 import com.flowfolio.core.voice.SpeechSegment
@@ -93,10 +95,14 @@ sealed interface ReaderState {
         val tone: PageTone = PageTone.PRINTED,
         /** How pages turn. */
         val turn: PageTurn = PageTurn.CURL,
+        /** Pages change at once, with nothing sliding (the E-Ink look). */
+        val instantTurns: Boolean = false,
         /** Width / height of the page in view, for sizing pages not rendered yet (Scroll). */
         val pageAspect: Float = ReaderViewModel.LETTER_ASPECT,
         /** The pages are laid out by FlowFolio (an EPUB): a pinch sets the text size instead of zooming the page. */
         val reflowable: Boolean = false,
+        /** The pages are a PDF's own: their margins can be cut away and they can be turned. */
+        val pdf: Boolean = false,
         /** An EPUB's pages as Scroll shows them, one continuous column of text; null for PDFs. */
         val scrollBands: ScrollBands? = null,
         /** The open EPUB's own body font (ADR-0030), shown on the "Book's font" card; null when it ships none. */
@@ -188,6 +194,14 @@ class ReaderViewModel @Inject constructor(
 
     private var opened: OpenedBook? = null
 
+    /** The open PDF as it is shown: its margins cut away or its pages turned, when the reader asked for that. */
+    private var viewed: ViewedPdfDocument? = null
+
+    /** How this book's PDF pages are shown (turns and crop), and a count raised whenever that changes. */
+    private var pdfView = Options.PdfView()
+    private val _pdfViewRevision = MutableStateFlow(0)
+    internal val pdfViewRevision: StateFlow<Int> = _pdfViewRevision.asStateFlow()
+
     /** Page thumbnails for the riffle scrubber's loupe (ADR-0022), once the book is open. */
     internal var thumbnails: ReaderThumbnails? = null
         private set
@@ -240,7 +254,7 @@ class ReaderViewModel @Inject constructor(
     internal val epubArchive get() = epub?.takeIf { it.islands.any }?.opened?.archive
 
     /** The open document (for page text when selecting); null until the book is open. */
-    internal val document: PdfDocument? get() = opened?.document
+    internal val document: PdfDocument? get() = viewed
 
     private val _layoutRevision = MutableStateFlow(0)
 
@@ -274,7 +288,19 @@ class ReaderViewModel @Inject constructor(
 
     /** The book's highlights placed in the current layout near [pages] (EPUBs); a PDF's stay as they are. */
     internal suspend fun place(all: List<Annotation>, pages: Set<Int>): Placement =
-        epub?.place(all, pages) ?: Placement(all, emptyList(), exact = true)
+        epub?.place(all, pages) ?: Placement(shownOnPdf(all, pages), emptyList(), exact = true)
+
+    /** A PDF's highlights near [pages] where its cut or turned pages show them; stored ones are on the printed page. */
+    private suspend fun shownOnPdf(all: List<Annotation>, pages: Set<Int>): List<Annotation> {
+        val doc = viewed?.takeIf { pdfView != Options.PdfView() } ?: return all
+        return all.map { a ->
+            if (a.page in pages && a.page < doc.pageCount) a.copy(rects = doc.toShown(a.page, a.rects)) else a
+        }
+    }
+
+    /** [rects] on [page] as shown, where they are on the printed page: what a new highlight is stored with. */
+    internal suspend fun printedRects(page: Int, rects: List<PageRect>): List<PageRect> =
+        viewed?.toPrinted(page, rects) ?: rects
 
     /** Ribbons on the pages now showing their text (EPUBs); a PDF's stay as they are. */
     internal suspend fun placeRibbons(marks: List<Bookmark>): List<Bookmark> = epub?.placeRibbons(marks) ?: marks
@@ -349,6 +375,7 @@ class ReaderViewModel @Inject constructor(
                 settings = it
                 _userSettings.value = it
                 playAmbience(it)
+                applyPdfView()
                 publishReady()
                 replan()
             }
@@ -356,6 +383,24 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun submitPassword(password: String) = open(password)
+
+    /** Shows the PDF's pages as this book is set to (Aa → Page): cut, turned, or as printed again. */
+    private fun applyPdfView() {
+        val wanted = Options.pdfView(settings.options, bookId)
+        val doc = viewed
+        if (wanted == pdfView || doc == null) return
+        pdfView = wanted
+        doc.show(wanted.turns, wanted.crop)
+        // Part of every page's key, so a picture of the old view is never shown for the new one.
+        _pdfViewRevision.update { it + 1 }
+        sizes.clear()
+        tileCache?.clear()
+        thumbnails?.clear()
+        spokenPlaces.clear()
+        _searchHighlight.value = null
+        _links.value = emptyMap()
+        _layoutRevision.update { it + 1 }
+    }
 
     private fun open(password: String?, view: Boolean? = null) {
         viewModelScope.launch {
@@ -380,9 +425,13 @@ class ReaderViewModel @Inject constructor(
                 return@launch
             }
             opened = book
-            val pageSource = PdfPageSource(book.document)
+            val shown = ViewedPdfDocument(book.document)
+            pdfView = Options.pdfView(settings.options, bookId)
+            shown.show(pdfView.turns, pdfView.crop)
+            viewed = shown
+            val pageSource = PdfPageSource(shown)
             thumbnails = ReaderThumbnails(viewModelScope) { page, size, tone ->
-                pageSource.render(PageKey(page, size, tone))
+                pageSource.render(PageKey(page, size, tone, layout = _pdfViewRevision.value))
             }
             loadCover(book.book.coverPath)
             source = pageSource
@@ -437,6 +486,7 @@ class ReaderViewModel @Inject constructor(
         source = null
         opened?.document?.close()
         opened = null
+        viewed = null
         epub?.close()
         epub = null
         fixed?.close()
@@ -481,7 +531,13 @@ class ReaderViewModel @Inject constructor(
             val heading = runCatching { context.resources.getFont(DesignR.font.fraunces) }.getOrNull()
             // Code in the app's own monospaced face (JetBrains Mono): the phone's may not be monospaced.
             runCatching { context.resources.getFont(DesignR.font.code_jetbrains_mono) }.getOrNull()?.let(CodeFace::use)
-            EpubSession.open(opened, heading, ::readingFont, java.io.File(context.cacheDir, ISLAND_DIR))
+            EpubSession.open(
+                opened,
+                heading,
+                ::readingFont,
+                { com.flowfolio.core.designsystem.OwnFonts.typeface(context, it) },
+                java.io.File(context.cacheDir, ISLAND_DIR)
+            )
         } catch (_: FileNotFoundException) {
             _state.value = ReaderState.Failed(missingFile = true, epub = true)
             return
@@ -974,6 +1030,36 @@ class ReaderViewModel @Inject constructor(
     private val _narratorError = MutableStateFlow<String?>(null)
     internal val narratorError: StateFlow<String?> = _narratorError.asStateFlow()
 
+    private val _sleepTimer = MutableStateFlow(SleepTimer())
+
+    /** When reading aloud stops by itself. It counts on while paused, and is spent once it has stopped the voice. */
+    internal val sleepTimer: StateFlow<SleepTimer> = _sleepTimer.asStateFlow()
+    private var sleepJob: Job? = null
+
+    internal fun setSleepTimer(after: SleepAfter) {
+        sleepJob?.cancel()
+        _sleepTimer.value = SleepTimer(after, after.minutes)
+        if (after.minutes > 0) {
+            sleepJob = viewModelScope.launch {
+                val until = android.os.SystemClock.elapsedRealtime() + after.minutes * Sleep.MINUTE_MS
+                while (true) {
+                    val left = until - android.os.SystemClock.elapsedRealtime()
+                    if (left <= 0) break
+                    _sleepTimer.value = SleepTimer(after, Sleep.minutes(left))
+                    delay(Sleep.untilNextMinute(left))
+                }
+                _sleepTimer.value = SleepTimer()
+                if (_narrating.value) stopNarration()
+            }
+        }
+        // The next page may already be waiting to be read, or held back, for the timer chosen before.
+        if (_narrating.value && _narratorContinuous.value) prefetchNextNarratorPage(anchorPage)
+    }
+
+    /** The timer stops at the end of the chapter, and going on from [from] to [to] would leave it. */
+    private fun sleepsBefore(from: Int, to: Int): Boolean = _sleepTimer.value.after == SleepAfter.CHAPTER &&
+        Sleep.endsChapter(_navigation.value.outline, from, to)
+
     fun toggleNarration() {
         if (_narrating.value) stopNarration() else startNarration()
     }
@@ -1176,7 +1262,8 @@ class ReaderViewModel @Inject constructor(
                         advanceOrStop(finishedPage)
                     }
                 )
-                if (_narratorContinuous.value && nextPage != null && !stitchedNext.isNullOrBlank()) {
+                val queue = _narratorContinuous.value && nextPage != null && !sleepsBefore(page, nextPage)
+                if (queue && !stitchedNext.isNullOrBlank()) {
                     val nextSegments = prepareStitchedSegments(nextPage, stitchedNext)
                     narratorSegments[nextPage] = nextSegments
                     spokenPlaces.remove(nextPage)
@@ -1206,7 +1293,8 @@ class ReaderViewModel @Inject constructor(
         nextPrefetchJob?.cancel()
         nextPrefetchJob = viewModelScope.launch {
             val nextPage = findNextReadablePage(currentPage + 1)
-            if (nextPage == null || !_narrating.value || !_narratorContinuous.value) {
+            val stop = nextPage == null || sleepsBefore(currentPage, nextPage)
+            if (stop || !_narrating.value || !_narratorContinuous.value) {
                 narrator?.setNextPage(null)
                 return@launch
             }
@@ -1261,11 +1349,19 @@ class ReaderViewModel @Inject constructor(
         pageReadJob = viewModelScope.launch {
             val next = findNextReadablePage(page + 1)
             if (next != null && _narrating.value) {
-                autoAdvanceToPage(next)
+                if (sleepsBefore(page, next)) sleepAt(next) else autoAdvanceToPage(next)
             } else {
                 _narrating.value = false
             }
         }
+    }
+
+    /** The chapter is over: stops, on the next chapter's first page, where Play goes on another day. */
+    private fun sleepAt(next: Int) {
+        _sleepTimer.value = SleepTimer()
+        stopNarration()
+        goToPage(next)
+        publishNowPlaying()
     }
 
     private suspend fun findNextReadablePage(startPage: Int): Int? {
@@ -1369,6 +1465,7 @@ class ReaderViewModel @Inject constructor(
         val layout = layoutFor(viewport)
         val coverAlone = settings.spreadCoverAlone
         val spread = layout == ReaderLayout.SPREAD
+        val eInk = Options.eInk(settings.options)
         val unit = unitOverride ?: if (spread) Spreads.unitOf(anchorPage, coverAlone) else anchorPage
         _state.update {
             ReaderState.Ready(
@@ -1379,14 +1476,20 @@ class ReaderViewModel @Inject constructor(
                 unitCount = if (spread) Spreads.unitCount(pageCount, coverAlone) else pageCount,
                 anchorPage = anchorPage,
                 coverAlone = coverAlone,
-                tone = settings.paperStyle.tone(
-                    appDark = viewport?.dark == true,
-                    rustic = settings.appStyle == AppStyle.RUSTIC
-                ),
-                turn = settings.pageTurn,
+                tone = if (eInk) {
+                    PageTone.E_INK
+                } else {
+                    settings.paperStyle.tone(
+                        appDark = viewport?.dark == true,
+                        rustic = settings.appStyle == AppStyle.RUSTIC
+                    )
+                },
+                turn = if (eInk && settings.pageTurn == PageTurn.CURL) PageTurn.SLIDE else settings.pageTurn,
+                instantTurns = eInk,
                 pageAspect = session?.pane?.let { it.width.toFloat() / it.height }
                     ?: sizes[anchorPage]?.let { it.widthPt / it.heightPt } ?: LETTER_ASPECT,
                 reflowable = session != null,
+                pdf = opened != null,
                 scrollBands = session?.scrollBands,
                 bookFont = session?.bookFont
             )
@@ -1398,13 +1501,13 @@ class ReaderViewModel @Inject constructor(
         val ready = _state.value as? ReaderState.Ready
         val v = viewport
         val session = epub
-        val book = opened
+        val shown = viewed
         val fixedSource = fixed
         when {
             ready == null || v == null -> Unit
             session != null -> if (!ensureEpubLayout()) planEpub(ready, session)
             fixedSource != null -> planFixed(ready, v)
-            book != null -> planPdf(ready, v, book)
+            shown != null -> planPdf(ready, v, shown)
         }
     }
 
@@ -1430,7 +1533,7 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    private fun planPdf(ready: ReaderState.Ready, v: Viewport, book: OpenedBook) {
+    private fun planPdf(ready: ReaderState.Ready, v: Viewport, shown: ViewedPdfDocument) {
         planJob?.cancel()
         planJob = viewModelScope.launch {
             val spread = ready.layout == ReaderLayout.SPREAD
@@ -1447,17 +1550,17 @@ class ReaderViewModel @Inject constructor(
             val keys = pages.mapNotNull { page ->
                 val size = sizes.getOrPut(page) {
                     try {
-                        book.document.pageSize(page)
+                        shown.pageSize(page)
                     } catch (_: PdfException) {
                         return@mapNotNull null
                     }
                 }
-                PageKey(page, size.fitInside(paneWidth, paneHeight), ready.tone)
+                PageKey(page, size.fitInside(paneWidth, paneHeight), ready.tone, layout = _pdfViewRevision.value)
             }
             wanted = keys
             currentKeys.value = keys.associateBy { it.page }
             cache?.request(keys, newBudgetBytes = minOf(keys.sumOf { it.size.argbBytes }, MAX_CACHE_BYTES))
-            loadLinks(book, pages)
+            loadLinks(shown, pages)
         }
     }
 
@@ -1558,10 +1661,10 @@ class ReaderViewModel @Inject constructor(
     }
 
     /** Links are small; once read for a page they are kept for the session. */
-    private suspend fun loadLinks(book: OpenedBook, pages: List<Int>) {
+    private suspend fun loadLinks(shown: ViewedPdfDocument, pages: List<Int>) {
         for (page in pages) {
             if (page in _links.value) continue
-            val found = runCatching { book.document.links(page) }.getOrDefault(emptyList())
+            val found = runCatching { shown.links(page) }.getOrDefault(emptyList())
             _links.update { it + (page to found.mapNotNull { link -> link.toReaderLink() }) }
         }
     }

@@ -11,4 +11,5 @@
     <string name="flow_carry_title">Converting your changes</string>
     <string name="flow_carry_body">This takes a little while and happens in the background, so you can keep reading. You\'ll get a notification when your highlights, notes and bookmarks are across.</string>
     <string name="flow_carry_ok">Got it</string>
+    <string name="own_font_refused">That file isn’t a font this phone can show. Choose a .ttf or .otf file.</string>
 </resources>

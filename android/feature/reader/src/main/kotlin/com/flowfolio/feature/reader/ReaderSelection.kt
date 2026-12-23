@@ -98,6 +98,8 @@ internal class PageTexts(private val load: suspend (Int) -> PageText?) {
 
     suspend fun get(page: Int): PageText? = cache[page] ?: load(page)?.also { cache[page] = it }
 
+    fun clear() = cache.clear()
+
     private companion object {
         const val CACHED = 6
         const val LOAD_FACTOR = 0.75f

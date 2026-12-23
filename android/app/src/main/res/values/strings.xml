@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Pagewell</string>
     <string name="tab_library">Library</string>
-    <string name="tab_shelves">Shelves</string>
+    <string name="tab_home">Home</string>
     <string name="tab_notebook">Notebook</string>
     <string name="tab_tools">Tools</string>
     <string name="tab_settings">Settings</string>

@@ -67,7 +67,7 @@ class PdfiumConversionSource private constructor(private val handle: Long, overr
         val pageH = (size[1] * scale).toInt().coerceIn(1, MAX_RENDER_PX)
         val page = Bitmap.createBitmap(pageW, pageH, Bitmap.Config.ARGB_8888)
         try {
-            val ok = call { PdfiumNative.nativeRender(handle, index, page, pageW, pageH, 0, 0, 0, 0, 0) }
+            val ok = call { PdfiumNative.nativeRender(handle, index, page, pageW, pageH, 0, 0, 0, 0, 0, 0) }
             if (!ok) throw PdfException.PageError(index)
             return crops.map { crop ->
                 val r = crop.box

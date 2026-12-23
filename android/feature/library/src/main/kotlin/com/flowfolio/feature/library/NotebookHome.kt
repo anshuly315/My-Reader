@@ -74,7 +74,12 @@ import com.flowfolio.core.model.Book
  */
 @Suppress("LongMethod")
 @Composable
-fun NotebookHome(onOpenBook: (Book, MarkKind?) -> Unit, viewModel: NotebookViewModel = hiltViewModel()) {
+fun NotebookHome(
+    onOpenBook: (Book, MarkKind?) -> Unit,
+    onStats: () -> Unit = {},
+    onFlashcards: () -> Unit = {},
+    viewModel: NotebookViewModel = hiltViewModel()
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val insets = WindowInsets.safeDrawing.asPaddingValues()
@@ -146,6 +151,24 @@ fun NotebookHome(onOpenBook: (Book, MarkKind?) -> Unit, viewModel: NotebookViewM
                 }
                 KindChips(state.totals, state.filter, viewModel::onFilter, Modifier.padding(top = 14.dp, bottom = 6.dp))
             }
+        }
+        item(key = "stats") {
+            LinkCard(
+                Glyph.Bars,
+                stringResource(R.string.reading_stats_title),
+                stringResource(R.string.reading_stats_detail),
+                onStats,
+                Modifier.reveal(1)
+            )
+        }
+        item(key = "cards") {
+            LinkCard(
+                Glyph.Cards,
+                stringResource(R.string.flashcards_title),
+                stringResource(R.string.flashcards_detail),
+                onFlashcards,
+                Modifier.reveal(1)
+            )
         }
         if (!state.loading && state.books.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {

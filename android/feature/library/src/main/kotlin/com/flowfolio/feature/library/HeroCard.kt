@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -98,20 +100,25 @@ internal fun ContinueReadingCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 7.dp)) {
-                    Text(
-                        stringResource(
-                            R.string.hero_where,
-                            (book.lastPage ?: 0) + 1,
-                            "%,d".format(book.pageCount)
-                        ),
-                        style = FlowFolioType.body.copy(fontSize = 12.5.sp, color = p.ink2),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        stringResource(R.string.hero_percent, (book.progress * 100).roundToInt()),
-                        style = FlowFolioType.body.copy(fontSize = 12.5.sp, color = p.ink2)
-                    )
+                // An EPUB not yet laid out on this phone has no page count: no figures rather than wrong ones.
+                if (book.pageCount > 0) {
+                    Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 7.dp)) {
+                        Text(
+                            stringResource(
+                                R.string.hero_where,
+                                (book.lastPage ?: 0) + 1,
+                                "%,d".format(book.pageCount)
+                            ),
+                            style = FlowFolioType.body.copy(fontSize = 12.5.sp, color = p.ink2),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            stringResource(R.string.hero_percent, (book.progress * 100).roundToInt()),
+                            style = FlowFolioType.body.copy(fontSize = 12.5.sp, color = p.ink2)
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.height(16.dp))
                 }
                 FlowFolioProgressBar(book.progress.coerceAtLeast(MIN_SHOWN))
                 // Owner, 2026-11-10: unfolded, Details sits on Resume's line rather than wrapping under it.

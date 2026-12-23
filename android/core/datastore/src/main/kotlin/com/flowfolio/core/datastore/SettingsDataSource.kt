@@ -94,13 +94,11 @@ class SettingsDataSource @Inject constructor(private val store: DataStore<Prefer
     private fun readerText(p: Preferences): ReaderText {
         val d = ReaderText()
         return ReaderText(
-            font = p[TEXT_FONT].toEnum(d.font),
             sizeSp = p[TEXT_SIZE]?.coerceIn(ReaderText.MIN_SIZE_SP, ReaderText.MAX_SIZE_SP) ?: d.sizeSp,
-            lineSpacing = p[TEXT_SPACING].toEnum(d.lineSpacing),
             margins = p[TEXT_MARGINS].toEnum(d.margins),
             justify = p[TEXT_JUSTIFY] ?: d.justify,
             hyphenate = p[TEXT_HYPHENATE] ?: d.hyphenate
-        )
+        ).withFont(p[TEXT_FONT]).withSpacing(p[TEXT_SPACING])
     }
 
     suspend fun setAppStyle(style: AppStyle) {
@@ -113,9 +111,9 @@ class SettingsDataSource @Inject constructor(private val store: DataStore<Prefer
 
     suspend fun setReaderText(text: ReaderText) {
         store.edit {
-            it[TEXT_FONT] = text.font.name
+            it[TEXT_FONT] = text.fontCode
             it[TEXT_SIZE] = text.sizeSp.coerceIn(ReaderText.MIN_SIZE_SP, ReaderText.MAX_SIZE_SP)
-            it[TEXT_SPACING] = text.lineSpacing.name
+            it[TEXT_SPACING] = text.spacingCode
             it[TEXT_MARGINS] = text.margins.name
             it[TEXT_JUSTIFY] = text.justify
             it[TEXT_HYPHENATE] = text.hyphenate

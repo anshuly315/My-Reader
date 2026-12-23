@@ -126,6 +126,8 @@ internal data class BookRowActions(
     /** Makes a book a favourite, or not; marks it finished, or not (owner, M3T2). */
     val onFavorite: ((Book) -> Unit)? = null,
     val onFinished: ((Book) -> Unit)? = null,
+    /** Puts a book on the "Want to read" list, or takes it off; null hides the menu entry. */
+    val onWanted: ((Book) -> Unit)? = null,
     /** Select mode (owner, 2026-10-22); null where books cannot be selected. */
     val selection: Selection? = null,
     val onDeleteChosen: () -> Unit = {},
@@ -189,6 +191,7 @@ fun ShelfPageScreen(
         onFlow = rememberDynamicFlowSwitch(viewModel),
         onFavorite = viewModel::toggleFavorite,
         onFinished = viewModel::toggleFinished,
+        onWanted = viewModel::toggleWanted,
         selection = selection,
         onDeleteChosen = { confirmBulk = true },
         folders = FolderActions(

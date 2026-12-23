@@ -72,6 +72,7 @@ import com.flowfolio.core.designsystem.FlowFolioMenuDivider
 import com.flowfolio.core.designsystem.FlowFolioPill
 import com.flowfolio.core.designsystem.FlowFolioPrimaryButton
 import com.flowfolio.core.designsystem.FlowFolioProgressBar
+import com.flowfolio.core.designsystem.FlowFolioSegmented
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalCoverFlights
@@ -104,7 +105,9 @@ internal fun LibraryHeader(
     actions: LibraryActions,
     modifier: Modifier = Modifier,
     /** Whether "Select" shows in the sort and view menu: there are books under the chip to choose from. */
-    canSelect: Boolean = false
+    canSelect: Boolean = false,
+    /** The reading goal's button: where no goal ring shows on the page. */
+    goalButton: Boolean = !wide
 ) {
     Row(modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -121,7 +124,7 @@ internal fun LibraryHeader(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!state.libraryEmpty) {
-                if (!wide) {
+                if (goalButton) {
                     FlowFolioIconButton(
                         onClick = actions.onReadingGoal,
                         tooltip = stringResource(R.string.action_reading_goal),
@@ -255,6 +258,7 @@ private val LibraryFilter.glyph: Glyph
     get() = when (this) {
         LibraryFilter.ALL -> Glyph.Library
         LibraryFilter.IN_PROGRESS -> Glyph.Hourglass
+        LibraryFilter.WANT_TO_READ -> Glyph.Bookmark
         LibraryFilter.NOT_STARTED -> Glyph.Book
         LibraryFilter.FINISHED -> Glyph.Select
         LibraryFilter.FAVORITES -> Glyph.Star
@@ -268,6 +272,7 @@ private val LibraryFilter.label: Int
     get() = when (this) {
         LibraryFilter.ALL -> R.string.filter_all
         LibraryFilter.IN_PROGRESS -> R.string.filter_in_progress
+        LibraryFilter.WANT_TO_READ -> R.string.intent_want_to_read
         LibraryFilter.NOT_STARTED -> R.string.filter_not_started
         LibraryFilter.FINISHED -> R.string.filter_finished
         LibraryFilter.FAVORITES -> R.string.filter_favorites
@@ -363,3 +368,15 @@ private const val SEARCH_FILL = 0.6f
 internal val BOOK_SPINE_ROOM = 8.dp
 
 private val TITLE_MIN_SP = 34.sp
+
+/** The Library's two pages: its books, and the shelves they stand on. */
+internal enum class LibraryPart { BOOKS, SHELVES }
+
+/** The switch between the Library's books and its shelves; [onOther] opens the one not showing. */
+@Composable
+internal fun LibraryParts(shown: LibraryPart, onOther: () -> Unit, modifier: Modifier = Modifier) = FlowFolioSegmented(
+    listOf(stringResource(R.string.stats_books), stringResource(R.string.shelves_title)),
+    shown.ordinal,
+    { if (it != shown.ordinal) onOther() },
+    modifier = modifier.testTag(LibraryTestTags.LIBRARY_PARTS)
+)

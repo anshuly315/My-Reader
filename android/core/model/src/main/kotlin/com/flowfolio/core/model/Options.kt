@@ -91,6 +91,9 @@ object Options {
     const val HIDDEN_TOOLS = "hidden_tools"
     const val ORIENTATION = "orientation"
     const val BLUE_LIGHT = "blue_light"
+    const val WARMTH = "warmth"
+    const val PAPER_TEXTURE = "paper_texture"
+    const val E_INK = "e_ink"
     const val COLUMNS = "columns"
     const val VOLUME_KEYS = "volume_keys"
     const val TAP_ZONE = "tap_zone"
@@ -141,20 +144,50 @@ object Options {
     }
 
     /** The route the app opens on; anything unknown means the library. */
-    fun startTab(o: Map<String, String>) = o[START_TAB]?.takeIf { it.isNotBlank() } ?: "library"
+    fun startTab(o: Map<String, String>) = o[START_TAB]?.takeIf { it.isNotBlank() } ?: "home"
 
     /** Open the book read last, straight into the reader, when the app starts. */
     fun openLast(o: Map<String, String>) = o[OPEN_LAST] == "1"
 
     /** Tab routes in the order the reader chose; routes it does not mention keep their usual place after them. */
-    fun tabOrder(o: Map<String, String>): List<String> = o[TAB_ORDER]?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+    fun tabOrder(o: Map<String, String>): List<String> {
+        val order = o[TAB_ORDER]?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+        // An order chosen before there was a Home tab: Home goes where the Library was, just before it.
+        return if (order.isEmpty() || "home" in order) order else order.flatMap(::withHome)
+    }
+
+    private fun withHome(tab: String) = if (tab == "library") listOf("home", tab) else listOf(tab)
+
+    /** How one PDF's pages are shown: [turns] clockwise quarter turns, and white margins cut when [crop]. */
+    data class PdfView(val turns: Int = 0, val crop: Boolean = false)
+
+    /** Where [bookId]'s [PdfView] is kept: each book has its own, since a scan and a textbook need different ones. */
+    fun pdfViewKey(bookId: String) = "pdf_view_$bookId"
+
+    fun pdfView(o: Map<String, String>, bookId: String): PdfView {
+        val parts = o[pdfViewKey(bookId)]?.split(',').orEmpty()
+        return PdfView((parts.getOrNull(0)?.toIntOrNull() ?: 0).mod(4), parts.getOrNull(1) == "1")
+    }
+
+    fun encode(view: PdfView) = "${view.turns},${if (view.crop) 1 else 0}"
 
     val orientations = listOf("auto", "portrait", "landscape")
 
     fun orientationIndex(o: Map<String, String>) = orientations.indexOf(o[ORIENTATION]).coerceAtLeast(0)
 
+    /** How warm the page is, 0 to 1. Until it is set, the old blue-light choice (0 to 3) says. */
+    fun warmth(o: Map<String, String>): Float =
+        (o[WARMTH]?.toFloatOrNull() ?: (blueLight(o) * OLD_WARMTH_STEP)).coerceIn(0f, 1f)
+
+    /** The paper's surface, drawn faintly over the page. */
+    fun paperTexture(o: Map<String, String>): PaperTexture =
+        PaperTexture.entries.firstOrNull { it.name == o[PAPER_TEXTURE] } ?: PaperTexture.NONE
+
+    /** The E-Ink look: black on white in greys only, pages changing at once, whatever paper is chosen. */
+    fun eInk(o: Map<String, String>) = on(o, E_INK, false)
+
     /** 0 is off; 1 to 3 warm the screen more and more. */
-    fun blueLight(o: Map<String, String>) = (o[BLUE_LIGHT]?.toIntOrNull() ?: 0).coerceIn(0, 3)
+    private fun blueLight(o: Map<String, String>) = (o[BLUE_LIGHT]?.toIntOrNull() ?: 0).coerceIn(0, 3)
 
     /** Taps that turn pages: 0 either half of the page, 1 only the outer edges, 2 none (swipe only). */
     fun tapZone(o: Map<String, String>) = (o[TAP_ZONE]?.toIntOrNull() ?: 0).coerceIn(0, 2)
@@ -228,5 +261,6 @@ object ReaderKeys {
     var onVolume: ((up: Boolean) -> Unit)? = null
 }
 
+private const val OLD_WARMTH_STEP = 0.22f
 private const val DEFAULT_HUE = 282f
 private const val FULL_TURN = 360f

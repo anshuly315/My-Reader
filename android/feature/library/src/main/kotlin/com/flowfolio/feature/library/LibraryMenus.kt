@@ -64,6 +64,7 @@ import com.flowfolio.core.model.BookFormat
 import com.flowfolio.core.model.BookStorage
 import com.flowfolio.core.model.LibrarySort
 import com.flowfolio.core.model.LibraryView
+import com.flowfolio.core.model.ReadingIntent
 import kotlin.math.roundToInt
 
 /**
@@ -91,6 +92,14 @@ internal fun BookMenu(item: LibraryItem, origin: String, open: Boolean, actions:
                 stringResource(if (book.favorite) R.string.action_favorite_remove else R.string.action_favorite_add),
                 run { fav(book) },
                 glyph = if (book.favorite) Glyph.StarFilled else Glyph.Star
+            )
+        }
+        actions.onWanted?.let { want ->
+            val wanted = book.intent == ReadingIntent.WANT_TO_READ
+            FlowFolioMenuItem(
+                stringResource(if (wanted) R.string.action_want_remove else R.string.intent_want_to_read),
+                run { want(book) },
+                glyph = if (wanted) Glyph.Check else Glyph.Add
             )
         }
         actions.onFinished?.let { fin ->

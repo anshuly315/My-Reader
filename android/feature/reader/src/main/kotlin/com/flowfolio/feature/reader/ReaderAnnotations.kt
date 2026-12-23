@@ -176,6 +176,8 @@ private fun ColourDot(colour: HighlightColor, current: Boolean, onClick: () -> U
 @Composable
 private fun BarAction(label: Int, glyph: Glyph, onClick: () -> Unit, warn: Boolean, modifier: Modifier) {
     val name = stringResource(label)
+    // Seven actions share the row, so the longest name is cut to one word; a screen reader still hears all of it.
+    val shown = if (label == R.string.reader_voicemark) stringResource(R.string.reader_voicemark_short) else name
     val p = FlowFolio.palette
     val ink = if (warn) p.danger else p.ink2
     Column(
@@ -189,7 +191,7 @@ private fun BarAction(label: Int, glyph: Glyph, onClick: () -> Unit, warn: Boole
     ) {
         FlowFolioGlyph(glyph, contentDescription = null, color = ink, size = BAR_GLYPH, glow = false)
         Text(
-            name,
+            shown,
             style = FlowFolioType.tab.copy(color = ink, fontSize = 10.5.sp, letterSpacing = 0.sp),
             maxLines = 1,
             softWrap = false

@@ -1,5 +1,6 @@
 package com.flowfolio.feature.library
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -11,12 +12,14 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -257,7 +261,13 @@ internal class GoalStatus(val goal: ReadingGoal?, val readMillis: Long) {
  */
 @Suppress("LongMethod") // one layout, read top to bottom
 @Composable
-internal fun GoalCard(status: GoalStatus, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun GoalCard(
+    status: GoalStatus,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** A picture at the card's end, in place of the arrow. */
+    @DrawableRes art: Int? = null
+) {
     val p = FlowFolio.palette
     val shape = RoundedCornerShape(22.dp)
     val goal = status.goal
@@ -323,14 +333,18 @@ internal fun GoalCard(status: GoalStatus, onOpen: () -> Unit, modifier: Modifier
                 }
             }
         }
-        FlowFolioGlyph(
-            Glyph.Back,
-            null,
-            color = p.ink3,
-            size = 20.dp,
-            glow = false,
-            modifier = Modifier.rotate(HALF_TURN)
-        )
+        if (art != null) {
+            Image(painterResource(art), null, Modifier.height(ART_HEIGHT))
+        } else {
+            FlowFolioGlyph(
+                Glyph.Back,
+                null,
+                color = p.ink3,
+                size = 20.dp,
+                glow = false,
+                modifier = Modifier.rotate(HALF_TURN)
+            )
+        }
     }
 }
 
@@ -422,3 +436,5 @@ private fun GoalRingCentre(reached: Boolean) {
 }
 
 private const val POP_FROM = 0.4f
+
+private val ART_HEIGHT = 66.dp

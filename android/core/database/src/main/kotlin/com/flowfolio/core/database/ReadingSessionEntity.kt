@@ -52,6 +52,10 @@ interface ReadingSessionDao {
     )
     fun observeLibraryTotalSince(sinceMillis: Long): Flow<Long>
 
+    /** Every session in the books still in the library (the statistics page). */
+    @Query("SELECT s.* FROM reading_sessions s JOIN books b ON b.id = s.book_id")
+    fun observeSessions(): Flow<List<ReadingSessionEntity>>
+
     /** The sessions in books still in the library that ended after [sinceMillis] (the reading streak, TM2). */
     @Query(
         "SELECT s.* FROM reading_sessions s JOIN books b ON b.id = s.book_id WHERE s.ended_at > :sinceMillis"
