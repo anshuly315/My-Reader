@@ -169,13 +169,15 @@ internal fun GlobalSearch(
     }
 }
 
-/** The search field (`.field`): an accent outline, the glyph, and the cursor in it as soon as it opens. */
+/** The search field (`.field`): an accent outline, the glyph, and the cursor in it as soon as it opens empty. */
 @Composable
 private fun SearchInput(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
     val p = FlowFolio.palette
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) {
+        // Opened with a search already in it (an author on Home): the books are what was asked for, not the keyboard.
+        if (query.isNotEmpty()) return@LaunchedEffect
         focus.requestFocus()
         keyboard?.show()
     }

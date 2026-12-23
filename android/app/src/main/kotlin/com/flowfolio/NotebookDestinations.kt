@@ -78,6 +78,12 @@ internal fun NavGraphBuilder.homeDestination(nav: NavHostController, library: Li
                         onStats = { nav.navigate(Destinations.STATS) },
                         onFlashcards = { nav.navigate(Destinations.FLASHCARDS) },
                         onDiscover = { nav.navigate(Routes.DISCOVER) },
+                        onAuthor = { author ->
+                            library.onFilter(LibraryFilter.ALL)
+                            library.onQuery(author)
+                            nav.switchTo(TopLevel.Library)
+                        },
+                        onShelf = { id -> nav.navigate(Routes.shelf(id)) },
                         onBookmarks = { nav.navigate(Destinations.notebookBook(it.id, MarkKind.BOOKMARK)) },
                         onAnnotations = { nav.navigate(Destinations.notebookBook(it.id, MarkKind.HIGHLIGHT)) },
                         onDictionary = { nav.navigate(Destinations.notebookBook(it.id, MarkKind.WORD)) }

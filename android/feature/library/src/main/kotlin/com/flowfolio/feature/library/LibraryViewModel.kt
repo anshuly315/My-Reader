@@ -102,6 +102,9 @@ data class LibraryUiState(
     /** The "Want to read" list, whatever chip or search is on. */
     val wanted: List<LibraryItem> = emptyList(),
     val finishedCount: Int = 0,
+    /** The books brought in most recently, and the authors with the most books, for Home's rows. */
+    val added: List<LibraryItem> = emptyList(),
+    val authors: List<AuthorCount> = emptyList(),
     /** The books opened most recently, for the global search before anything is typed (ADR-0052). */
     val recent: List<LibraryItem> = emptyList(),
     /** The most recently opened book with a saved position, for the "Continue reading" card. */
@@ -197,6 +200,7 @@ private const val DEMO_ASSET = "demo/physics-ch1.pdf"
 
 /** How many recent books the global search shows before anything is typed. */
 private const val RECENT_IN_SEARCH = 4
+private const val HOME_ROW = 12
 
 private const val RECENT_WINDOW_MS = 30L * 24 * 60 * 60 * 1000
 
@@ -411,6 +415,8 @@ class LibraryViewModel @Inject constructor(
             wanted = all.filter {
                 LibraryFilter.WANT_TO_READ.accepts(it, now = 0)
             }.sortedBy { it.book.title.lowercase() },
+            added = all.sortedByDescending { it.book.addedAtMillis }.take(HOME_ROW),
+            authors = topAuthors(all.map { it.book }, HOME_ROW),
             filters = LibraryFilter.entries.filter { f -> f.type == null || all.any { it.book.details.type == f.type } }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
@@ -729,3 +735,6 @@ class LibraryViewModel @Inject constructor(
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }
+
+/** An author and how many of their books are in the library. */
+data class AuthorCount(val name: String, val books: Int)

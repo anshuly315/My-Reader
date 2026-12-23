@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **More of your books on Home.** Under what you are reading come the books you added last, your authors as round
+  badges with how many of their books you have (tap one to see them), and your shelves as coloured cards.
 - **Pinching the library answers under your fingers.** Covers change size as you pinch, one small step at a time
   with a light tick; before, nothing changed until you let go. At each step every book grows or shrinks from its own
   corner while it slides to its new place, and the title and search bar stay still.

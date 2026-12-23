@@ -84,6 +84,9 @@ data class HomeLinks(
     val onStats: () -> Unit = {},
     val onFlashcards: () -> Unit = {},
     val onDiscover: () -> Unit = {},
+    /** The Library, searched for one author's books. */
+    val onAuthor: (String) -> Unit = {},
+    val onShelf: (Long) -> Unit = {},
     val onBookmarks: (Book) -> Unit = {},
     val onAnnotations: (Book) -> Unit = {},
     val onDictionary: (Book) -> Unit = {}
@@ -267,6 +270,7 @@ private fun LazyListScope.homeBody(
             )
         }
     }
+    homeShelves(state, links, actions, gutter)
     if (reading.cardsDue > 0) {
         item(key = "cards") {
             LinkCard(
@@ -383,7 +387,7 @@ private fun WeekCard(history: ReadingHistory, onOpen: () -> Unit, modifier: Modi
 
 @Suppress("LongParameterList")
 @Composable
-private fun BookRow(
+internal fun BookRow(
     title: String,
     books: List<LibraryItem>,
     origin: String,

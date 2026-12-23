@@ -387,6 +387,8 @@ fun LibraryContent(
     val chrome = LocalChromePadding.current
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     var searching by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
+    // A search set from elsewhere (an author on Home) opens the search here.
+    LaunchedEffect(state.query) { if (state.query.isNotEmpty()) searching = true }
     val list = rememberLazyListState()
     val wide = libraryWide()
     val homeParts = onShelves == null

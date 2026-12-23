@@ -1088,6 +1088,13 @@
     <string name="home_week">%1$s read this week</string>
     <string name="home_recent">Read recently</string>
     <string name="home_all">See all</string>
+    <string name="home_added">Recently added</string>
+    <string name="home_authors">Your authors</string>
+    <string name="home_shelves">Your shelves</string>
+    <plurals name="home_author_books">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
     <string name="home_free_detail">Thousands of classics, free to keep</string>
 
     <!-- Reading statistics -->
