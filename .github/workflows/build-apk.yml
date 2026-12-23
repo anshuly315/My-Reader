@@ -2,9 +2,9 @@
 # Run it from the Actions tab (Build APK -> Run workflow); the APK appears under "Artifacts" on the finished run.
 name: Build APK
 
+# Started by hand only (owner, 2026-12-23): the app is built and published from the project's own computer with
+# tools/release/build-update.sh and publish-update.py, which is faster and uses none of the month's build minutes.
 on:
-  push:
-    branches: [flowfolio-ai-reader]
   workflow_dispatch:
 
 permissions:
