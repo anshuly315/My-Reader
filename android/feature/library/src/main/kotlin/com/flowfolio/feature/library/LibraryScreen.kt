@@ -431,7 +431,7 @@ fun LibraryContent(
     ) {
         CompositionLocalProvider(LocalPinchPreview provides pinch) {
             LazyColumn(
-                Modifier.fillMaxSize().followPinch(pinch).testTag(LibraryTestTags.GRID),
+                Modifier.fillMaxSize().testTag(LibraryTestTags.GRID),
                 state = list,
                 contentPadding = PaddingValues(
                     top = insets.calculateTopPadding(),

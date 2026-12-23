@@ -7,7 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### For readers
 - **Pinching the library answers under your fingers.** Covers change size, or the view changes, as you pinch, one
-  small step at a time with a light tick, each cover growing or shrinking into its new size; before, nothing changed
+  small step at a time with a light tick, each cover growing or shrinking into its new size while the title
+  and search bar stay still; before, nothing changed
   until you let go. Closing your fingers by as much
   as you opened them puts it back, and one pinch either resizes the covers or changes the view, not both.
 - **Pinching text: rest to set.** Hold your fingers still for a moment and the book is set at that size while you are

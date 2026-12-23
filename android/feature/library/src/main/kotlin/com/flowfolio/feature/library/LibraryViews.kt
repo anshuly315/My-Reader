@@ -280,7 +280,7 @@ internal fun LazyListScope.bookList(
             item(key = "$keyPrefix-group-$i-$group") { GroupHeading(group, Modifier.padding(horizontal = gutter)) }
         }
         item(key = "$keyPrefix-${item.book.id}") {
-            BookListRow(item, actions, Modifier.padding(horizontal = gutter).reveal(i), dense)
+            BookListRow(item, actions, Modifier.pinchMorph().padding(horizontal = gutter).reveal(i), dense)
         }
     }
 }

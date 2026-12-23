@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -70,7 +69,7 @@ private const val MIN_COLUMNS = 2
 private const val MAX_COLUMNS = 6
 private const val MAX_ACROSS = 8
 
-/** How far the page follows the fingers while they pinch, before it settles on the new size. */
+/** How far the books follow the fingers while they pinch, before they settle on the new size. */
 private const val PREVIEW_MIN = 0.85f
 private const val PREVIEW_MAX = 1.15f
 
@@ -126,7 +125,7 @@ internal class PinchSteps(start: Float) {
         reference = if (direction > 0) reference * PINCH_STEP else reference / PINCH_STEP
     }
 
-    /** How far the fingers have moved since the last step, as a scale for the page to follow. */
+    /** How far the fingers have moved since the last step, as a scale for the books to follow. */
     fun scale(distance: Float): Float = if (reference > 0f) distance / reference else 1f
 }
 
@@ -217,7 +216,7 @@ private fun StepMorph(preview: PinchPreview, now: Triple<LibraryView, Int, Int>,
 }
 
 /**
- * The pinch under way, for the page to follow the fingers; [scale] is 1 when no pinch is. When a step is made the page
+ * The pinch under way, for the books to follow the fingers; [scale] is 1 when no pinch is. When a step is made the page
  * waits as it is ([hold]) until the new layout is on screen ([landed]) and then starts again from 1, so the old layout
  * is never shown snapping back first.
  */
@@ -235,7 +234,7 @@ internal class PinchPreview {
      */
     var morph by mutableFloatStateOf(1f)
 
-    /** How far the whole page follows the fingers now. */
+    /** How far the books follow the fingers now. */
     val follows: Float get() = scale.coerceIn(PREVIEW_MIN, PREVIEW_MAX)
 
     /** Whether a step has been made and its layout has not arrived yet. */
@@ -265,25 +264,12 @@ internal class PinchPreview {
     }
 }
 
-/** Scales the page with a pinch under way ([PinchPreview]), on an offscreen layer (CLAUDE.md, GPU memory). */
-internal fun Modifier.followPinch(preview: PinchPreview): Modifier = graphicsLayer {
-    val s = preview.follows
-    scaleX = s
-    scaleY = s
-    if (s != 1f) {
-        compositingStrategy = CompositingStrategy.Offscreen
-        val c = preview.centre
-        if (c.isSpecified && size.width > 0f && size.height > 0f) {
-            transformOrigin = TransformOrigin(c.x / size.width, c.y / size.height)
-        }
-    }
-}
-
 /** The library's pinch, for its rows of books to morph with ([pinchMorph]); null outside the library's page. */
 internal val LocalPinchPreview = staticCompositionLocalOf<PinchPreview?> { null }
 
 /**
- * Draws a row of books at the size a pinch step is morphing from ([PinchPreview.morph]): scaled from its left edge, and
+ * Draws a row of books at the size the fingers have pulled it to ([PinchPreview.follows]) and at the size a pinch step
+ * is morphing from ([PinchPreview.morph]): scaled from its left edge, and
  * moved so that the rows keep their distance from the fingers, as if the grid itself were growing. Drawing only: the
  * row is laid out once, at its new size.
  */
@@ -291,7 +277,9 @@ internal fun Modifier.pinchMorph(): Modifier = composed {
     val preview = LocalPinchPreview.current ?: return@composed this
     val top = remember { floatArrayOf(0f) }
     onPlaced { top[0] = it.positionInParent().y }.graphicsLayer {
-        val m = preview.morph
+        // The books follow the fingers a little between steps too; the title and search above them never move
+        // (owner, 2026-12-23: a pinch should resize the books, not pull the whole page).
+        val m = preview.follows * preview.morph
         if (m != 1f) {
             scaleX = m
             scaleY = m
@@ -305,7 +293,7 @@ internal fun Modifier.pinchMorph(): Modifier = composed {
 /**
  * Two fingers on the library resize its covers or change its view ([pinchTo]). One finger passes through untouched;
  * from the second finger on the touches are taken until both lift, so a pinch never opens a book or its menu, or
- * scrolls the page. Each step is made as the fingers cross it ([PinchSteps]), with a light tick, and the page follows
+ * scrolls the page. Each step is made as the fingers cross it ([PinchSteps]), with a light tick, and the books follow
  * the fingers a little in between ([preview]); nothing is left to happen when they lift.
  */
 @Suppress("LongParameterList")
