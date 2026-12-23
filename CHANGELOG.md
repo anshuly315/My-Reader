@@ -67,6 +67,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - **Words like "don’t" stay on one line.** Some phones ended a line after the apostrophe.
 - **Tidier small covers.** Where "File missing" or "Password" doesn't fit on a cover, an icon stands for it.
 - **Settings offers only cover sizes that look different** on your screen.
+- **Update in one tap.** Check and update, in Settings → Updates, finds a newer build, downloads it and installs it. Android
+  may ask you to confirm.
 - **Opening without internet.** The app no longer closes itself when it opens for the first time, or after an update,
   with no connection or behind a Wi-Fi sign-in page.
 - **Define works offline.** The dictionaries on the phone answer even when Wikipedia can't be reached.

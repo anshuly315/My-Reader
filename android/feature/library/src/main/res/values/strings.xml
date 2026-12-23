@@ -610,7 +610,7 @@
     <string name="settings_version">This build</string>
     <string name="settings_auto_update">Install updates automatically</string>
     <string name="settings_auto_update_detail">Pagewell looks for a new build every time you open it or come back to it. With this on, it installs the update itself; Android may ask the first time. With it off, you are told, and Install is here.</string>
-    <string name="settings_update_check">Check for updates</string>
+    <string name="settings_update_check">Check and update</string>
     <string name="settings_update_checking">Looking\u2026</string>
     <string name="settings_update_current">You are on the newest build.</string>
     <string name="settings_update_whats_new">What\'s new</string>
