@@ -127,6 +127,7 @@ internal fun BoxScope.RelayoutHourglass(working: Boolean = false, visible: Boole
 @Composable
 internal fun BoxScope.PageOverlays(s: ReaderState.Ready, pinch: TextPinch, viewModel: ReaderViewModel) {
     TextPinchBadge(pinch)
+    TextPinchSettle(pinch, viewModel)
     val relayingOut by viewModel.relayingOut.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalTone provides s.tone) { RelayoutHourglass(working = relayingOut) }
 }

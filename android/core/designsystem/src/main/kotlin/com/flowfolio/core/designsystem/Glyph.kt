@@ -295,7 +295,67 @@ enum class Glyph(internal val pathData: String, internal val stroke: Float = 2f,
         "M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3z " +
             "M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
         stroke = 1.9f
-    )
+    ),
+
+    /** Two lines running into one: several files joined (the PDF tools, as are the glyphs below). */
+    Merge("M6 3.5v4a5 5 0 0 0 5 5h1 M18 3.5v4a5 5 0 0 1-5 5h-1 M12 12.5v7.5 M8.8 16.8L12 20l3.2-3.2"),
+
+    /** One line forking into two: a file cut into parts. */
+    Fork("M12 3.5v6 M12 9.5a5 5 0 0 0-5 5v5 M12 9.5a5 5 0 0 1 5 5v5 M4.5 17L7 19.5 9.5 17 M14.5 17l2.5 2.5 2.5-2.5"),
+
+    /** A page with an arrow leaving it: pages taken out to keep. */
+    PageOut("M12 3.5H6V21h12v-8 M14.5 3.5H20.5v6 M20.5 3.5L12 12"),
+
+    /** A page with a minus: pages deleted. */
+    PageMinus("M6 3h8.5L19 7.5V21H6z M14.5 3v4.5H19 M9.5 14.5h6"),
+
+    /** A page with an arrow curling round it: pages turned. */
+    PageTurned("M20.5 12a8.5 8.5 0 1 1-2.5-6 M20.5 3.2v4.3h-4.3 M9.5 8.5h5v7h-5z"),
+
+    /** A list with arrows up and down: a new order. */
+    Reorder("M3.5 7h9 M3.5 12h9 M3.5 17h9 M18 4.5v15 M15.2 7.3L18 4.5l2.8 2.8 M15.2 16.7L18 19.5l2.8-2.8"),
+
+    /** Arrows pressing in on a line: made smaller. */
+    Squeeze("M12 2.5v6 M9 6l3 3 3-3 M12 21.5v-6 M9 18l3-3 3 3 M4 12h16"),
+
+    /** A padlock with its shackle swung open. */
+    Unlock("M6.5 11h11v9.5h-11z M8.5 11V8a3.5 3.5 0 0 1 6.7-1.4 M12 14.8v2"),
+
+    /** Crop marks. */
+    Crop("M7 2.5V17h14.5 M2.5 7H17v14.5"),
+
+    /** Sheets pressed into one. */
+    Layers("M12 3.5l9 4.5-9 4.5L3 8z M3 12.5l9 4.5 9-4.5 M3 16.5l9 4.5 9-4.5", stroke = 1.9f),
+
+    /** A picture: hills and a sun in a frame. */
+    Picture("M4 5h16v14H4z M4 16.5l5-5 4 4 2.5-2.5 4.5 4.5 M15.5 8.5a1 1 0 1 1-2 0a1 1 0 1 1 2 0z", stroke = 1.9f),
+
+    /** An empty page, struck out: blank pages removed. */
+    PageBlank("M6 3h8.5L19 7.5V21H6z M14.5 3v4.5H19 M15 14.5a3 3 0 1 1-6 0a3 3 0 1 1 6 0z M9.9 16.6l4.2-4.2"),
+
+    /** Four pages on one sheet. */
+    Grid("M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z", stroke = 1.9f),
+
+    /** A sheet with arrows to its corners: fitted to a paper size. */
+    FitPage("M5 3h14v18H5z M9.5 14.5l5-5 M11.5 9.5h3v3 M9.5 11.5v3h3", stroke = 1.9f),
+
+    /** Folded sheets, stapled down the middle. */
+    Booklet("M12 6.5L4 4.5v13l8 2 8-2v-13z M12 6.5v13 M12 10.5h.01 M12 15.5h.01", stroke = 1.9f),
+
+    /** Two blocks with a cut line between: split where the chapters start. */
+    CutLine("M6 3.5h12v5H6z M6 15.5h12v5H6z M2.5 12H5 M8 12h2.5 M13.5 12H16 M19 12h2.5", stroke = 1.9f),
+
+    /** A rubber: notes and highlights wiped off. */
+    Eraser(
+        "M9 20l-5.2-5.2a1.5 1.5 0 0 1 0-2.1l9.3-9.3a1.5 1.5 0 0 1 2.1 0l5.4 5.4a1.5 1.5 0 0 1 0 2.1L12 20z " +
+            "M8.5 8.5l7 7 M6 20.5h14"
+    ),
+
+    /** Two pages side by side with a mark on one: what differs. */
+    Compare("M3.5 5h7v14h-7z M13.5 5h7v14h-7z M6 9.5h2 M6 13h2 M16 9.5h2 M15.5 14h3", stroke = 1.9f),
+
+    /** A label on a string: the title, author and other details. */
+    Tag("M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8.3 8.3a1 1 0 0 1 0 1.4l-7.6 7.6a1 1 0 0 1-1.4 0z M8 8h.01", stroke = 1.9f)
 }
 
 /**

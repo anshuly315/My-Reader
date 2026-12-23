@@ -1396,11 +1396,25 @@ class ReaderViewModel @Inject constructor(
         replan()
     }
 
+    /**
+     * Whether the page view showing [unit] is the reader turning to it. Just after the pages were numbered again (a new
+     * text size, a jump) the page view is still on its way to the reader's place: a page it passes, or the last page
+     * it is held to when the book got shorter, is not a turn. Taking it for one moved the reader's place to the end
+     * of the book.
+     */
+    private fun isTurn(unit: Int, ready: ReaderState.Ready): Boolean {
+        if (unit == ready.unit) {
+            pagerSettlesBy = 0L
+            return false
+        }
+        return lastTurnAt >= pagerSettlesBy
+    }
+
     /** The page curl settled on [unit] (a page in single layout, a spread in spread layout). */
     fun onUnitShown(unit: Int) {
         lastTurnAt = android.os.SystemClock.uptimeMillis()
         val ready = _state.value as? ReaderState.Ready ?: return
-        if (unit == ready.unit) return
+        if (!isTurn(unit, ready)) return
         val pageCount = ready.pageCount
         val previousAnchor = anchorPage
         anchorPage = when (ready.layout) {
@@ -1471,13 +1485,19 @@ class ReaderViewModel @Inject constructor(
         val spread = layout == ReaderLayout.SPREAD
         val eInk = Options.eInk(settings.options)
         val unit = unitOverride ?: if (spread) Spreads.unitOf(anchorPage, coverAlone) else anchorPage
+        val unitCount = if (spread) Spreads.unitCount(pageCount, coverAlone) else pageCount
+        val shown = _state.value as? ReaderState.Ready
+        val sent = shown != null && (shown.unit != unit || shown.unitCount != unitCount)
+        if (unitOverride == null && sent) {
+            pagerSettlesBy = android.os.SystemClock.uptimeMillis() + PAGER_SETTLE_MS
+        }
         _state.update {
             ReaderState.Ready(
                 title = book.title,
                 pageCount = pageCount,
                 layout = layout,
                 unit = unit,
-                unitCount = if (spread) Spreads.unitCount(pageCount, coverAlone) else pageCount,
+                unitCount = unitCount,
                 anchorPage = anchorPage,
                 coverAlone = coverAlone,
                 tone = if (eInk) {
@@ -1633,6 +1653,9 @@ class ReaderViewModel @Inject constructor(
     /** When the reader last turned or jumped (uptime ms): drawing ahead for the disk cache waits for a still moment. */
     @Volatile
     internal var lastTurnAt = 0L
+
+    /** Until then the page view is being moved to a place this ViewModel chose, and reports of other pages wait. */
+    private var pagerSettlesBy = 0L
         private set
 
     /**
@@ -1782,6 +1805,9 @@ class ReaderViewModel @Inject constructor(
         /** The page size (points) a fixed-layout EPUB's pages are reported at (Phase 6 M2). */
         private const val FIXED_W = 600f
         private const val FIXED_H = 800f
+
+        /** Long enough for the page view to reach a place it is sent to; shorter than a reader turns again. */
+        private const val PAGER_SETTLE_MS = 500L
 
         /** Long enough for any frame that still referenced an evicted page to finish. */
         private const val RELEASE_DELAY_MS = 1_000L

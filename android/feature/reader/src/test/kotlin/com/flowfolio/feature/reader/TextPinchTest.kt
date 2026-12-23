@@ -32,4 +32,32 @@ class TextPinchTest {
         pinch.end()
         assertEquals("a pinch too small to change the size sets nothing", listOf(24), set)
     }
+
+    @Test
+    fun thePageFollowsTheFingersAndWaitsAtTheChosenSizeUntilTheNewPagesCome() {
+        val pinch = TextPinch { }
+        pinch.begin(20)
+        pinch.pinch(1.26f)
+        assertEquals(1.26f, pinch.shown, 0.001f)
+        pinch.end()
+        assertEquals("eased to exactly the size set, 25 of 20", 1.25f, pinch.shown, 0.001f)
+        assertEquals(true, pinch.holding)
+        pinch.settled()
+        assertEquals(1f, pinch.shown, 0f)
+        assertEquals(false, pinch.holding)
+    }
+
+    @Test
+    fun thePageStopsGrowingAtTheLargestSize() {
+        val pinch = TextPinch { }
+        pinch.begin(20)
+        pinch.pinch(9f)
+        assertEquals(ReaderText.MAX_SIZE_SP / 20f, pinch.shown, 0.001f)
+        pinch.end()
+        pinch.begin(ReaderText.MAX_SIZE_SP)
+        pinch.pinch(1.5f)
+        pinch.end()
+        assertEquals("nothing changed, so nothing is held", false, pinch.holding)
+        assertEquals(1f, pinch.shown, 0f)
+    }
 }

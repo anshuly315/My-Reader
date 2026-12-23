@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **Pinching to resize is smooth.** The page now grows and shrinks under your fingers and stays that size until the
+  book is set again, instead of standing still and then jumping.
+- **Fixed: making the text smaller could lose your place.** When the book got shorter, the reader could jump to its
+  last page, or land a few pages off. It now stays where you were.
+- **Every PDF tool has its own icon.** Twenty tools used to share a handful of pictures (five showed a plain page,
+  "Add password" a bookmark); each now shows what it does.
 - **Smoother to use.** Menus open with their parts rising into place, the chosen tab's icon gives a small bounce, books
   slide to their new places when you sort, and cards grow or shrink instead of jumping. Switches, tabs and choices give
   a light tick; "Press feel" in Settings → Glass and effects turns it off.

@@ -222,7 +222,9 @@ internal fun BoxScope.ReadyReader(
             .edgeBounce(bounce, atStart = s.unit <= 0, atEnd = s.unit >= s.unitCount - 1, reversed = rtl)
     ) {
         CompositionLocalProvider(LocalReaderSounds provides riffling.sounds) {
-            Book(s, images, viewModel, annotating, pageBounds)
+            Box(Modifier.fillMaxSize().textPinchScale(overlay.textPinch)) {
+                Book(s, images, viewModel, annotating, pageBounds)
+            }
         }
         PageSurface(taps)
     }
