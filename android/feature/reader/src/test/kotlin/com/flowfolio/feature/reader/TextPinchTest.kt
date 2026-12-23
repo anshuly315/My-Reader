@@ -60,4 +60,39 @@ class TextPinchTest {
         assertEquals("nothing changed, so nothing is held", false, pinch.holding)
         assertEquals(1f, pinch.shown, 0f)
     }
+
+    @Test
+    fun restingOnASizeSetsItAndThePinchCarriesOnFromThere() {
+        val set = ArrayList<Int>()
+        var ticks = 0
+        val pinch = TextPinch { set += it }
+        pinch.onStep = { ticks++ }
+        pinch.begin(20)
+        pinch.pinch(1.2f)
+        pinch.pause()
+        assertEquals(listOf(24), set)
+        assertEquals("the page waits at the size set", 1.2f, pinch.shown, 0.001f)
+        pinch.pinch(1.3f) // still being laid out: the page does not move yet
+        assertEquals(1.2f, pinch.shown, 0.001f)
+        pinch.settled()
+        pinch.pinch(1f)
+        assertEquals("now counted from the size set, 24", 1.3f, pinch.shown, 0.001f)
+        assertEquals(31, pinch.preview)
+        pinch.end()
+        assertEquals(listOf(24, 31), set)
+        assertEquals("one tick for 24 and one for 31", 2, ticks)
+    }
+
+    @Test
+    fun liftingRightAfterAPauseSetsNothingTwiceAndKeepsThePageWaiting() {
+        val set = ArrayList<Int>()
+        val pinch = TextPinch { set += it }
+        pinch.begin(20)
+        pinch.pinch(1.5f)
+        pinch.pause()
+        pinch.end()
+        assertEquals(listOf(30), set)
+        assertEquals(true, pinch.holding)
+        assertEquals(1.5f, pinch.shown, 0.001f)
+    }
 }

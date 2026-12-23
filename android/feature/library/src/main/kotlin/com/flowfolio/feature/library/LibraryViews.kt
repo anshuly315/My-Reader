@@ -215,7 +215,7 @@ internal fun LazyListScope.bookRows(
 ) {
     val rows = items.chunked(perRow)
     itemsIndexed(rows, key = { i, _ -> "$keyPrefix-$i" }) { i, row ->
-        Column(Modifier.padding(horizontal = gutter).reveal(revealFrom + i)) {
+        Column(Modifier.pinchMorph().padding(horizontal = gutter).reveal(revealFrom + i)) {
             Row(horizontalArrangement = Arrangement.spacedBy(if (perRow > NARROW_PER_ROW) 18.dp else 14.dp)) {
                 row.forEach { BookTile(it, origin, actions, Modifier.weight(1f)) }
                 repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
@@ -244,7 +244,7 @@ internal fun LazyListScope.shelfRow(
     revealFrom: Int
 ) {
     item(key = key) {
-        BoxWithConstraints(Modifier.fillMaxWidth().reveal(revealFrom)) {
+        BoxWithConstraints(Modifier.pinchMorph().fillMaxWidth().reveal(revealFrom)) {
             val gap = if (perRow > NARROW_PER_ROW) 18.dp else 14.dp
             val tile = (maxWidth - gutter * 2 - gap * (perRow - 1)) / perRow
             Column {

@@ -65,7 +65,9 @@ class PinchGestureTest {
     fun aSlowPinchResizesAndOpensNoMenu() {
         show()
         pinch(0.4f, 0.8f, 1500)
-        assertEquals(Options.COVER_SIZE, options.single().first)
+        // Steps are made as the fingers cross them, so a slow pinch this long makes more than one.
+        assertEquals(true, options.isNotEmpty())
+        assertEquals(setOf(Options.COVER_SIZE), options.map { it.first }.toSet())
         compose.onAllNodesWithText(res.getString(R.string.action_remove_from_library)).fetchSemanticsNodes()
             .let { assertEquals("book menus open", 0, it.size) }
     }

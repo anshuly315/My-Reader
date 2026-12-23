@@ -32,6 +32,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -428,34 +429,36 @@ fun LibraryContent(
                 onFilter = actions.onFilter
             )
     ) {
-        LazyColumn(
-            Modifier.fillMaxSize().followPinch(pinch).testTag(LibraryTestTags.GRID),
-            state = list,
-            contentPadding = PaddingValues(
-                top = insets.calculateTopPadding(),
-                bottom = insets.calculateBottomPadding() + chrome.calculateBottomPadding() + LIST_END
-            )
-        ) {
-            item(key = "header") {
-                Column(Modifier.padding(horizontal = gutter).reveal(0)) {
-                    LibraryHeader(
-                        state,
-                        wide,
-                        actions,
-                        canSelect = selectable.isNotEmpty(),
-                        goalButton = !wide || !homeParts
-                    )
-                    onShelves?.let { LibraryParts(LibraryPart.BOOKS, it, Modifier.padding(top = 14.dp)) }
-                    selection?.let {
-                        SelectionRow(it, selectable, actions.onDeleteChosen, onAddToShelf = actions.onShelveChosen)
-                    }
-                    if (!state.libraryEmpty) {
-                        LibrarySearchBar(onOpen = { searching = true }, Modifier.padding(top = 16.dp))
+        CompositionLocalProvider(LocalPinchPreview provides pinch) {
+            LazyColumn(
+                Modifier.fillMaxSize().followPinch(pinch).testTag(LibraryTestTags.GRID),
+                state = list,
+                contentPadding = PaddingValues(
+                    top = insets.calculateTopPadding(),
+                    bottom = insets.calculateBottomPadding() + chrome.calculateBottomPadding() + LIST_END
+                )
+            ) {
+                item(key = "header") {
+                    Column(Modifier.padding(horizontal = gutter).reveal(0)) {
+                        LibraryHeader(
+                            state,
+                            wide,
+                            actions,
+                            canSelect = selectable.isNotEmpty(),
+                            goalButton = !wide || !homeParts
+                        )
+                        onShelves?.let { LibraryParts(LibraryPart.BOOKS, it, Modifier.padding(top = 14.dp)) }
+                        selection?.let {
+                            SelectionRow(it, selectable, actions.onDeleteChosen, onAddToShelf = actions.onShelveChosen)
+                        }
+                        if (!state.libraryEmpty) {
+                            LibrarySearchBar(onOpen = { searching = true }, Modifier.padding(top = 16.dp))
+                        }
                     }
                 }
+                if (state.importing) item(key = "importing") { ImportProgress(state.importProgress) }
+                libraryBody(state, actions, stats, wide, perRow, gutter, homeParts)
             }
-            if (state.importing) item(key = "importing") { ImportProgress(state.importProgress) }
-            libraryBody(state, actions, stats, wide, perRow, gutter, homeParts)
         }
         FlowFolioSnackbarHost(
             snackbar,

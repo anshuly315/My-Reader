@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **Pinching the library answers under your fingers.** Covers change size, or the view changes, as you pinch, one
+  small step at a time with a light tick, each cover growing or shrinking into its new size; before, nothing changed
+  until you let go. Closing your fingers by as much
+  as you opened them puts it back, and one pinch either resizes the covers or changes the view, not both.
+- **Pinching text: rest to set.** Hold your fingers still for a moment and the book is set at that size while you are
+  still pinching, with a light tick at each size on the way.
 - **Covers keep long words whole.** A book without a cover picture no longer splits its title mid-word ("Frankenst /
   ein"): a long word is set a little smaller, and one still too long breaks at a syllable with a hyphen.
 - **Tap zones in one picture.** Aa → Behaviour shows the page as its three thirds, each naming what a tap does; choose

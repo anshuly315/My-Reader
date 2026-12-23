@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -29,8 +30,10 @@ import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.Motion
 import com.flowfolio.core.designsystem.glass
 import com.flowfolio.core.designsystem.reducedMotion
+import com.flowfolio.core.designsystem.rememberTick
 import com.flowfolio.core.model.ReaderText
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -44,6 +47,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal class TextPinch(private val apply: (Int) -> Unit) {
     private var start = ReaderText.DEFAULT_SIZE_SP
     private var scale = 1f
+
+    /** Called as the pinch reaches each new size, for a tick under the fingers. */
+    var onStep: (() -> Unit)? = null
 
     /** The size the pinch would set, while pinching; null otherwise. */
     var preview by mutableStateOf<Int?>(null)
@@ -76,22 +82,50 @@ internal class TextPinch(private val apply: (Int) -> Unit) {
 
     fun pinch(zoom: Float) {
         scale *= zoom
-        preview = sizeFor(start, scale)
-        shown = scale.coerceIn(ReaderText.MIN_SIZE_SP / start.toFloat(), ReaderText.MAX_SIZE_SP / start.toFloat())
+        val size = sizeFor(start, scale)
+        // A light tick at each size on the way; none once the largest or smallest is reached.
+        if (size != preview) onStep?.invoke()
+        preview = size
+        // While the book is being laid out at a size already set ([pause]), the page waits as it is.
+        if (!holding) {
+            shown = scale.coerceIn(ReaderText.MIN_SIZE_SP / start.toFloat(), ReaderText.MAX_SIZE_SP / start.toFloat())
+        }
+    }
+
+    /**
+     * The fingers have stopped on a size but not lifted: it is set now, and the pinch carries on from it. The reader
+     * sees the text as it will be without having to let go.
+     */
+    fun pause() {
+        val size = preview ?: return
+        if (size == start || holding) return
+        set(size)
+        start = size
+        scale = 1f
     }
 
     fun end() {
         val size = preview ?: return
         preview = null
-        instant = false
-        if (size != start) {
-            // Ease to exactly the size chosen: the new pages will be that much larger or smaller.
-            shown = size / start.toFloat()
-            holding = true
-            apply(size)
-        } else {
-            shown = 1f
+        when {
+            size != start -> set(size)
+
+            // Set while the fingers paused and still being laid out: the page waits for it.
+            holding -> Unit
+
+            else -> {
+                instant = false
+                shown = 1f
+            }
         }
+    }
+
+    /** Eases the page to exactly [size] (the new pages will be that much larger or smaller) and has it laid out. */
+    private fun set(size: Int) {
+        instant = false
+        shown = size / start.toFloat()
+        holding = true
+        apply(size)
     }
 
     /** The new pages are drawn (or a moment has passed): the page is itself again. */
@@ -135,9 +169,23 @@ internal fun Modifier.textPinchScale(pinch: TextPinch): Modifier {
     }
 }
 
-/** Lets the page go once the book has been laid out at the pinch's size and its pages are drawn. */
+/**
+ * Lets the page go once the book has been laid out at the pinch's size and its pages are drawn; also gives the pinch
+ * its tick and sets a size the fingers rest on.
+ */
 @Composable
 internal fun TextPinchSettle(pinch: TextPinch, viewModel: ReaderViewModel) {
+    val tick = rememberTick()
+    DisposableEffect(pinch, tick) {
+        pinch.onStep = tick
+        onDispose { pinch.onStep = null }
+    }
+    // The fingers resting on a size for a moment set it, without waiting for them to lift.
+    LaunchedEffect(pinch.preview) {
+        if (pinch.preview == null) return@LaunchedEffect
+        delay(PAUSE_MS)
+        pinch.pause()
+    }
     LaunchedEffect(pinch.holding) {
         if (!pinch.holding) return@LaunchedEffect
         val before = viewModel.layoutRevision.value
@@ -150,6 +198,9 @@ internal fun TextPinchSettle(pinch: TextPinch, viewModel: ReaderViewModel) {
 }
 
 private const val CENTRE = 0.5f
+
+/** How long the fingers rest on a size before it is set. */
+private const val PAUSE_MS = 450L
 
 /** Longer than a layout takes; a pinch that changed nothing after all lets go then. */
 private const val HOLD_MS = 2_500L
