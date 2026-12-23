@@ -57,6 +57,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - **Pinch to resize covers.** In Shelf, Grid and Covers views a pinch out makes the covers bigger and a pinch in
   smaller (the columns, when Settings fixes them), with the page following the fingers; past the smallest or biggest
   size the pinch changes the view as before.
+- **Opening without internet.** The app no longer closes itself when it opens for the first time, or after an update,
+  with no connection or behind a Wi-Fi sign-in page.
+- **Define works offline.** The dictionaries on the phone answer even when Wikipedia can't be reached.
+- **No blank space in Scroll.** Pages turned sideways are drawn all the way down the screen.
+- **Easier small text.** Dates, counts and other small labels are darker on light themes and lighter on dark ones.
 - **A smaller app.** The download loses about 7 MB of files the app never used. Nothing you can use has gone.
 
 ### Under the hood

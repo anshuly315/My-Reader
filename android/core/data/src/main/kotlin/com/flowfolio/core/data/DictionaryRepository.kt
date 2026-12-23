@@ -9,6 +9,7 @@ import com.flowfolio.core.database.TranslationEntity
 import com.flowfolio.core.model.DefineEntry
 import com.flowfolio.core.model.DictionaryWord
 import com.flowfolio.core.model.WordDefinition
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -103,8 +104,13 @@ class DefaultDictionaryRepository @Inject constructor(
             }
             // WordNet (offline, full database).
             wordNet.lookup(word).forEach { results += DefineEntry(WORDNET, it.pos, it.definition) }
-            // Wikipedia (online summary; skipped silently when offline).
-            wikipedia.summary(word)?.let { results += DefineEntry(WIKIPEDIA, null, it) }
+            // Wikipedia (online summary; skipped silently when offline, keeping what the phone's own sources found).
+            val summary = try {
+                wikipedia.summary(word)
+            } catch (_: IOException) {
+                null
+            }
+            summary?.let { results += DefineEntry(WIKIPEDIA, null, it) }
             results
         }
 

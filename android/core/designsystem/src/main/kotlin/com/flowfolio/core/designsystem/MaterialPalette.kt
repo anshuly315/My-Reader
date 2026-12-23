@@ -12,6 +12,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import com.flowfolio.core.model.MaterialSeed
 import com.flowfolio.core.model.SchemeStyle
 import com.flowfolio.core.model.SchemeTuning
@@ -170,21 +172,40 @@ private fun ColorScheme.toPalette(dark: Boolean): Palette {
             scrim = LightTokens.scrim
         )
     }
-    return quietPalette(tokens, dark).copy(selected = if (dark) surfaceContainerHighest else surfaceContainerLowest)
+    val selected = if (dark) surfaceContainerHighest else surfaceContainerLowest
+    return quietPalette(tokens.withReadableMeta(), dark).copy(selected = selected)
+}
+
+/**
+ * Material's outline role is made for lines, at 3:1; the third ink carries small text, so it moves toward the second
+ * ink until it reads at 4.5:1 on every fill that holds text. Wallpaper colours can't be checked ahead of time.
+ */
+internal fun Tokens.withReadableMeta(): Tokens {
+    val fills = listOf(bg, bg2, surface, surface2)
+    val readable = (0..META_STEPS).asSequence()
+        .map { lerp(ink3, ink2, it / META_STEPS.toFloat()) }
+        .firstOrNull { ink -> fills.all { contrast(ink, it) >= AA_TEXT } }
+    return copy(ink3 = readable ?: ink2)
+}
+
+private fun contrast(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
 }
 
 /** The mock's `th-material` (indigo), for phones that offer no wallpaper colours. */
 internal val MaterialLightTokens = LightTokens.copy(
     bg = Color(0xFFF3F3FA), bg2 = Color(0xFFE9EAF5), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFE9EAF5),
     surface3 = Color(0xFFDCDDEE), line = Color(0xFFDADBEA), ink = Color(0xFF1B1C26), ink2 = Color(0xFF4A4C63),
-    ink3 = Color(0xFF7C7E96), accent = Color(0xFF4C5BA8), accentSoft = Color(0xFFDFE3FA),
+    ink3 = Color(0xFF666880), accent = Color(0xFF4C5BA8), accentSoft = Color(0xFFDFE3FA),
     paper = Color(0xFFFCFCFF), paperInk = Color(0xFF1D1E2A)
 )
 
 internal val MaterialDarkTokens = DarkTokens.copy(
     bg = Color(0xFF121318), bg2 = Color(0xFF0D0E12), surface = Color(0xFF1D1F27), surface2 = Color(0xFF262833),
     surface3 = Color(0xFF30333F), line = Color(0xFF363948), ink = Color(0xFFE4E5F2), ink2 = Color(0xFFB3B5CC),
-    ink3 = Color(0xFF7F8199), accent = Color(0xFFB7C3FF), accentInk = Color(0xFF141A3B),
+    ink3 = Color(0xFF8C8EA6), accent = Color(0xFFB7C3FF), accentInk = Color(0xFF141A3B),
     accentSoft = Color(0xFF2D3354), paper = Color(0xFF1A1B22), paperInk = Color(0xFFE1E2EE)
 )
 
@@ -232,6 +253,8 @@ internal object Tonal {
     private fun gamma(v: Double): Double = if (v <= LINEAR_LIMIT) 12.92 * v else 1.055 * v.pow(1.0 / 2.4) - 0.055
 }
 
+private const val META_STEPS = 20
+private const val AA_TEXT = 4.5f
 private const val PRIMARY_CHROMA = 48f
 private const val CONTRAST_STEP = 8f
 private const val SECONDARY_CHROMA = 16f

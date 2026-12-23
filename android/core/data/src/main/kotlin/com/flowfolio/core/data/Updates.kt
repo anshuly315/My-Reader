@@ -89,10 +89,18 @@ class UpdateUnavailable(val reason: UpdateFailure) : IOException(reason.name)
  * Only the releases list is ever requested: no identifier, no account, nothing about the library (ADR-0017).
  */
 @Singleton
-class Updates @Inject constructor(
-    @ApplicationContext private val context: Context,
-    @IoDispatcher private val io: CoroutineDispatcher
+class Updates internal constructor(
+    private val context: Context,
+    private val io: CoroutineDispatcher,
+    /** Answers the releases list, or throws; tests stand in for the network here. */
+    private val releases: () -> String
 ) {
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        @IoDispatcher io: CoroutineDispatcher
+    ) : this(context, io, { get(RELEASES) })
+
     /**
      * The newest published build, or null when this one is already it.
      *
@@ -100,7 +108,7 @@ class Updates @Inject constructor(
      * the next alpha.
      */
     suspend fun latest(): Release? = withContext(io) {
-        newest(JSONArray(get(RELEASES)))?.takeIf { it.versionCode > installed().second }
+        newest(JSONArray(releases()))?.takeIf { it.versionCode > installed().second }
     }
 
     /** What this build calls itself, for the line in Settings that says which one you are on. */
@@ -109,8 +117,13 @@ class Updates @Inject constructor(
     /** The running build's number, to tell an update apart from a first install. */
     fun installedCode(): Long = installed().second
 
-    /** The newest published build, whatever its number; its notes back the "what's new" popup after an update. */
-    suspend fun latestRelease(): Release? = withContext(io) { newest(JSONArray(get(RELEASES))) }
+    /**
+     * The newest published build, whatever its number; its notes back the "what's new" popup after an update. Null too
+     * when the page can't be reached or read: this runs as the app opens, where notes are never worth failing for.
+     */
+    suspend fun latestRelease(): Release? = withContext(io) {
+        runCatching { newest(JSONArray(releases())) }.getOrNull()
+    }
 
     /** The running build's name and number, straight from the package manager rather than passed down. */
     private fun installed(): Pair<String, Long> = runCatching {
@@ -223,30 +236,6 @@ class Updates @Inject constructor(
         all.firstOrNull { it.optString("name") == chosen }
     }
 
-    /**
-     * The body of [url], or an [UpdateUnavailable] saying why there is none.
-     *
-     * Every non-200 used to collapse into null and then one bare `IOException`, which the screen could report only
-     * as "could not reach the releases page" -- wrong, and nothing the reader could act on, when the page had
-     * answered 404.
-     */
-    private fun get(url: String): String {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = TIMEOUT_MS
-            readTimeout = TIMEOUT_MS
-            setRequestProperty("User-Agent", AGENT)
-            setRequestProperty("Accept", "application/vnd.github+json")
-        }
-        return try {
-            val code = runCatching { connection.responseCode }
-                .getOrElse { throw UpdateUnavailable(UpdateFailure.OFFLINE) }
-            if (code != HttpURLConnection.HTTP_OK) throw UpdateUnavailable(failureFor(code))
-            connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
-    }
-
     /** The Full edition updates to the Full edition, the Essential to the Essential. */
     private val full: Boolean by lazy { BundledPacks.present(context) }
 
@@ -297,6 +286,30 @@ class Updates @Inject constructor(
             HttpURLConnection.HTTP_NOT_FOUND -> UpdateFailure.MISSING
             HttpURLConnection.HTTP_FORBIDDEN, TOO_MANY_REQUESTS -> UpdateFailure.BUSY
             else -> UpdateFailure.UNEXPECTED
+        }
+
+        /**
+         * The body of [url], or an [UpdateUnavailable] saying why there is none.
+         *
+         * Every non-200 used to collapse into null and then one bare `IOException`, which the screen could report only
+         * as "could not reach the releases page" -- wrong, and nothing the reader could act on, when the page had
+         * answered 404.
+         */
+        private fun get(url: String): String {
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
+                setRequestProperty("User-Agent", AGENT)
+                setRequestProperty("Accept", "application/vnd.github+json")
+            }
+            return try {
+                val code = runCatching { connection.responseCode }
+                    .getOrElse { throw UpdateUnavailable(UpdateFailure.OFFLINE) }
+                if (code != HttpURLConnection.HTTP_OK) throw UpdateUnavailable(failureFor(code))
+                connection.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                connection.disconnect()
+            }
         }
     }
 }
