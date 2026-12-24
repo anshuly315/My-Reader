@@ -30,11 +30,14 @@ class ReadingGoalAndDictionaryTest {
     }
 
     @Test
-    fun `reading quotes has at least 60 entries with authors`() {
-        assertTrue(ReadingQuotes.all.size >= 60)
-        val q = ReadingQuotes.pick(42)
-        assertTrue(q.quote.isNotBlank())
-        assertTrue(q.author.isNotBlank())
+    fun `every reading quote is there once and names the work it comes from`() {
+        assertEquals(ReadingQuotes.all.size, ReadingQuotes.all.distinctBy { it.quote }.size)
+        ReadingQuotes.all.forEach {
+            assertTrue(it.quote, it.quote.isNotBlank())
+            assertTrue("${it.author} names no work", Regex("^[^,]+, .+").matches(it.author))
+        }
+        assertEquals(ReadingQuotes.all.first(), ReadingQuotes.pick(ReadingQuotes.all.size))
+        assertTrue(ReadingQuotes.pick(-1).quote.isNotBlank())
     }
 
     @Test
