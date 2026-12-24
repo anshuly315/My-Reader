@@ -9,10 +9,12 @@ import com.flowfolio.core.database.AnnotationDao
 import com.flowfolio.core.database.AnnotationEntity
 import com.flowfolio.core.database.BookmarkDao
 import com.flowfolio.core.database.BookmarkEntity
+import com.flowfolio.core.model.Book
 import com.flowfolio.core.model.LibrarySort
 import com.flowfolio.core.model.ReadingIntent
 import com.flowfolio.core.model.ShelfColor
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -69,27 +71,30 @@ class FolderBackup @Inject constructor(
             }
     }
 
-    /** Syncs both files with the folder [treeUri]; [lastSync] is when this phone last did (millis, 0: never). */
+    /**
+     * Syncs the files with the folder [treeUri]; [lastSync] is when this phone last did (millis, 0: never).
+     *
+     * Every file is read before any is written. One that is there and cannot be opened (a cloud folder without a
+     * connection) stops the sync with an exception: writing over it would lose what only that file still holds.
+     */
     suspend fun sync(treeUri: String, lastSync: Long): FolderSyncSummary = withContext(Dispatchers.IO) {
         val tree = Uri.parse(treeUri)
         val root = DocumentsContract.getTreeDocumentId(tree)
         val existing = children(tree, root)
-        val settingsFile = existing[SETTINGS_FILE]
-        var fetched = false
-        if (settingsFile != null && settingsFile.second > lastSync) {
-            fetched = read(tree, settingsFile.first)?.let { settings.importSettings(it) >= 0 } ?: false
+        val files = existing.filterKeys { it in FILES }.mapValues { (_, file) -> read(tree, file.first) }
+        fun put(name: String, text: String) {
+            if (text != files[name]) write(tree, root, name, existing[name]?.first, text)
         }
-        write(tree, root, SETTINGS_FILE, settingsFile?.first, settings.exportSettings())
-        val known = library.observeBooks(LibrarySort.RECENT).first().mapTo(HashSet()) { it.id }
-        val progress = existing[PROGRESS_FILE]?.let { read(tree, it.first) }
-        val merged = progress?.let { mergeProgress(it) } ?: 0
-        val otherProgress = linesOfOthers(progress, 0, known)
-        write(tree, root, PROGRESS_FILE, existing[PROGRESS_FILE]?.first, joined(progressText(), otherProgress))
-        val marksFile = existing[MARKS_FILE]
-        val marksRead = marksFile?.let { read(tree, it.first) }
-        val marks = marksRead?.let { mergeMarks(it) } ?: 0
-        write(tree, root, MARKS_FILE, marksFile?.first, joined(marksText(), linesOfOthers(marksRead, 1, known)))
-        syncShelves(tree, root, existing[SHELVES_FILE]?.first, known)
+        val newer = files[SETTINGS_FILE]?.takeIf { existing.getValue(SETTINGS_FILE).second > lastSync }
+        val fetched = newer != null && settings.importSettings(newer) >= 0
+        put(SETTINGS_FILE, settings.exportSettings())
+        val books = library.observeBooks(LibrarySort.RECENT).first()
+        val known = books.mapTo(HashSet()) { it.id }
+        val merged = files[PROGRESS_FILE]?.let { mergeProgress(it) } ?: 0
+        put(PROGRESS_FILE, joined(progressText(), linesOfOthers(files[PROGRESS_FILE], 0, known)))
+        val marks = mergeMarks(files[MARKS_FILE].orEmpty(), treeUri, books)
+        put(MARKS_FILE, joined(marksText(), linesOfOthers(files[MARKS_FILE], MarksBackup.BOOK, known)))
+        put(SHELVES_FILE, syncShelves(files[SHELVES_FILE].orEmpty(), treeUri, known))
         FolderSyncSummary(fetched, merged, marks)
     }
 
@@ -102,18 +107,17 @@ class FolderBackup @Inject constructor(
     private fun joined(mine: String, others: List<String>) =
         (listOf(mine).filter { it.isNotEmpty() } + others).joinToString("\n")
 
-    /** Takes in the shelves and "Want to read" books the folder has and this phone doesn't, then writes its own. */
-    private suspend fun syncShelves(tree: Uri, root: String, docId: String?, known: Set<String>) {
-        val file = docId?.let { read(tree, it) }?.lines().orEmpty()
+    /** Takes in the shelves and "Want to read" books [text] has and this phone doesn't; answers the file to write. */
+    private suspend fun syncShelves(text: String, tree: String, known: Set<String>): String {
+        val file = text.lines()
         val written = java.io.File(context.filesDir, WRITTEN_SHELVES)
         // Only what went to this same folder: a new folder's shelves are all news.
         val last = runCatching { written.readLines() }.getOrDefault(emptyList())
-            .takeIf { it.firstOrNull() == tree.toString() }.orEmpty().drop(1)
+            .takeIf { it.firstOrNull() == tree }.orEmpty().drop(1)
         takeIn(ShelvesBackup.additions(file, shelfLines(), last), known)
-        val lines = shelfLines() + ShelvesBackup.waiting(file, known)
-        write(tree, root, SHELVES_FILE, docId, lines.joinToString("\n"))
         written.parentFile?.mkdirs()
-        written.writeText((listOf(tree.toString()) + shelfLines()).joinToString("\n"))
+        written.writeText((listOf(tree) + shelfLines()).joinToString("\n"))
+        return (shelfLines() + ShelvesBackup.waiting(file, known)).joinToString("\n")
     }
 
     private suspend fun shelfLines(): List<String> = ShelvesBackup.lines(
@@ -174,57 +178,65 @@ class FolderBackup @Inject constructor(
     }
 
     /** One line per highlight (H) and ribbon (B): kind, book, page, locator, colour, then the rest. */
-    private suspend fun marksText(): String {
-        val lines = annotations.observeAll().first().map {
-            listOf(
-                "H", it.bookId, it.page, esc(it.locator), it.color, it.charStart, it.charEnd, esc(it.text),
-                esc(it.rects), esc(it.note), esc(it.pageLabel), it.createdAt, it.updatedAt
-            ).joinToString("\t")
-        } + bookmarks.observeAll().first().map {
-            listOf("B", it.bookId, it.page, esc(it.locator), it.color, it.createdAt).joinToString("\t")
-        }
-        return lines.joinToString("\n")
+    private suspend fun marksText(): String = markLines().joinToString("\n")
+
+    private suspend fun markLines(): List<String> = annotations.observeAll().first().map {
+        listOf(
+            "H", it.bookId, it.page, esc(it.locator), it.color, it.charStart, it.charEnd, esc(it.text),
+            esc(it.rects), esc(it.note), esc(it.pageLabel), it.createdAt, it.updatedAt
+        ).joinToString("\t")
+    } + bookmarks.observeAll().first().map {
+        listOf("B", it.bookId, it.page, esc(it.locator), it.color, it.createdAt).joinToString("\t")
     }
 
-    /** Adds the marks this phone lacks, for books it has; nothing is ever removed. */
-    private suspend fun mergeMarks(text: String): Int {
-        val known = library.observeBooks(LibrarySort.RECENT).first().map { it.id }.toSet()
-        val haveH = annotations.observeAll().first().map {
-            listOf(it.bookId, it.page, it.charStart, it.charEnd, it.locator)
-        }.toMutableSet()
-        val haveB = bookmarks.observeAll().first().map { listOf(it.bookId, it.page, it.locator) }.toMutableSet()
-        var n = 0
-        for (line in text.lines()) {
+    /** Adds the marks in [text] this phone lacks and did not delete ([MarksBackup]); nothing is ever removed. */
+    private suspend fun mergeMarks(text: String, tree: String, books: List<Book>): Int {
+        val file = java.io.File(context.filesDir, SEEN_MARKS)
+        // Only of this same folder: from a new one everything is news.
+        val memory = runCatching { MarksBackup.Memory.of(file.readText()) }.getOrNull()?.takeIf { it.folder == tree }
+        val known = books.mapTo(HashSet()) { it.id }
+        val readded = books.filter { it.addedAtMillis >= (memory?.at ?: 0) }.mapTo(HashSet()) { it.id }
+        val at = System.currentTimeMillis()
+        val news = MarksBackup.news(text.lines(), markLines(), memory, known, readded)
+        val added = news.count { line ->
             val f = line.split('\t')
-            val book = f.getOrNull(1)?.takeIf { it in known } ?: continue
-            val page = f.getOrNull(2)?.toIntOrNull() ?: continue
-            val locator = f.getOrNull(LOCATOR)?.let(::unesc)?.ifEmpty { null }
-            val color = f.getOrNull(COLOR) ?: continue
-            if (f[0] == "B" && haveB.add(listOf(book, page, locator))) {
-                bookmarks.insert(
-                    BookmarkEntity(0, book, page, color, f.getOrNull(B_CREATED)?.toLongOrNull() ?: 0, locator)
-                )
-                n++
-            } else if (f[0] == "H" && f.size > H_UPDATED) {
-                val start = f[H_START].toIntOrNull() ?: continue
-                val end = f[H_END].toIntOrNull() ?: continue
-                if (haveH.add(listOf(book, page, start, end, locator))) {
-                    annotations.insert(
-                        AnnotationEntity(
-                            0, book, page,
-                            unesc(f[H_LABEL]).ifEmpty {
-                                null
-                            },
-                            start, end, unesc(f[H_TEXT]), unesc(f[H_RECTS]),
-                            color, unesc(f[H_NOTE]).ifEmpty { null }, f[H_CREATED].toLongOrNull() ?: 0,
-                            f[H_UPDATED].toLongOrNull() ?: 0, locator
-                        )
-                    )
-                    n++
-                }
-            }
+            if (f[0] == MarksBackup.BOOKMARK) addBookmark(f) else addHighlight(f)
         }
-        return n
+        file.parentFile?.mkdirs()
+        file.writeText(MarksBackup.remember(tree, at, markLines(), memory, known).text())
+        return added
+    }
+
+    private suspend fun addBookmark(f: List<String>): Boolean {
+        val page = f[MarksBackup.PAGE].toIntOrNull() ?: return false
+        val created = f.getOrNull(MarksBackup.B_CREATED)?.toLongOrNull() ?: 0
+        val locator = unesc(f[MarksBackup.LOCATOR]).ifEmpty { null }
+        bookmarks.insert(BookmarkEntity(0, f[MarksBackup.BOOK], page, f[MarksBackup.COLOR], created, locator))
+        return true
+    }
+
+    private suspend fun addHighlight(f: List<String>): Boolean {
+        val page = f[MarksBackup.PAGE].toIntOrNull()
+        val start = f[MarksBackup.H_START].toIntOrNull()
+        val end = f[MarksBackup.H_END].toIntOrNull()
+        if (page == null || start == null || end == null) return false
+        annotations.insert(
+            AnnotationEntity(
+                bookId = f[MarksBackup.BOOK],
+                page = page,
+                pageLabel = unesc(f[MarksBackup.H_LABEL]).ifEmpty { null },
+                charStart = start,
+                charEnd = end,
+                text = unesc(f[MarksBackup.H_TEXT]),
+                rects = unesc(f[MarksBackup.H_RECTS]),
+                color = f[MarksBackup.COLOR],
+                note = unesc(f[MarksBackup.H_NOTE]).ifEmpty { null },
+                createdAt = f[MarksBackup.H_CREATED].toLongOrNull() ?: 0,
+                updatedAt = f[MarksBackup.H_UPDATED].toLongOrNull() ?: 0,
+                locator = unesc(f[MarksBackup.LOCATOR]).ifEmpty { null }
+            )
+        )
+        return true
     }
 
     private suspend fun mergeProgress(text: String): Int {
@@ -260,16 +272,17 @@ class FolderBackup @Inject constructor(
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_LAST_MODIFIED
         )
-        return resolver.query(uri, columns, null, null, null)?.use { c ->
+        val found = resolver.query(uri, columns, null, null, null) ?: throw IOException("The folder did not answer.")
+        return found.use { c ->
             buildMap { while (c.moveToNext()) put(c.getString(1), c.getString(0) to c.getLong(2)) }
-        }.orEmpty()
+        }
     }
 
-    private fun read(tree: Uri, docId: String): String? = runCatching {
-        resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, docId))?.use {
-            String(it.readBytes())
-        }
-    }.getOrNull()
+    private fun read(tree: Uri, docId: String): String {
+        val opened = resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, docId))
+            ?: throw IOException("A file in the folder could not be opened.")
+        return opened.use { String(it.readBytes()) }
+    }
 
     private fun write(tree: Uri, root: String, name: String, docId: String?, text: String) {
         val target = docId?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it) }
@@ -291,17 +304,10 @@ class FolderBackup @Inject constructor(
 
         /** What this phone last wrote to the shelves file, under the folder it went to. */
         const val WRITTEN_SHELVES = "sync/shelves.txt"
-        const val LOCATOR = 3
-        const val COLOR = 4
-        const val B_CREATED = 5
-        const val H_START = 5
-        const val H_END = 6
-        const val H_TEXT = 7
-        const val H_RECTS = 8
-        const val H_NOTE = 9
-        const val H_LABEL = 10
-        const val H_CREATED = 11
-        const val H_UPDATED = 12
+
+        /** Every mark this phone has had, under the folder it syncs with ([MarksBackup.Memory]). */
+        const val SEEN_MARKS = "sync/marks.txt"
+        val FILES = setOf(SETTINGS_FILE, PROGRESS_FILE, MARKS_FILE, SHELVES_FILE)
         const val FAVORITE_AT = 2
         const val FINISHED_AT = 3
         const val LOCATOR_AT = 4
