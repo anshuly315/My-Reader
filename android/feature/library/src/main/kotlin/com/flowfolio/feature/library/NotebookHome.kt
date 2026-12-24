@@ -192,8 +192,29 @@ fun NotebookHome(
         itemsIndexed(state.books, key = { _, b -> b.book.id }) { i, row ->
             NotebookBookCard(row, wide, { onOpenBook(row.book, state.filter) }, Modifier.reveal(1 + i))
         }
+        if (state.books.size in 1..FEW_BOOKS) {
+            item(key = "more", span = { GridItemSpan(maxLineSpan) }) { NotebookFoot(Modifier.reveal(2 + FEW_BOOKS)) }
+        }
     }
 }
+
+/** Under the first few books: how the page fills, in the room it still has. */
+@Composable
+private fun NotebookFoot(modifier: Modifier) = Column(
+    modifier.fillMaxWidth().padding(top = 18.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(6.dp)
+) {
+    SceneArt(Scene.EMPTY_NOTEBOOK, width = 168.dp)
+    Text(
+        stringResource(R.string.notebook_foot),
+        style = FlowFolioType.sub.copy(color = FlowFolio.palette.ink2),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(horizontal = 24.dp)
+    )
+}
+
+private const val FEW_BOOKS = 3
 
 /** The kind chips (ADR-0052): All and each kind, each with its count. */
 @Composable

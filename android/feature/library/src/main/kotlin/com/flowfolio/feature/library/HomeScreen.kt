@@ -63,7 +63,10 @@ import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalBookOpener
 import com.flowfolio.core.designsystem.LocalChromePadding
+import com.flowfolio.core.designsystem.Picture
+import com.flowfolio.core.designsystem.PictureArt
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
+import com.flowfolio.core.designsystem.SectionHeading
 import com.flowfolio.core.designsystem.SoftTile
 import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
@@ -100,6 +103,8 @@ data class HomeLinks(
 fun HomeScreen(
     links: HomeLinks,
     viewModel: LibraryViewModel,
+    /** A row of free books picked for the reader, between the page's margins; the app gives it, or none. */
+    recommended: (@Composable (Dp, Modifier) -> Unit)? = null,
     shelves: ShelvesViewModel = hiltViewModel(),
     statsViewModel: LibraryStatsViewModel = hiltViewModel(),
     readingViewModel: ReadingStatsViewModel = hiltViewModel()
@@ -148,8 +153,9 @@ fun HomeScreen(
             onSetBookGoal = rememberLibraryBookGoalDialog(statsViewModel),
             onReadingGoal = rememberLibraryGoalDialog(statsViewModel, stats, state, links.onOpenDetails),
             heroSpot = heroSpot
-        )
-    )
+        ),
+        recommended
+    ) { place -> KeptLineCard(links.onAnnotations, place) }
     LibraryDialogs(state.dialog, viewModel)
     shelving?.let { ShelveBookFlow(it, state.shelves, shelves) { shelving = null } }
 }
@@ -162,7 +168,9 @@ internal fun HomeContent(
     reading: ReadingStatsState,
     snackbar: SnackbarHostState,
     links: HomeLinks,
-    actions: LibraryActions
+    actions: LibraryActions,
+    recommended: (@Composable (Dp, Modifier) -> Unit)? = null,
+    line: (@Composable (Modifier) -> Unit)? = null
 ) {
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val chrome = LocalChromePadding.current
@@ -181,15 +189,17 @@ internal fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "header") {
+                val hour = LocalTime.now().hour
                 HomeHeader(
-                    title = stringResource(greeting(LocalTime.now().hour)),
+                    title = stringResource(greeting(hour)),
+                    line = stringResource(greetingLine(hour)),
                     slogan = reading.history?.today
                         ?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(shownLocale()))
                         .orEmpty(),
                     modifier = Modifier.padding(horizontal = gutter).reveal(0)
                 )
             }
-            if (!state.loading) homeBody(state, stats, reading, links, actions, wide, gutter)
+            if (!state.loading) homeBody(state, stats, reading, links, actions, wide, gutter, recommended, line)
         }
         FlowFolioSnackbarHost(
             snackbar,
@@ -200,9 +210,12 @@ internal fun HomeContent(
     }
 }
 
-/** The greeting and the date over the picture, a kingfisher on an open book: awake by day, asleep in dark themes. */
+/**
+ * The greeting and the date over the picture, a kingfisher on an open book: awake by day, asleep in dark themes. The
+ * room left of the bird holds [line], a word for the hour.
+ */
 @Composable
-private fun HomeHeader(title: String, slogan: String, modifier: Modifier) = Box(modifier.fillMaxWidth()) {
+private fun HomeHeader(title: String, line: String, slogan: String, modifier: Modifier) = Box(modifier.fillMaxWidth()) {
     Image(
         painterResource(if (FlowFolio.palette.dark) R.drawable.art_home_night else R.drawable.art_home_day),
         contentDescription = null,
@@ -213,7 +226,14 @@ private fun HomeHeader(title: String, slogan: String, modifier: Modifier) = Box(
             .width(ART_WIDTH)
             .aspectRatio(ART_ASPECT)
     )
-    ScreenHeader(title, slogan)
+    Column {
+        ScreenHeader(title, slogan)
+        Text(
+            line,
+            style = FlowFolioType.subtitle.copy(lineHeight = 23.sp, color = FlowFolio.palette.ink2),
+            modifier = Modifier.padding(start = 4.dp, top = 14.dp).width(LINE_WIDTH)
+        )
+    }
 }
 
 @Suppress("LongParameterList", "LongMethod", "MagicNumber") // one item per card, each a step later in the entrance
@@ -224,7 +244,9 @@ private fun LazyListScope.homeBody(
     links: HomeLinks,
     actions: LibraryActions,
     wide: Boolean,
-    gutter: Dp
+    gutter: Dp,
+    recommended: (@Composable (Dp, Modifier) -> Unit)?,
+    line: (@Composable (Modifier) -> Unit)?
 ) {
     val goal = GoalStatus(stats.libraryGoal, stats.periodReadMillis)
     val side = Modifier.padding(horizontal = gutter)
@@ -243,19 +265,7 @@ private fun LazyListScope.homeBody(
     if (!wide || state.continueReading == null) {
         item(key = "goal") { GoalCard(goal, actions.onReadingGoal, side.reveal(3), art = R.drawable.art_goal_plant) }
     }
-    if (state.wanted.isNotEmpty()) {
-        item(key = "wanted") {
-            BookRow(
-                stringResource(R.string.intent_want_to_read),
-                state.wanted.take(ROW_BOOKS),
-                "wanted",
-                gutter,
-                actions,
-                onAll = { links.onLibrary(LibraryFilter.WANT_TO_READ) },
-                modifier = Modifier.reveal(4)
-            )
-        }
-    }
+    recommended?.let { row -> item(key = "recommended") { row(gutter, Modifier.reveal(4)) } }
     val recent = state.recent.filter { it.book.id != state.continueReading?.book?.id }
     if (recent.isNotEmpty()) {
         item(key = "recent") {
@@ -270,6 +280,20 @@ private fun LazyListScope.homeBody(
             )
         }
     }
+    if (state.wanted.isNotEmpty()) {
+        item(key = "wanted") {
+            BookRow(
+                stringResource(R.string.intent_want_to_read),
+                state.wanted.take(ROW_BOOKS),
+                "wanted",
+                gutter,
+                actions,
+                onAll = { links.onLibrary(LibraryFilter.WANT_TO_READ) },
+                modifier = Modifier.reveal(5)
+            )
+        }
+    }
+    line?.let { card -> item(key = "line") { card(side.reveal(6)) } }
     homeShelves(state, links, actions, gutter)
     if (reading.cardsDue > 0) {
         item(key = "cards") {
@@ -283,20 +307,23 @@ private fun LazyListScope.homeBody(
         }
     }
     item(key = "free") {
-        LinkCard(
-            Glyph.OpenBook,
-            stringResource(R.string.discover_free_books),
-            stringResource(R.string.home_free_detail),
-            links.onDiscover,
-            side.reveal(7).testTag(LibraryTestTags.HOME_FREE)
-        )
+        FreeBooksCard(links.onDiscover, side.reveal(7).testTag(LibraryTestTags.HOME_FREE))
     }
 }
 
 internal fun greeting(hour: Int): Int = when (hour) {
     in MORNING until NOON -> R.string.home_morning
     in NOON until EVENING -> R.string.home_afternoon
-    else -> R.string.home_evening
+    in EVENING until NIGHT -> R.string.home_evening
+    else -> R.string.home_night
+}
+
+/** The word for the hour beside the picture. */
+internal fun greetingLine(hour: Int): Int = when (hour) {
+    in MORNING until NOON -> R.string.home_morning_line
+    in NOON until EVENING -> R.string.home_afternoon_line
+    in EVENING until NIGHT -> R.string.home_evening_line
+    else -> R.string.home_night_line
 }
 
 /** No book in progress: into the Library, to pick one or to bring the first one in. */
@@ -397,78 +424,39 @@ internal fun BookRow(
     modifier: Modifier
 ) {
     Column(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = gutter),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(title, style = FlowFolioType.sectionTitle.merge(FlowFolio.title), modifier = Modifier.weight(1f))
-            Text(
-                stringResource(R.string.home_all),
-                style = FlowFolioType.pill.copy(color = FlowFolio.palette.ink2),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(role = Role.Button, onClick = onAll)
-                    .padding(horizontal = 12.dp, vertical = 14.dp)
-            )
-        }
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = gutter),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            items(books, key = {
-                it.book.id
-            }) { BookTile(it, origin, actions, Modifier.animateItem().width(ROW_BOOK_WIDTH)) }
+        SectionHeading(
+            title,
+            Modifier.padding(horizontal = gutter),
+            action = stringResource(R.string.home_all),
+            onAction = onAll
+        )
+        val only = books.singleOrNull()
+        if (only != null) {
+            // One book in a row of upright cards leaves most of the page bare; on its side it fills the line.
+            BookListCard(only, actions, Modifier.padding(horizontal = gutter))
+        } else {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = gutter),
+                horizontalArrangement = Arrangement.spacedBy(CARD_GAP)
+            ) {
+                items(books, key = { it.book.id }) {
+                    BookCard(it, origin, actions, Modifier.animateItem().width(ROW_BOOK_WIDTH))
+                }
+            }
         }
     }
 }
 
-/** A card that leads somewhere: a glyph, a name and a line on what is there. */
-@Composable
-internal fun LinkCard(glyph: Glyph, title: String, detail: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val p = FlowFolio.palette
-    val shape = RoundedCornerShape(22.dp)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .card(shape)
-            .clip(shape)
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        SoftTile(glyph)
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = FlowFolioType.rowLabel.copy(color = p.ink),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(detail, style = FlowFolioType.body.copy(fontSize = 12.5.sp, color = p.ink2), maxLines = 2)
-        }
-        Chevron()
-    }
-}
-
-@Composable
-private fun Chevron() = FlowFolioGlyph(
-    Glyph.Back,
-    null,
-    color = FlowFolio.palette.ink3,
-    size = 20.dp,
-    glow = false,
-    modifier = Modifier.rotate(HALF_TURN)
-)
-
-private const val HALF_TURN = 180f
 private const val WEEK = 7
 private const val ROW_BOOKS = 12
 private const val MORNING = 4
 private const val NOON = 12
 private const val EVENING = 18
+private const val NIGHT = 23
 private val ART_TOP = 58.dp
 private val ART_WIDTH = 236.dp
+
+/** What the picture leaves free on its left, on the narrowest phones. */
+private val LINE_WIDTH = 112.dp
 private const val ART_ASPECT = 900f / 711f
-private val ROW_BOOK_WIDTH = 104.dp
+private val ROW_BOOK_WIDTH = 128.dp

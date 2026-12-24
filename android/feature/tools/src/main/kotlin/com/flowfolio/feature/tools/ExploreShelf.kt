@@ -8,7 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.flowfolio.core.catalog.GutenbergSource
 
 /** One of Project Gutenberg's own shelves; [shelf] is its number there, null for the whole site. */
-internal enum class ExploreShelf(@param:StringRes val label: Int, private val shelf: Int?) {
+enum class ExploreShelf(@param:StringRes val label: Int, private val shelf: Int?) {
     POPULAR(R.string.explore_popular, null),
     ADVENTURE(R.string.explore_adventure, 644),
     MYSTERY(R.string.explore_mystery, 640),
@@ -42,7 +42,10 @@ internal enum class ExploreShelf(@param:StringRes val label: Int, private val sh
     RUSSIAN(R.string.explore_russian, 650);
 
     @Composable
-    fun listing(): Listing = Listing(stringResource(label), shelf?.let(GutenbergSource::shelf))
+    fun listing(): Listing = plainListing().copy(title = stringResource(label))
+
+    /** The shelf's list without its name, for whoever only wants the books. */
+    fun plainListing(): Listing = Listing("", shelf?.let(GutenbergSource::shelf))
 
     companion object {
         /** The shelves with a row of covers of their own; the rest are names under "Browse the shelves". */

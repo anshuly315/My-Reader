@@ -84,10 +84,13 @@ fun FlowFolioCard(
     modifier: Modifier = Modifier,
     radius: Dp = 20.dp,
     padding: PaddingValues = PaddingValues(18.dp),
+    /** A running stitch inside the edge ([Modifier.stitched]), for the page's one card that is the reader's own. */
+    stitched: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(radius)
-    Box(modifier.card(shape).clip(shape).padding(padding), content = content)
+    val edge = if (stitched) Modifier.stitched(radius) else Modifier
+    Box(modifier.card(shape).then(edge).clip(shape).padding(padding), content = content)
 }
 
 /**

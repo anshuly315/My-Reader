@@ -6,6 +6,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **Books on cards.** The Library has a new view, Cards: each book on its own card with its cover, name, author, how
+  far you are and a star to tap. It is in the Sort and view menu, and pinching resizes it like the covers. The List
+  view shows cards too, lying on their side, and so do the rows on Home, Explore and Listen.
+- **Recommended for you.** Home has a row of free classics like the books you have, new every day. The choice is made
+  on your phone; Project Gutenberg is only asked for the shelves it points to. A tap opens the book's page, and Back
+  brings you home. Settings, Tabs and start-up, can turn the row off.
+- **A warmer app.** Explore, Listen, PDF tools, the Library and Settings each have a small painting of their own, for
+  light and dark. Home greets you by the hour (late nights too), shows a line you highlighted, a new one each day, and
+  gives the book you are reading a stitched edge. Books from the catalogs are drawn with a spine and pages, like yours.
+- **One look for every page.** Titles, headings, "See all" and search boxes are the same everywhere, and a search box
+  has a cross to empty it.
+- **Better words for TalkBack, and no tiny text.** Bookmark colours in the reader are read by name ("Red") instead of
+  a code, and labels on the reader's buttons and in book details are a little larger.
+- **Bookmarks show in Scroll.** A bookmarked page of an EPUB now carries its bookmark when you read by scrolling, as it
+  already did page by page.
+- **Fixed: deleted highlights and bookmarks came back** at the next folder sync. What you delete on a phone now stays
+  deleted there. Sync also stops, and changes nothing, when a file in the folder cannot be opened.
+- **Tab names are a little larger** when all seven tabs are shown.
+- **Quotes you can trust.** The lines about reading in the goal reminder now all name the work they come from; ones
+  that were wrongly credited are gone.
 - **Explore, a tab of its own.** Free classics from Project Gutenberg as rows of covers by shelf, a search by title,
   author or subject, and a page for each book with what it is about, how easy it reads and its subjects. One tap adds
   it to your library, and the next opens it. Pages you have opened still show without a connection. The Internet

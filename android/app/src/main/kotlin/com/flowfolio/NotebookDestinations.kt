@@ -30,6 +30,7 @@ import com.flowfolio.feature.library.NotebookHome
 import com.flowfolio.feature.library.NotebookSection
 import com.flowfolio.feature.library.ShelvesScreen
 import com.flowfolio.feature.library.StatsScreen
+import com.flowfolio.feature.tools.RecommendedRow
 
 /**
  * The Notebook tab (ADR-0052): every book's marks, counted once ([com.flowfolio.core.data.MarkCounts]).
@@ -88,7 +89,11 @@ internal fun NavGraphBuilder.homeDestination(nav: NavHostController, library: Li
                         onAnnotations = { nav.navigate(Destinations.notebookBook(it.id, MarkKind.HIGHLIGHT)) },
                         onDictionary = { nav.navigate(Destinations.notebookBook(it.id, MarkKind.WORD)) }
                     ),
-                    library
+                    library,
+                    recommended = { gutter, place ->
+                        val explore = { nav.switchTo(TopLevel.Explore) }
+                        RecommendedRow(gutter, onOpen = explore, onAll = explore, place)
+                    }
                 )
             }
         }

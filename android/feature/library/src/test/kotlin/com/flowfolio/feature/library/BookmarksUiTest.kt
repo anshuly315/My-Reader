@@ -87,7 +87,9 @@ class BookmarksUiTest {
         compose.setContent {
             FlowFolioTheme { BookmarksContent(state, BookmarkActions(onFilter = { chosen = it })) }
         }
-        compose.onNodeWithContentDescription(res.getString(R.string.bookmark_colour_green)).performClick()
+        compose.onNodeWithContentDescription(
+            res.getString(com.flowfolio.core.designsystem.R.string.bookmark_colour_green)
+        ).performClick()
         assertEquals(BookmarkColor.GREEN, chosen)
         compose.onNodeWithText(res.getString(R.string.bookmarks_filter_all)).performClick()
         assertEquals(null, chosen)

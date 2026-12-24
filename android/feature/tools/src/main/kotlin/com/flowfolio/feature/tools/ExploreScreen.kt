@@ -8,16 +8,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +54,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowfolio.core.catalog.CatalogBook
 import com.flowfolio.core.designsystem.ButtonStyle
+import com.flowfolio.core.designsystem.COVER_ASPECT
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioButton
 import com.flowfolio.core.designsystem.FlowFolioCard
@@ -61,7 +66,10 @@ import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.Motion
 import com.flowfolio.core.designsystem.OnTabTap
+import com.flowfolio.core.designsystem.Picture
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
+import com.flowfolio.core.designsystem.SectionHeading
+import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.pressFeel
 import com.flowfolio.core.designsystem.reveal
@@ -71,12 +79,17 @@ import com.flowfolio.core.designsystem.reveal
 fun ExploreScreen(
     onOtherCatalogs: () -> Unit,
     onRead: (String) -> Unit,
+    /** Back to the page a book was sent from ([ExploreDoor]). */
+    onLeave: () -> Unit = {},
     viewModel: ExploreViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lists by viewModel.lists.collectAsStateWithLifecycle()
-    val actions = remember(viewModel, onOtherCatalogs, onRead) { ExploreActions(viewModel, onOtherCatalogs, onRead) }
-    BackHandler(state.pages.isNotEmpty(), viewModel::back)
+    val leave by rememberUpdatedState(onLeave)
+    val actions = remember(viewModel, onOtherCatalogs, onRead) {
+        ExploreActions(viewModel, onOtherCatalogs, onRead, onLeave = { leave() })
+    }
+    BackHandler(state.pages.isNotEmpty(), actions.onBack)
     val first = rememberLazyListState()
     if (state.pages.isEmpty()) ScrollToTopOnTab(ROUTE, first)
     OnTabTap(ROUTE, viewModel::home)
@@ -152,7 +165,13 @@ private fun ExploreFirst(
     LazyColumn(state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item(key = "header") {
             Column(Modifier.padding(horizontal = GUTTER).reveal(0)) {
-                ToolsHeader(stringResource(R.string.explore_title), stringResource(R.string.explore_sub), "", null)
+                ToolsHeader(
+                    stringResource(R.string.explore_title),
+                    stringResource(R.string.explore_sub),
+                    "",
+                    null,
+                    picture = Picture.BOOK_CART
+                )
                 ExploreSearch("", { actions.onListing(it) })
             }
         }
@@ -184,21 +203,12 @@ internal fun CoverRow(
     square: Boolean = false
 ) {
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.padding(horizontal = GUTTER), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                listing.title,
-                style = FlowFolioType.sectionTitle.merge(FlowFolio.title),
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                stringResource(R.string.explore_all),
-                style = FlowFolioType.pill.copy(color = FlowFolio.palette.ink2),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(role = Role.Button) { actions.onListing(listing) }
-                    .padding(horizontal = 12.dp, vertical = 14.dp)
-            )
-        }
+        SectionHeading(
+            listing.title,
+            Modifier.padding(horizontal = GUTTER),
+            action = stringResource(R.string.explore_all),
+            onAction = { actions.onListing(listing) }
+        )
         if (found?.failed == true && found.books.isEmpty()) {
             Row(Modifier.padding(horizontal = GUTTER), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -217,7 +227,7 @@ internal fun CoverRow(
         }
         LazyRow(
             contentPadding = PaddingValues(horizontal = GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val books = found?.books.orEmpty()
             if (books.isEmpty()) items(PLACEHOLDERS) { WaitingTile(Modifier.width(TILE), square) }
@@ -226,37 +236,48 @@ internal fun CoverRow(
     }
 }
 
-/** A cover with its title and author under it, sitting level with its neighbours whatever their length. */
+/** A book on a card with its title and author, sitting level with its neighbours whatever their length. */
 @Composable
 internal fun CoverTile(book: CatalogBook, onOpen: (CatalogBook) -> Unit, modifier: Modifier, square: Boolean = false) {
     val p = FlowFolio.palette
-    Column(
-        modifier.pressFeel().clip(RoundedCornerShape(COVER_CORNER)).clickable(role = Role.Button) { onOpen(book) }
-    ) {
-        RemoteCover(book.coverUrl, if (square) Modifier.squareShape() else Modifier.coverShape(), book.title)
+    TileCard(modifier.pressFeel(), { onOpen(book) }) {
+        OnlineBook(book, square = square)
         Text(
             book.title,
-            style = FlowFolioType.rowLabel.copy(fontSize = 13.5.sp, lineHeight = 17.sp, color = p.ink),
+            style = FlowFolioType.tileTitle.copy(color = p.ink),
             minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 8.dp)
+            modifier = Modifier.padding(start = 2.dp, top = 11.dp)
         )
         Text(
             book.authors.firstOrNull().orEmpty(),
-            style = FlowFolioType.rowDetail.copy(color = p.ink3),
+            style = FlowFolioType.tileDetail.copy(color = p.ink2),
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 2.dp, top = 2.dp)
         )
     }
 }
 
+@Composable
+private fun TileCard(modifier: Modifier, onOpen: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier
+        .card(CARD_SHAPE)
+        .clip(CARD_SHAPE)
+        .then(if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen))
+        .padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 11.dp),
+    content = content
+)
+
 /** Stands where a book will be, at the size it will have, so nothing moves when it arrives. */
 @Composable
-internal fun WaitingTile(modifier: Modifier, square: Boolean = false) = Column(modifier) {
-    RemoteCover(null, if (square) Modifier.squareShape() else Modifier.coverShape())
-    Text("", style = FlowFolioType.rowLabel.copy(fontSize = 13.5.sp, lineHeight = 17.sp), minLines = 2)
-    Text("", style = FlowFolioType.rowDetail, modifier = Modifier.padding(top = 8.dp))
+internal fun WaitingTile(modifier: Modifier, square: Boolean = false) = TileCard(modifier, null) {
+    val quiet = FlowFolio.palette.line
+    val shape = if (square) 1f else COVER_ASPECT
+    Box(Modifier.fillMaxWidth().aspectRatio(shape).background(quiet, RoundedCornerShape(COVER_CORNER)))
+    Text("", style = FlowFolioType.tileTitle, minLines = 2, modifier = Modifier.padding(top = 11.dp))
+    Text("", style = FlowFolioType.tileDetail, modifier = Modifier.padding(top = 2.dp))
 }
 
 /** The shelves without a row of their own, by name. */
@@ -264,11 +285,7 @@ internal fun WaitingTile(modifier: Modifier, square: Boolean = false) = Column(m
 @Composable
 private fun ShelfNames(onListing: (Listing) -> Unit) {
     Column(Modifier.padding(horizontal = GUTTER)) {
-        Text(
-            stringResource(R.string.explore_shelves),
-            style = FlowFolioType.sectionTitle.merge(FlowFolio.title),
-            modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)
-        )
+        SectionHeading(stringResource(R.string.explore_shelves))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -304,6 +321,9 @@ private fun OtherCatalogs(onOpen: () -> Unit) {
 private const val ROUTE = "explore"
 private const val SLIDE = 8
 private const val PLACEHOLDERS = 5
-internal val GUTTER: Dp = 18.dp
+
+/** The page's side margin, the same as the Library's. */
+internal val GUTTER: Dp = 22.dp
 internal val COVER_CORNER: Dp = 10.dp
-private val TILE = 112.dp
+internal val TILE = 128.dp
+private val CARD_SHAPE = RoundedCornerShape(16.dp)

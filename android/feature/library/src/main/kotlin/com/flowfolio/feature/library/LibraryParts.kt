@@ -76,7 +76,11 @@ import com.flowfolio.core.designsystem.FlowFolioSegmented
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalCoverFlights
+import com.flowfolio.core.designsystem.PageTitle
+import com.flowfolio.core.designsystem.Picture
+import com.flowfolio.core.designsystem.PictureArt
 import com.flowfolio.core.designsystem.SHELF_ANGLE
+import com.flowfolio.core.designsystem.SearchBox
 import com.flowfolio.core.designsystem.ShelfPlank
 import com.flowfolio.core.designsystem.color
 import com.flowfolio.core.designsystem.conversionBar
@@ -110,18 +114,7 @@ internal fun LibraryHeader(
     goalButton: Boolean = !wide
 ) {
     Row(modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(R.string.library_title),
-            style = (if (wide) FlowFolioType.screenTitleWide else FlowFolioType.screenTitle)
-                .copy(color = FlowFolio.palette.ink),
-            maxLines = 1,
-            softWrap = false,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = TITLE_MIN_SP,
-                maxFontSize = (if (wide) FlowFolioType.screenTitleWide else FlowFolioType.screenTitle).fontSize
-            ),
-            modifier = Modifier.weight(1f).padding(end = 8.dp)
-        )
+        PageTitle(stringResource(R.string.library_title), Modifier.weight(1f).padding(start = 4.dp, end = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!state.libraryEmpty) {
                 if (goalButton) {
@@ -153,9 +146,6 @@ internal fun LibraryHeader(
 /**
  * The library's search box. [autoFocus] puts the cursor in it and raises the keyboard as it appears, so opening
  * search is one tap rather than two (owner, M4).
- *
- * Its outline is the theme's own title colour rather than the faint hairline the rest of the app uses, so the box
- * reads as the one thing waiting for input, in whichever theme is on (owner, M4).
  */
 @Composable
 internal fun SearchField(
@@ -166,8 +156,6 @@ internal fun SearchField(
     /** Space either side; none where the box lines up with cards under it. */
     inset: androidx.compose.ui.unit.Dp = 18.dp
 ) {
-    val p = FlowFolio.palette
-    var isFocused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     if (autoFocus) {
@@ -176,51 +164,13 @@ internal fun SearchField(
             keyboard?.show()
         }
     }
-
-    Box(contentAlignment = Alignment.Center) {
-        if (isFocused) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .padding(4.dp)
-                    .drawBehind {
-                        val radius = 16.dp.toPx()
-                        drawCircle(
-                            Brush.radialGradient(listOf(p.ink.copy(alpha = 0.3f), Color.Transparent), center, radius),
-                            radius = radius,
-                            center = center
-                        )
-                    }
-            )
-        }
-
-        val searchKeyboard = rememberSearchKeyboard()
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQuery,
-            singleLine = true,
-            keyboardOptions = searchKeyboard.options,
-            keyboardActions = searchKeyboard.actions,
-            placeholder = { Text(stringResource(hintRes), style = FlowFolio.hint) },
-            leadingIcon = { FlowFolioGlyph(Glyph.Search, contentDescription = null, size = 20.dp, glow = false) },
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = p.ink,
-                unfocusedBorderColor = p.ink.copy(alpha = SEARCH_OUTLINE),
-                cursorColor = p.ink,
-                focusedTextColor = p.text,
-                unfocusedTextColor = p.text,
-                focusedContainerColor = p.surface.copy(alpha = SEARCH_FILL),
-                unfocusedContainerColor = p.surface.copy(alpha = SEARCH_FILL)
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequester)
-                .onFocusChanged { isFocused = it.isFocused }
-                .padding(horizontal = inset, vertical = 6.dp)
-                .testTag(LibraryTestTags.SEARCH_FIELD)
-        )
-    }
+    SearchBox(
+        query,
+        onQuery,
+        stringResource(hintRes),
+        Modifier.padding(horizontal = inset, vertical = 6.dp),
+        field = Modifier.focusRequester(focusRequester).testTag(LibraryTestTags.SEARCH_FIELD)
+    )
 }
 
 /** `.chips`. */
@@ -362,23 +312,26 @@ private const val LIFT_SCALE = 1.04f
 
 internal const val HERO_ORIGIN = "hero"
 
-/** The search box's resting outline: the theme's title colour, dimmed but still clearly a line. */
-private const val SEARCH_OUTLINE = 0.55f
-
-private const val SEARCH_FILL = 0.6f
-
 internal val BOOK_SPINE_ROOM = 8.dp
-
-private val TITLE_MIN_SP = 34.sp
 
 /** The Library's two pages: its books, and the shelves they stand on. */
 internal enum class LibraryPart { BOOKS, SHELVES }
 
 /** The switch between the Library's books and its shelves; [onOther] opens the one not showing. */
 @Composable
-internal fun LibraryParts(shown: LibraryPart, onOther: () -> Unit, modifier: Modifier = Modifier) = FlowFolioSegmented(
-    listOf(stringResource(R.string.stats_books), stringResource(R.string.shelves_title)),
-    shown.ordinal,
-    { if (it != shown.ordinal) onOther() },
-    modifier = modifier.testTag(LibraryTestTags.LIBRARY_PARTS)
-)
+internal fun LibraryParts(shown: LibraryPart, onOther: () -> Unit, modifier: Modifier = Modifier) = Row(
+    modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.Bottom
+) {
+    FlowFolioSegmented(
+        listOf(stringResource(R.string.stats_books), stringResource(R.string.shelves_title)),
+        shown.ordinal,
+        { if (it != shown.ordinal) onOther() },
+        modifier = Modifier.padding(bottom = 6.dp).testTag(LibraryTestTags.LIBRARY_PARTS)
+    )
+    PictureArt(Picture.SHELF, SHELF_ART)
+}
+
+/** Beside the switch it takes no room of its own on the page. */
+private val SHELF_ART = 146.dp

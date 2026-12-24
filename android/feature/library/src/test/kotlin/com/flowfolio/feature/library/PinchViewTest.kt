@@ -40,6 +40,18 @@ class PinchViewTest {
     }
 
     @Test
+    fun cardsResizeLikeCoversAndClosePastTheSmallestIntoTheList() {
+        assertEquals(size(2), pinch(LibraryView.CARDS, 1, 0, 1, LibraryView.CARDS))
+        assertEquals(size(0), pinch(LibraryView.CARDS, 1, 0, -1, LibraryView.CARDS))
+        assertEquals(PinchResult.View(LibraryView.LIST), pinch(LibraryView.CARDS, 0, 0, -1, LibraryView.CARDS))
+        assertEquals(
+            "a list the reader closed the cards into opens as cards again",
+            PinchResult.View(LibraryView.CARDS, size(0)),
+            pinch(LibraryView.LIST, 0, 0, 1, LibraryView.CARDS)
+        )
+    }
+
+    @Test
     fun aStepIsDueAsTheFingersCrossItAndClosingAsMuchUndoesIt() {
         val steps = PinchSteps(200f)
         assertEquals(0, steps.due(230f))

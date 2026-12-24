@@ -60,6 +60,8 @@ internal fun ContinueReadingCard(
     var menu by remember { mutableStateOf(false) }
     FlowFolioCard(
         modifier.fillMaxWidth().testTag(LibraryTestTags.HERO),
+        radius = 22.dp,
+        stitched = true,
         padding = androidx.compose.foundation.layout.PaddingValues(if (wide) 22.dp else 18.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(if (wide) 26.dp else 18.dp)) {

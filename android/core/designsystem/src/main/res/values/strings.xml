@@ -13,6 +13,19 @@
     <string name="flow_carry_ok">Got it</string>
     <string name="own_font_refused">That file isn’t a font this phone can show. Choose a .ttf or .otf file.</string>
 
+    <string name="search_clear">Clear the search</string>
+
+    <!-- The colours a bookmark can have -->
+    <string name="bookmark_colour_red">Red</string>
+    <string name="bookmark_colour_orange">Orange</string>
+    <string name="bookmark_colour_cyan">Cyan</string>
+    <string name="bookmark_colour_magenta">Magenta</string>
+    <string name="bookmark_colour_green">Green</string>
+    <string name="bookmark_colour_teal">Teal</string>
+    <string name="bookmark_colour_amber">Amber</string>
+    <string name="bookmark_colour_rose">Rose</string>
+    <string name="bookmark_colour_violet">Violet</string>
+
     <!-- The bookmark designs -->
     <string name="bookmark_design_ribbon">Ribbon</string>
     <string name="bookmark_design_kingfisher">Kingfisher</string>

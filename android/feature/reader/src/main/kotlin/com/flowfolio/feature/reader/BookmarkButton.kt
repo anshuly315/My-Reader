@@ -37,6 +37,7 @@ import com.flowfolio.core.designsystem.FlowFolioIconButton
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.color
+import com.flowfolio.core.designsystem.label
 import com.flowfolio.core.model.Bookmark
 import com.flowfolio.core.model.BookmarkColor
 
@@ -81,11 +82,12 @@ internal fun ColourStrip(mark: ChromeMark, onChoose: (BookmarkColor?) -> Unit) {
         BookmarkColor.entries.forEach { c ->
             val colour = c.color
             val ring = FlowFolio.palette.text
+            val name = stringResource(c.label)
             Box(
                 Modifier
                     .size(SWATCH)
                     .semantics {
-                        contentDescription = c.name
+                        contentDescription = name
                         selected = c == mark.color
                     }
                     .clip(CircleShape)

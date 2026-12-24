@@ -6,6 +6,7 @@ package com.flowfolio.core.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -45,17 +47,8 @@ fun BookCover(
     badges: Set<CoverBadge> = emptySet(),
     badgeSize: Dp = 20.dp
 ) {
-    val r = LocalCoverRadius.current.dp
-    val shape = RoundedCornerShape(topStart = r / 2, bottomStart = r / 2, topEnd = r, bottomEnd = r)
-    Box(
-        modifier
-            .aspectRatio(COVER_ASPECT)
-            .softShadow(shape, Color.Black.copy(alpha = 0.45f), blur = 22.dp, offsetY = 14.dp, spread = (-12).dp)
-            .softShadow(shape, Color.Black.copy(alpha = 0.18f), blur = 5.dp, offsetY = 2.dp)
-            .clip(shape)
-    ) {
+    BookShell(modifier) {
         FlatCover(face, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().spineAndSheen())
         if (badges.isNotEmpty()) {
             Row(
                 Modifier.align(Alignment.BottomEnd).padding(end = badgeSize * 0.3f, bottom = badgeSize * 0.25f),
@@ -75,6 +68,60 @@ fun BookCover(
         }
     }
 }
+
+/**
+ * A closed book lying face up, for whatever [face] is drawn on its cover: the spine on the left, the page block
+ * showing under the right and bottom edges, and its shadow. Every book in the app is drawn by it, whether its cover
+ * is on the phone or comes from a catalog. Give it a width; the height follows the 2:3 aspect.
+ */
+@Composable
+fun BookShell(modifier: Modifier = Modifier, face: @Composable BoxScope.() -> Unit) {
+    val r = LocalCoverRadius.current.dp
+    val shape = RoundedCornerShape(topStart = r / 2, bottomStart = r / 2, topEnd = r, bottomEnd = r)
+    Box(
+        modifier
+            .aspectRatio(COVER_ASPECT)
+            .softShadow(shape, Color.Black.copy(alpha = 0.45f), blur = 22.dp, offsetY = 14.dp, spread = (-12).dp)
+            .softShadow(shape, Color.Black.copy(alpha = 0.18f), blur = 5.dp, offsetY = 2.dp)
+            .pageBlock(r, FlowFolio.palette.dark)
+            .clip(shape)
+    ) {
+        Box(Modifier.fillMaxSize(), content = face)
+        Box(Modifier.fillMaxSize().spineAndSheen())
+    }
+}
+
+/**
+ * The edges of the pages, a sliver past the cover on the right and at the foot, with a few leaves ruled on them. Drawn
+ * outside the book's own bounds, into the gap every row of books leaves, so no layout moves for it.
+ */
+private fun Modifier.pageBlock(corner: Dp, dark: Boolean): Modifier = drawWithCache {
+    val out = PAGES_OUT.toPx()
+    val radius = CornerRadius(corner.toPx())
+    val paper = if (dark) PAGES_DARK else PAGES_LIGHT
+    val leaf = Color.Black.copy(alpha = if (dark) 0.34f else 0.16f)
+    val hair = 0.6.dp.toPx()
+    onDrawBehind {
+        val inset = out * 1.2f
+        drawRoundRect(
+            paper,
+            Offset(size.width / 2, inset),
+            Size(size.width / 2 + out, size.height - inset + out),
+            radius
+        )
+        drawRoundRect(paper, Offset(out, size.height / 2), Size(size.width - out, size.height / 2 + out), radius)
+        listOf(0.45f, 0.85f).forEach { at ->
+            val x = size.width + out * at
+            drawLine(leaf, Offset(x, inset + radius.x), Offset(x, size.height - radius.x / 2), hair)
+            val y = size.height + out * at
+            drawLine(leaf, Offset(out + radius.x / 2, y), Offset(size.width - radius.x / 2, y), hair)
+        }
+    }
+}
+
+private val PAGES_OUT = 3.dp
+private val PAGES_LIGHT = Color(0xFFF6EDDA)
+private val PAGES_DARK = Color(0xFFB9AD98)
 
 /**
  * The spine (`inset 3px 0 0 rgba(255,255,255,.16), inset 7px 0 9px -2px rgba(0,0,0,.28)`) and the sheen

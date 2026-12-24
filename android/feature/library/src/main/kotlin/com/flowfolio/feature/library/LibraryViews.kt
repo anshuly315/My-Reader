@@ -96,54 +96,23 @@ internal fun libraryGutter(): Dp = if (libraryWide()) 30.dp else 22.dp
  * thin progress bar, or "Finished" in the success colour, or "Not started". Tap opens its details, the cover flying
  * there; a long press opens the book's menu.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun BookTile(item: LibraryItem, origin: String, actions: LibraryActions, modifier: Modifier = Modifier) {
+internal fun BookTile(
+    item: LibraryItem,
+    origin: String,
+    actions: LibraryActions,
+    modifier: Modifier = Modifier,
+    /** The lines its title takes, whether or not it fills them, so a row of books ends level. */
+    lines: Int = 2
+) {
     val p = FlowFolio.palette
     val book = item.book
-    val cover by rememberCover(book)
-    val flights = LocalCoverFlights.current
-    val spot = remember { CoverSpot() }
-    spot.face = book.face(cover)
-    var menu by remember { mutableStateOf(false) }
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val selection = actions.selection
-    Column(
-        modifier
-            .semantics { contentDescription = book.title }
-            .testTag(LibraryTestTags.book(book.id))
-            .combinedClickable(
-                interactionSource = source,
-                indication = null,
-                onClick = {
-                    selection.tickOr(book.id) {
-                        if (item.availability != Availability.MISSING) flights?.launch(spot, detailsCoverKey(book.id))
-                        actions.onOpen(item, origin)
-                    }
-                },
-                onLongClick = { selection.tickOr(book.id) { menu = true } }
-            )
-    ) {
-        Box {
-            BookCover(
-                book.face(cover),
-                Modifier
-                    .fillMaxWidth()
-                    .scale(if (pressed) PRESSED else 1f)
-                    .coverSpot(spot)
-                    .coverLanding(shelfCoverKey(book.id, origin), 0f)
-                    .conversionBar(book.id),
-                badges = item.badges()
-            )
-            CoverStatus(item)
-            selection?.let { SelectionMark(it, book.id) }
-            BookMenu(item, origin, menu, actions) { menu = false }
-        }
+    StandingBook(item, origin, actions, modifier) {
         Text(
             book.title,
-            style = FlowFolioType.body.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = p.ink),
-            maxLines = 1,
+            style = FlowFolioType.tileTitle.copy(color = p.ink),
+            minLines = lines,
+            maxLines = lines,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 10.dp)
         )
@@ -159,7 +128,7 @@ internal fun BookTile(item: LibraryItem, origin: String, actions: LibraryActions
 private fun TileNote(text: String, color: androidx.compose.ui.graphics.Color) {
     Text(
         text,
-        style = FlowFolioType.body.copy(fontSize = 12.sp, color = color),
+        style = FlowFolioType.tileDetail.copy(color = color),
         maxLines = 1,
         modifier = Modifier.padding(top = 2.dp)
     )
@@ -216,7 +185,8 @@ internal fun LazyListScope.bookRows(
     origin: String,
     actions: LibraryActions,
     planks: Boolean,
-    revealFrom: Int = 0
+    revealFrom: Int = 0,
+    cards: Boolean = false
 ) {
     val rows = items.chunked(perRow)
     itemsIndexed(rows, key = { i, _ -> "$keyPrefix-$i" }) { i, row ->
@@ -230,16 +200,21 @@ internal fun LazyListScope.bookRows(
                 }
                 .reveal(revealFrom + i)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(rowGap(perRow))) {
+            Row(horizontalArrangement = Arrangement.spacedBy(if (cards) CARD_GAP else rowGap(perRow))) {
                 row.forEachIndexed { at, book ->
-                    BookTile(book, origin, actions, Modifier.weight(1f).gridMorph(i * perRow + at))
+                    val place = Modifier.weight(1f).gridMorph(i * perRow + at)
+                    if (cards) {
+                        BookCard(book, origin, actions, place)
+                    } else {
+                        BookTile(book, origin, actions, place, lines = if (perRow > NARROW_PER_ROW + 1) 1 else 2)
+                    }
                 }
                 repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
             if (planks) {
                 ShelfPlank(Modifier.padding(top = 16.dp, bottom = 6.dp))
             } else {
-                Spacer(Modifier.padding(bottom = 16.dp))
+                Spacer(Modifier.padding(bottom = if (cards) CARD_GAP else 16.dp))
             }
         }
     }
@@ -281,7 +256,7 @@ internal fun LazyListScope.shelfRow(
     }
 }
 
-/** Books as a list (`.listrow`): a small cover, title, author · format · pages, a progress bar, and where it stands. */
+/** Books as a list: a card for each, or with [dense] a single line. */
 @Suppress("LongParameterList")
 internal fun LazyListScope.bookList(
     keyPrefix: String,
@@ -298,7 +273,12 @@ internal fun LazyListScope.bookList(
             item(key = "$keyPrefix-group-$i-$group") { GroupHeading(group, Modifier.padding(horizontal = gutter)) }
         }
         item(key = "$keyPrefix-${item.book.id}") {
-            BookListRow(item, actions, Modifier.padding(horizontal = gutter).reveal(i), dense)
+            val place = Modifier.padding(horizontal = gutter)
+            if (dense) {
+                BookLine(item, actions, place.reveal(i))
+            } else {
+                BookListCard(item, actions, place.padding(bottom = CARD_GAP).reveal(i))
+            }
         }
     }
 }
@@ -321,12 +301,7 @@ private fun GroupHeading(text: String, modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookListRow(
-    item: LibraryItem,
-    actions: LibraryActions,
-    modifier: Modifier = Modifier,
-    dense: Boolean = false
-) {
+private fun BookLine(item: LibraryItem, actions: LibraryActions, modifier: Modifier = Modifier) {
     val p = FlowFolio.palette
     val book = item.book
     val cover by rememberCover(book)
@@ -345,18 +320,18 @@ private fun BookListRow(
                 val h = 1.dp.toPx()
                 drawRect(p.line, Offset(0f, size.height - h), Size(size.width, h))
             }
-            .padding(vertical = if (dense) 4.dp else 10.dp, horizontal = 4.dp),
+            .padding(vertical = 6.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (dense) 10.dp else 14.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box {
-            BookCover(book.face(cover), Modifier.width(if (dense) 30.dp else 52.dp).conversionBar(book.id))
+            BookCover(book.face(cover), Modifier.width(30.dp).conversionBar(book.id))
             BookMenu(item, LIST_ORIGIN, menu, actions) { menu = false }
         }
         Column(Modifier.weight(1f)) {
             Text(
                 book.title,
-                style = FlowFolioType.body.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = p.ink),
+                style = FlowFolioType.tileTitle.copy(color = p.ink),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -367,13 +342,10 @@ private fun BookListRow(
                     book.format.name,
                     pluralStringResource(R.plurals.page_count, book.pageCount, book.pageCount)
                 ),
-                style = FlowFolioType.body.copy(fontSize = 12.sp, color = p.ink3),
+                style = FlowFolioType.tileDetail.copy(color = p.ink3),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (book.started() && !book.finished) {
-                FlowFolioProgressBar(book.progress, Modifier.padding(top = 6.dp).fillMaxWidth(LIST_BAR))
-            }
         }
         ListRowEnd(book, selection)
     }
@@ -393,19 +365,15 @@ private fun ListRowEnd(book: Book, selection: com.flowfolio.core.designsystem.Se
             book.started() -> stringResource(R.string.hero_percent, (book.progress * 100).roundToInt())
             else -> stringResource(R.string.tile_new)
         },
-        style = FlowFolioType.body.copy(fontSize = 12.sp, color = if (book.finished) p.ok else p.ink3)
+        style = FlowFolioType.tileDetail.copy(color = if (book.finished) p.ok else p.ink3)
     )
-}
-
-/** In select mode a tap or a press and hold ticks the book [id]; otherwise it does [otherwise]. */
-private inline fun com.flowfolio.core.designsystem.Selection?.tickOr(id: String, otherwise: () -> Unit) {
-    if (this?.active == true) toggle(id) else otherwise()
 }
 
 internal const val LIST_ORIGIN = "list"
 private val WIDE = 600.dp
 private const val WIDE_PER_ROW = 6
 private const val NARROW_PER_ROW = 3
-private const val PRESSED = 0.97f
 private const val MIN_SHOWN = 0.03f
-private const val LIST_BAR = 0.6f
+
+/** The room between two cards, and between two rows of them. */
+internal val CARD_GAP = 12.dp

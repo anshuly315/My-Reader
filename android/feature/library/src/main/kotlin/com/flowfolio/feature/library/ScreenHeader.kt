@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.sp
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.LocalIconButtonSize
+import com.flowfolio.core.designsystem.PageHeader
+import com.flowfolio.core.designsystem.Picture
 
 /**
  * The head of a top-level page: its name on the same line as its buttons, the line under it saying what the page is
@@ -29,32 +31,19 @@ internal fun ScreenHeader(
     title: String,
     slogan: String,
     modifier: Modifier = Modifier,
+    picture: Picture? = null,
     leading: (@Composable () -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null
 ) {
-    Column(modifier.fillMaxWidth().padding(start = 4.dp, top = 10.dp, bottom = 6.dp)) {
-        val narrow = LocalWindowInfo.current.containerDpSize.width < HEADER_WIDE
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            leading?.invoke()
-            Text(
-                title,
-                // Folded, the title shares the row with Back and the page's buttons, so it steps down to fit
-                // ("Bookmarks" with a Back and two buttons used to truncate to "Book..."; owner, 2026-11-07).
-                style = FlowFolioType.screenTitle.merge(FlowFolio.title).let { base ->
-                    if (narrow) {
-                        base.copy(
-                            fontSize = HEADER_NARROW_TITLE_SP.sp,
-                            lineHeight = HEADER_NARROW_TITLE_SP.sp
-                        )
-                    } else {
-                        base
-                    }
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(end = if (narrow) 4.dp else 10.dp)
-            )
-            if (actions != null) {
+    val narrow = LocalWindowInfo.current.containerDpSize.width < HEADER_WIDE
+    PageHeader(
+        title,
+        slogan,
+        modifier,
+        picture,
+        leading,
+        actions = actions?.let { buttons ->
+            {
                 // Folded, the buttons draw at 40 dp and their invisible touch margins overlap a little, so four of
                 // them leave the title its whole word ("Shelves" truncated to "Shel..."; owner, 2026-11-10).
                 CompositionLocalProvider(
@@ -65,26 +54,16 @@ internal fun ScreenHeader(
                         horizontalArrangement = Arrangement.spacedBy(if (narrow) NARROW_GAP else 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        actions()
+                        buttons()
                     }
                 }
             }
         }
-        Text(
-            slogan,
-            style = FlowFolioType.sub.merge(FlowFolio.hint),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp)
-        )
-    }
+    )
 }
 
 /** Wide enough for the full-size title beside the page's buttons (the app's two-pane breakpoint). */
 private val HEADER_WIDE = 600.dp
-
-/** The title's size on a folded cover screen, small enough for "Bookmarks" beside a Back and two buttons. */
-private const val HEADER_NARROW_TITLE_SP = 30f
 private val NARROW_BUTTON = 40.dp
 private val NARROW_GAP = (-4).dp
 

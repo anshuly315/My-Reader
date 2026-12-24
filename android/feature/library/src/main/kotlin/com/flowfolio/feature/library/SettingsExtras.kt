@@ -288,6 +288,10 @@ private fun StartupGroup(settings: UserSettings, actions: SettingsActions) {
             actions.onOption(Options.OPEN_LAST, if (it) "1" else "0")
         })
         Divider()
+        SwitchRow(R.string.custom_recommended, R.string.custom_recommended_detail, Options.recommended(o), {
+            actions.onOption(Options.RECOMMENDED, if (it) "1" else "0")
+        })
+        Divider()
         Choice(R.string.custom_tab_order) {
             FlowFolioSegmented(
                 listOf(

@@ -399,8 +399,8 @@ private fun DockTool(
             Text(
                 name,
                 style = FlowFolioType.body.copy(
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
                     color = if (on) p.accent else p.ink2,
                     fontWeight = FontWeight.Medium
                 ),

@@ -78,6 +78,7 @@ import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.Motion
+import com.flowfolio.core.designsystem.Picture
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
 import com.flowfolio.core.designsystem.SettingsTile
 import com.flowfolio.core.designsystem.SoftTile
@@ -304,6 +305,7 @@ private fun SettingsMenu(
         ScreenHeader(
             title = stringResource(R.string.settings_title),
             slogan = stringResource(R.string.settings_sub),
+            picture = Picture.CHAI.takeIf { !compact },
             actions = if (compact) null else ({ HelpButton { tutorial = true } }),
             modifier = Modifier.reveal(0)
         )

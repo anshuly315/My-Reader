@@ -80,6 +80,9 @@ object FlowFolioType {
 
     val screenTitleWide = screenTitle.copy(fontSize = 44.sp, lineHeight = 46.sp)
 
+    /** The title of a page on a phone held upright, the same on every tab. */
+    val pageTitle = screenTitle.copy(fontSize = 34.sp, lineHeight = 38.sp)
+
     /** `.det-body h1`: the book title on its details page. */
     val bookTitle =
         TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight(700), fontSize = 30.sp, lineHeight = 31.sp)
@@ -105,6 +108,14 @@ object FlowFolioType {
 
     /** `.hdr .sub` and other secondary lines. */
     val sub = TextStyle(fontFamily = SmallFamily, fontSize = 13.5.sp)
+
+    /** "See all", beside a section's title. */
+    val sectionAction = TextStyle(fontFamily = SmallFamily, fontWeight = FontWeight(600), fontSize = 13.sp)
+
+    /** A book's title and its author on its card, or under its cover. */
+    val tileTitle =
+        TextStyle(fontFamily = UiFamily, fontWeight = FontWeight(600), fontSize = 13.5.sp, lineHeight = 17.sp)
+    val tileDetail = TextStyle(fontFamily = SmallFamily, fontSize = 12.sp, lineHeight = 16.sp)
 
     /** Row labels (`.set-row .lbl b`). */
     val rowLabel = TextStyle(fontFamily = UiFamily, fontWeight = FontWeight(600), fontSize = 15.sp)

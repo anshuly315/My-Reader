@@ -24,6 +24,8 @@ import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioIconButton
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
+import com.flowfolio.core.designsystem.PageHeader
+import com.flowfolio.core.designsystem.Picture
 
 /** A screen's title block: a round back button, the title in Fraunces and a quiet line under it. */
 @Composable
@@ -33,41 +35,27 @@ internal fun ToolsHeader(
     backLabel: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    picture: Picture? = null,
     actions: (@Composable () -> Unit)? = null
-) {
-    val p = FlowFolio.palette
-    Row(
-        modifier.fillMaxWidth().padding(start = 4.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (onBack != null) {
+) = PageHeader(
+    title,
+    sub,
+    modifier,
+    picture,
+    leading = onBack?.let { back ->
+        {
             FlowFolioIconButton(
-                onClick = onBack,
+                onClick = back,
                 glass = true,
                 modifier = Modifier.padding(end = 14.dp),
                 tooltip = backLabel
             ) {
-                FlowFolioGlyph(Glyph.Back, backLabel, color = p.text)
+                FlowFolioGlyph(Glyph.Back, backLabel, color = FlowFolio.palette.text)
             }
         }
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = FlowFolioType.screenTitle.merge(FlowFolio.title),
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-            Text(
-                sub,
-                style = FlowFolioType.sub.merge(FlowFolio.hint),
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-        }
-        actions?.invoke()
-    }
-}
+    },
+    actions = actions
+)
 
 @Composable
 internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {

@@ -370,7 +370,7 @@ internal fun GoalRing(status: GoalStatus, onOpen: () -> Unit, modifier: Modifier
                 if (goal != null) {
                     Text(
                         stringResource(R.string.goal_ring_of, readTime(goal.targetMillis)),
-                        style = FlowFolioType.body.copy(fontSize = 10.5.sp, color = p.ink3)
+                        style = FlowFolioType.body.copy(fontSize = 11.sp, color = p.ink3)
                     )
                 }
             }

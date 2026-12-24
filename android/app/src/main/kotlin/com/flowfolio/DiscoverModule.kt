@@ -6,16 +6,25 @@ import android.net.Uri
 import com.flowfolio.core.catalog.UrlHttp
 import com.flowfolio.core.data.ImportResult
 import com.flowfolio.core.data.LibraryRepository
+import com.flowfolio.core.data.SettingsRepository
+import com.flowfolio.core.model.Book
 import com.flowfolio.core.model.BookDetails
+import com.flowfolio.core.model.LibrarySort
+import com.flowfolio.core.model.Options
+import com.flowfolio.core.model.ReadingIntent
 import com.flowfolio.core.model.StorageMode
 import com.flowfolio.feature.tools.AddOutcome
 import com.flowfolio.feature.tools.Added
 import com.flowfolio.feature.tools.BookImporter
+import com.flowfolio.feature.tools.OwnedBook
+import com.flowfolio.feature.tools.ReaderTaste
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import java.io.File
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Hands a downloaded free book to the library, with the author and details the catalog gave. */
 @Module
@@ -48,6 +57,25 @@ internal object DiscoverModule {
         }
     }
 }
+
+/** Tells the Recommended row what is in the library. It stays on the phone: only shelves are fetched by it. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object TasteModule {
+    @Provides
+    fun taste(library: LibraryRepository, settings: SettingsRepository): ReaderTaste = object : ReaderTaste {
+        override val books = library.observeBooks(LibrarySort.RECENT).map { all -> all.map { it.owned() } }
+        override val wanted = settings.settings.map { Options.recommended(it.options) }.distinctUntilChanged()
+    }
+}
+
+/** A book as the Recommended row weighs it: one read, finished or starred says more than one only owned. */
+internal fun Book.owned() = OwnedBook(
+    title = title,
+    author = author.orEmpty(),
+    subjects = details.subjects,
+    liking = 1 + listOf(favorite, finished, (lastPage ?: 0) > 0, intent == ReadingIntent.WANT_TO_READ).count { it }
+)
 
 /** The most subjects kept from a catalog book's details. */
 private const val MAX_SUBJECTS = 12

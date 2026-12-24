@@ -50,34 +50,25 @@ import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.Scene
 import com.flowfolio.core.designsystem.SceneArt
+import com.flowfolio.core.designsystem.SearchHint
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.rememberSearchKeyboard
+import com.flowfolio.core.designsystem.searchPill
 
 /** The library's search bar (`.searchbar`, ADR-0052): a pill that opens the global search. */
 @Composable
 internal fun LibrarySearchBar(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val p = FlowFolio.palette
-    val shape = RoundedCornerShape(50)
     Row(
         modifier
-            .fillMaxWidth()
-            .heightIn(min = 46.dp)
-            .clip(shape)
-            .background(p.surface, shape)
-            .border(1.dp, p.line, shape)
+            .searchPill()
             .clickable(role = Role.Button, onClick = onOpen)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 18.dp)
             .testTag(LibraryTestTags.SEARCH),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        FlowFolioGlyph(Glyph.Search, null, color = p.ink3, size = 18.dp, glow = false)
-        Text(
-            stringResource(R.string.library_search_bar),
-            style = FlowFolioType.body.copy(color = p.ink3),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        FlowFolioGlyph(Glyph.Search, null, color = FlowFolio.palette.ink3, size = 20.dp, glow = false)
+        SearchHint(stringResource(R.string.library_search_bar))
     }
 }
 
@@ -225,7 +216,7 @@ private fun GroupHead(text: String, gutter: androidx.compose.ui.unit.Dp) {
     Text(
         text.uppercase(),
         style = FlowFolioType.body.copy(
-            fontSize = 10.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.05.sp,
             color = FlowFolio.palette.ink3

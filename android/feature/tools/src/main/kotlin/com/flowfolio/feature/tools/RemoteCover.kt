@@ -7,8 +7,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -27,9 +31,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.flowfolio.core.catalog.CachedHttp
+import com.flowfolio.core.catalog.CatalogBook
+import com.flowfolio.core.designsystem.BookShell
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Motion
+import com.flowfolio.core.designsystem.softElevation
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
@@ -46,6 +53,22 @@ private val coverGate = Semaphore(COVERS_AT_ONCE)
 
 /** Covers seldom change, so they stay on the phone for a month. */
 internal fun coverStore(cacheDir: File) = CachedHttp(File(cacheDir, "covers-online"), maxAge = CachedHttp.DAY * MONTH)
+
+/**
+ * A book from a catalog, drawn like the ones in the library: with a spine and pages. A recording ([square]) is a
+ * sleeve, which has neither.
+ */
+@Composable
+internal fun OnlineBook(book: CatalogBook, modifier: Modifier = Modifier, square: Boolean = false) {
+    if (square) {
+        val shape = RoundedCornerShape(COVER_CORNER)
+        Box(modifier.fillMaxWidth().aspectRatio(1f).softElevation(shape).clip(shape)) {
+            RemoteCover(book.coverUrl, Modifier.fillMaxSize(), book.title)
+        }
+    } else {
+        BookShell(modifier.fillMaxWidth()) { RemoteCover(book.coverUrl, Modifier.fillMaxSize(), book.title) }
+    }
+}
 
 /** A cover from a web address, fading in when it arrives; until then, or without one, [title] on a quiet block. */
 @Composable

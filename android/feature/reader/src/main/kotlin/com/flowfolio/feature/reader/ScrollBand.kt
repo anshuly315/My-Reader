@@ -3,8 +3,10 @@ package com.flowfolio.feature.reader
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -17,6 +19,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.flowfolio.core.designsystem.color
 
 /**
  * One EPUB page in Scroll's continuous column: only its band of text ([ScrollBands]), so that its lines run straight
@@ -48,8 +52,15 @@ internal fun ScrollBand(page: Int, image: ImageBitmap?, bands: ScrollBands) {
                     }
                 }
             }
-    )
+    ) {
+        // In the side margin: between two pages there is no top margin for it to hang in, only text.
+        LocalRibbons.current[page]?.let {
+            Ribbon(it.color, LocalBookmarkDesign.current, Modifier.align(Alignment.TopEnd).padding(end = RIBBON_EDGE))
+        }
+    }
 }
+
+private val RIBBON_EDGE = 3.dp
 
 /**
  * Reports the whole page's place on screen, not just its band's, since links and selection are given as fractions

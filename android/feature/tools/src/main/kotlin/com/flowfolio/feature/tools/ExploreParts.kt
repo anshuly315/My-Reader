@@ -59,6 +59,7 @@ import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.Scene
 import com.flowfolio.core.designsystem.SceneArt
+import com.flowfolio.core.designsystem.SearchBox
 import java.util.Locale
 
 /** The search box: the keyboard's search key opens what was typed as a list of its own. */
@@ -69,43 +70,10 @@ internal fun ExploreSearch(
     modifier: Modifier = Modifier,
     hint: String = stringResource(R.string.explore_search)
 ) {
-    val p = FlowFolio.palette
     var text by rememberSaveable(shown) { mutableStateOf(shown) }
-    val focus = LocalFocusManager.current
     val results = stringResource(R.string.explore_results)
-    val shape = RoundedCornerShape(50)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(shape)
-            .background(p.surface)
-            .border(1.dp, p.line, shape)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        FlowFolioGlyph(Glyph.Search, null, color = p.ink3)
-        BasicTextField(
-            text,
-            { text = it },
-            singleLine = true,
-            textStyle = FlowFolioType.body.copy(color = p.ink),
-            cursorBrush = SolidColor(p.accent),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions {
-                if (text.isNotBlank()) {
-                    focus.clearFocus()
-                    onSearch(Listing(results, query = text.trim()))
-                }
-            },
-            modifier = Modifier.weight(1f).semantics { contentDescription = hint }
-        ) { field ->
-            Box(contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) Text(hint, style = FlowFolioType.body.copy(color = p.ink3), maxLines = 1)
-                field()
-            }
-        }
+    SearchBox(text, { text = it }, hint, modifier) {
+        if (text.isNotBlank()) onSearch(Listing(results, query = text.trim()))
     }
 }
 
@@ -137,8 +105,8 @@ internal fun ListingPage(
             top = padding.calculateTopPadding(),
             bottom = padding.calculateBottomPadding()
         ),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
             Column {
@@ -253,11 +221,7 @@ private fun BookHead(book: CatalogBook, state: ExploreState, actions: ExploreAct
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        RemoteCover(
-            book.coverUrl,
-            Modifier.width(BIG_COVER).shadow(14.dp, RoundedCornerShape(COVER_CORNER)).coverShape(),
-            book.title
-        )
+        OnlineBook(book, Modifier.width(BIG_COVER))
         Text(
             book.title,
             style = FlowFolioType.screenTitle.merge(FlowFolio.title),
@@ -333,9 +297,6 @@ internal fun easeName(score: Int): Int = when {
     else -> R.string.explore_ease_hard
 }
 
-internal fun Modifier.coverShape(): Modifier =
-    this.fillMaxWidth().aspectRatio(COVER_SHAPE).clip(RoundedCornerShape(COVER_CORNER))
-
 private const val EASY = 70
 private const val MIDDLE = 50
 private const val YEAR = 4
@@ -343,6 +304,5 @@ private const val AHEAD = 9
 private const val FIRST_WAIT = 12
 private const val MORE_WAIT = 3
 private const val SUBJECTS = 10
-private const val COVER_SHAPE = 2f / 3f
-private val GRID_TILE = 100.dp
+private val GRID_TILE = 106.dp
 internal val BIG_COVER = 170.dp

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioType
+import com.flowfolio.core.designsystem.SectionHeading
 import com.flowfolio.core.designsystem.color
 import com.flowfolio.core.designsystem.pressFeel
 import com.flowfolio.core.designsystem.reveal
@@ -61,16 +63,6 @@ internal fun authorInitials(name: String): String {
     return letters.uppercase()
 }
 
-/** The heading of a row on Home. */
-@Composable
-private fun RowHeading(title: String, gutter: Dp) {
-    Text(
-        title,
-        style = FlowFolioType.sectionTitle.merge(FlowFolio.title),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = gutter).padding(top = 6.dp, bottom = 12.dp)
-    )
-}
-
 /** The reader's authors as a row of round badges with their initials; a tap shows that author's books. */
 @Composable
 internal fun AuthorRow(
@@ -82,7 +74,7 @@ internal fun AuthorRow(
 ) {
     val p = FlowFolio.palette
     Column(modifier.fillMaxWidth()) {
-        RowHeading(title, gutter)
+        SectionHeading(title, Modifier.padding(horizontal = gutter))
         LazyRow(
             contentPadding = PaddingValues(horizontal = gutter),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -106,7 +98,7 @@ internal fun AuthorRow(
                     }
                     Text(
                         author.name,
-                        style = FlowFolioType.body.copy(fontSize = 12.5.sp, color = p.ink),
+                        style = FlowFolioType.tileTitle.copy(fontWeight = FontWeight.Medium, color = p.ink),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
@@ -128,7 +120,7 @@ internal fun AuthorRow(
 internal fun ShelfCards(title: String, shelves: List<Shelf>, gutter: Dp, onShelf: (Long) -> Unit, modifier: Modifier) {
     val p = FlowFolio.palette
     Column(modifier.fillMaxWidth()) {
-        RowHeading(title, gutter)
+        SectionHeading(title, Modifier.padding(horizontal = gutter))
         LazyRow(
             contentPadding = PaddingValues(horizontal = gutter),
             horizontalArrangement = Arrangement.spacedBy(12.dp)

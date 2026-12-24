@@ -53,3 +53,17 @@ val HighlightColor.marker: Color
         HighlightColor.MINT -> Color(0xFFA5D6A7)
         HighlightColor.CORAL -> Color(0xFFFF8A65)
     }
+
+/** What the colour is called, for TalkBack and wherever it is named in words (a string resource). */
+val BookmarkColor.label: Int
+    get() = when (this) {
+        BookmarkColor.SUB_ITEM -> R.string.bookmark_colour_red
+        BookmarkColor.TITLE -> R.string.bookmark_colour_orange
+        BookmarkColor.ITEM -> R.string.bookmark_colour_cyan
+        BookmarkColor.ACCENT -> R.string.bookmark_colour_magenta
+        BookmarkColor.GREEN -> R.string.bookmark_colour_green
+        BookmarkColor.TEAL -> R.string.bookmark_colour_teal
+        BookmarkColor.AMBER -> R.string.bookmark_colour_amber
+        BookmarkColor.ROSE -> R.string.bookmark_colour_rose
+        BookmarkColor.VIOLET -> R.string.bookmark_colour_violet
+    }

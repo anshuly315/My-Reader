@@ -228,7 +228,7 @@ private fun EntryCard(
                     entry.page?.let { stringResource(R.string.page_short, it + 1) },
                     stringResource(entry.kind.single)
                 ).joinToString(" · ").uppercase(),
-                style = FlowFolioType.eyebrow.copy(fontSize = 10.5.sp, color = p.ink3),
+                style = FlowFolioType.eyebrow.copy(fontSize = 11.sp, color = p.ink3),
                 modifier = Modifier.weight(1f)
             )
         }

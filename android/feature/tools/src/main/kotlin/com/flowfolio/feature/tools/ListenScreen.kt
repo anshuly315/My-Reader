@@ -62,7 +62,9 @@ import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.Motion
 import com.flowfolio.core.designsystem.OnTabTap
+import com.flowfolio.core.designsystem.Picture
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
+import com.flowfolio.core.designsystem.SectionHeading
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.pressFeel
 import com.flowfolio.core.designsystem.reveal
@@ -165,7 +167,13 @@ private fun ListenFirst(shown: ListenShown, list: LazyListState, actions: Listen
     LazyColumn(state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item(key = "header") {
             Column(Modifier.padding(horizontal = GUTTER).reveal(0)) {
-                ToolsHeader(stringResource(R.string.listen_title), stringResource(R.string.listen_sub), "", null)
+                ToolsHeader(
+                    stringResource(R.string.listen_title),
+                    stringResource(R.string.listen_sub),
+                    "",
+                    null,
+                    picture = Picture.GRAMOPHONE
+                )
                 ExploreSearch("", actions.onListing, hint = stringResource(R.string.listen_search))
             }
         }
@@ -191,12 +199,8 @@ private fun ListenFirst(shown: ListenShown, list: LazyListState, actions: Listen
 @Composable
 private fun HeardRow(recent: List<Heard>, actions: ListenActions, modifier: Modifier) {
     val p = FlowFolio.palette
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            stringResource(R.string.listen_continue),
-            style = FlowFolioType.sectionTitle.merge(FlowFolio.title),
-            modifier = Modifier.padding(horizontal = GUTTER)
-        )
+    Column(modifier.fillMaxWidth()) {
+        SectionHeading(stringResource(R.string.listen_continue), Modifier.padding(horizontal = GUTTER))
         LazyRow(
             contentPadding = PaddingValues(horizontal = GUTTER),
             horizontalArrangement = Arrangement.spacedBy(14.dp)

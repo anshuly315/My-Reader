@@ -100,8 +100,11 @@ enum class LibrarySort {
     OLDEST_ADDED
 }
 
-/** How the library lays its books out (ADR-0052): on shelves (rows over planks), as a grid, or as a list. */
-enum class LibraryView { SHELF, GRID, LIST, CONDENSED, COVERS }
+/**
+ * How the library lays its books out (ADR-0052): on shelves (rows over planks), as a grid, as a list, or as cards that
+ * hold each book's cover, title and author together.
+ */
+enum class LibraryView { SHELF, GRID, LIST, CONDENSED, COVERS, CARDS }
 
 /** How the Shelves tab orders its shelves (ADR-0052): their own order, or by name, books, time read or marks. */
 enum class ShelvesOrder { CUSTOM, NAME, MOST_BOOKS, MOST_READ, MOST_MARKS }

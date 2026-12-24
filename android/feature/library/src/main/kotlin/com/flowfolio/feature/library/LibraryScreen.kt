@@ -535,7 +535,8 @@ private fun LazyListScope.libraryBody(
                         GRID_ORIGIN,
                         actions,
                         planks = state.view == LibraryView.SHELF,
-                        revealFrom = ROWS_REVEAL_ORDER
+                        revealFrom = ROWS_REVEAL_ORDER,
+                        cards = state.view == LibraryView.CARDS
                     )
                 }
             }

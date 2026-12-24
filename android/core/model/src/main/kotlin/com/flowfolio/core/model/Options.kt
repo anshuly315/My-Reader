@@ -109,6 +109,9 @@ object Options {
     const val TAP_RIGHT = "tap_right"
     const val START_TAB = "start_tab"
     const val OPEN_LAST = "open_last"
+
+    /** The row of free books on Home, picked by what is in the library. */
+    const val RECOMMENDED = "recommended"
     const val TAB_ORDER = "tab_order"
     const val DAY_PAPER = "day_paper"
     const val NIGHT_PAPER = "night_paper"
@@ -149,6 +152,9 @@ object Options {
 
     /** Open the book read last, straight into the reader, when the app starts. */
     fun openLast(o: Map<String, String>) = o[OPEN_LAST] == "1"
+
+    /** On unless switched off. */
+    fun recommended(o: Map<String, String>) = o[RECOMMENDED] != "0"
 
     /** Tab routes in the order the reader chose; routes it does not mention keep their usual place after them. */
     fun tabOrder(o: Map<String, String>): List<String> {

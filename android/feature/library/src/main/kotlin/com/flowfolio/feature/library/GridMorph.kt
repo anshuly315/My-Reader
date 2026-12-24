@@ -194,7 +194,7 @@ private class SlideMark {
 @Composable
 internal fun GridMorphSteps(morph: GridMorph, list: LazyListState, view: LibraryView, per: Int, wraps: Boolean) {
     val still = reducedMotion
-    val gap = with(LocalDensity.current) { rowGap(per).toPx() }
+    val gap = with(LocalDensity.current) { (if (view == LibraryView.CARDS) CARD_GAP else rowGap(per)).toPx() }
     val shown = remember { arrayOf<Triple<LibraryView, Int, Boolean>?>(null) }
     val fresh = remember { booleanArrayOf(false) }
     var morphs by remember { mutableIntStateOf(0) }

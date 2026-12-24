@@ -297,7 +297,7 @@ private fun Stat(value: String, label: String, wide: Boolean, modifier: Modifier
         Text(value, style = FlowFolioType.stat.copy(fontSize = 22.sp, color = p.ink), maxLines = 1)
         Text(
             label.uppercase(),
-            style = FlowFolioType.eyebrow.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp, color = p.ink3),
+            style = FlowFolioType.eyebrow.copy(fontSize = 11.sp, letterSpacing = 0.sp, color = p.ink3),
             softWrap = false,
             maxLines = 1,
             modifier = Modifier.padding(top = 2.dp)

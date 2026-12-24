@@ -192,7 +192,7 @@ private fun BarAction(label: Int, glyph: Glyph, onClick: () -> Unit, warn: Boole
         FlowFolioGlyph(glyph, contentDescription = null, color = ink, size = BAR_GLYPH, glow = false)
         Text(
             shown,
-            style = FlowFolioType.tab.copy(color = ink, fontSize = 10.5.sp, letterSpacing = 0.sp),
+            style = FlowFolioType.tab.copy(color = ink, fontSize = 11.sp, letterSpacing = 0.sp),
             maxLines = 1,
             softWrap = false
         )

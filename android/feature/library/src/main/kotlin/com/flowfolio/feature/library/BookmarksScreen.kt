@@ -92,6 +92,7 @@ import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.color
 import com.flowfolio.core.designsystem.coverSpot
+import com.flowfolio.core.designsystem.label
 import com.flowfolio.core.designsystem.rememberSelection
 import com.flowfolio.core.designsystem.reveal
 import com.flowfolio.core.designsystem.softShadow
@@ -663,19 +664,6 @@ private fun EmptyBookmarks(modifier: Modifier) {
         }
     }
 }
-
-private val BookmarkColor.label: Int
-    get() = when (this) {
-        BookmarkColor.SUB_ITEM -> R.string.bookmark_colour_red
-        BookmarkColor.TITLE -> R.string.bookmark_colour_orange
-        BookmarkColor.ITEM -> R.string.bookmark_colour_cyan
-        BookmarkColor.ACCENT -> R.string.bookmark_colour_magenta
-        BookmarkColor.GREEN -> R.string.bookmark_colour_green
-        BookmarkColor.TEAL -> R.string.bookmark_colour_teal
-        BookmarkColor.AMBER -> R.string.bookmark_colour_amber
-        BookmarkColor.ROSE -> R.string.bookmark_colour_rose
-        BookmarkColor.VIOLET -> R.string.bookmark_colour_violet
-    }
 
 private val CARD_MIN_WIDTH = 280.dp
 private val GRID_SIDES = 18.dp

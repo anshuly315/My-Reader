@@ -217,7 +217,8 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
                             ScreenEntrance {
                                 ExploreScreen(
                                     onOtherCatalogs = { nav.navigate(Routes.DISCOVER) },
-                                    onRead = { id -> nav.navigate(Routes.reader(id)) }
+                                    onRead = { id -> nav.navigate(Routes.reader(id)) },
+                                    onLeave = { nav.switchTo(TopLevel.Home) }
                                 )
                             }
                         }

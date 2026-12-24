@@ -417,7 +417,7 @@ private fun TabItem(
                     softWrap = false,
                     autoSize = TextAutoSize.StepBased(
                         minFontSize = TAB_MIN_SP,
-                        maxFontSize = if (look.crowded) TAB_CROWDED_SP else FlowFolioType.tab.fontSize
+                        maxFontSize = FlowFolioType.tab.fontSize
                     ),
                     modifier = Modifier.clearAndSetSemantics {}
                 )
@@ -477,7 +477,6 @@ private val RAIL_ITEM = 72.dp
 private val PILL_WIDTH = 54.dp
 private val PILL_HEIGHT = 32.dp
 private val TAB_MIN_SP = 9.sp
-private val TAB_CROWDED_SP = 10.sp
 private val TAB_GLYPH = 22.dp
 private const val RAIL_TINT = 0.6f
 private val MARK_SIZE = 44.dp

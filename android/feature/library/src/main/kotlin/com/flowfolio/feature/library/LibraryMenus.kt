@@ -276,12 +276,16 @@ internal fun SortViewMenu(sort: LibrarySort, view: LibraryView, actions: Library
     if (!open) return
     FlowFolioSheet(onDismissRequest = { open = false }, title = stringResource(R.string.library_sort_view)) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            TileRow(Modifier.reveal(0)) {
-                LibraryView.entries.forEach { v ->
-                    SheetTile(stringResource(v.label), v.glyph, {
-                        open = false
-                        actions.onView(v)
-                    }, cell(), on = v == view)
+            Column(Modifier.reveal(0), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                VIEWS.chunked(VIEWS_ACROSS).forEach { some ->
+                    TileRow {
+                        some.forEach { v ->
+                            SheetTile(stringResource(v.label), v.glyph, {
+                                open = false
+                                actions.onView(v)
+                            }, cell(), on = v == view)
+                        }
+                    }
                 }
             }
             SheetGroup(Modifier.reveal(1), title = stringResource(R.string.library_sort_by)) {
@@ -355,6 +359,17 @@ internal val LibrarySort.label: Int
         LibrarySort.OLDEST_ADDED -> R.string.sort_oldest_added
     }
 
+/** The views in the order the sheet offers them: from the most cover to the least. */
+private val VIEWS = listOf(
+    LibraryView.CARDS,
+    LibraryView.GRID,
+    LibraryView.COVERS,
+    LibraryView.SHELF,
+    LibraryView.LIST,
+    LibraryView.CONDENSED
+)
+private const val VIEWS_ACROSS = 3
+
 private val LibraryView.label: Int
     get() = when (this) {
         LibraryView.SHELF -> R.string.view_shelf
@@ -362,6 +377,7 @@ private val LibraryView.label: Int
         LibraryView.LIST -> R.string.view_list
         LibraryView.CONDENSED -> R.string.view_condensed
         LibraryView.COVERS -> R.string.view_covers
+        LibraryView.CARDS -> R.string.view_cards
     }
 
 private val LibraryView.glyph: Glyph
@@ -371,4 +387,5 @@ private val LibraryView.glyph: Glyph
         LibraryView.LIST -> Glyph.Contents
         LibraryView.CONDENSED -> Glyph.Justify
         LibraryView.COVERS -> Glyph.Cover
+        LibraryView.CARDS -> Glyph.Cards
     }

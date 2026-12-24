@@ -53,6 +53,7 @@ import com.flowfolio.core.designsystem.FlowFolioIconButton
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalChromePadding
+import com.flowfolio.core.designsystem.Picture
 import com.flowfolio.core.designsystem.SoftTile
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.pressFeel
@@ -84,6 +85,7 @@ fun PdfToolsScreen(onOpenAi: () -> Unit, viewModel: ToolsViewModel = hiltViewMod
                 sub = if (tool == null) stringResource(R.string.tools_sub) else stringResource(tool.sub),
                 backLabel = stringResource(R.string.tools_back),
                 onBack = if (tool == null) null else ({ viewModel.close() }),
+                picture = Picture.DESK.takeIf { tool == null && !managing },
                 actions = if (tool == null && !managing) {
                     {
                         FlowFolioIconButton(
