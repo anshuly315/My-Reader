@@ -60,7 +60,7 @@ internal fun ToolsHeader(
             Text(
                 sub,
                 style = FlowFolioType.sub.merge(FlowFolio.hint),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 6.dp)
             )

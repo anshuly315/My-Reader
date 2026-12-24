@@ -38,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -181,14 +183,21 @@ private fun ToolCard(tool: PdfTool, view: Int, onClick: () -> Unit) {
             vertical = if (view >= 2) 14.dp else 9.dp
         )
     ) {
+        val stacked = view == 0 || view == 3
         val title = @Composable {
-            Text(
-                stringResource(tool.title),
-                style = FlowFolioType.rowLabel.copy(color = p.ink),
-                maxLines = 2
-            )
+            Box(contentAlignment = if (stacked) Alignment.Center else Alignment.CenterStart) {
+                // Room for a two-line name in every card of the grid, so a row's cards are one height.
+                if (view != 2) Text("", style = FlowFolioType.rowLabel, minLines = 2)
+                Text(
+                    stringResource(tool.title),
+                    style = FlowFolioType.rowLabel.copy(color = p.ink),
+                    textAlign = if (stacked) TextAlign.Center else TextAlign.Start,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
-        if (view == 0 || view == 3) {
+        if (stacked) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 SoftTile(tool.glyph, size = icon)
                 Spacer(Modifier.height(8.dp))
@@ -197,7 +206,10 @@ private fun ToolCard(tool: PdfTool, view: Int, onClick: () -> Unit) {
                     Text(
                         stringResource(tool.sub),
                         style = FlowFolioType.rowDetail.copy(color = p.ink2),
-                        maxLines = 2
+                        textAlign = TextAlign.Center,
+                        minLines = 2,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
