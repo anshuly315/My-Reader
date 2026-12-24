@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The audiobook player's notification and lock-screen controls. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?android:attr/textColorPrimary">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12.5,6.5v11l8,-5.5zM3.5,6.5v11l8,-5.5z"/>
+</vector>

@@ -68,9 +68,14 @@ import com.flowfolio.core.designsystem.reveal
 
 /** Explore, a tab of its own: free classics as rows of covers, with a search and a page for each book. */
 @Composable
-fun ExploreScreen(onOtherCatalogs: () -> Unit, viewModel: ExploreViewModel = hiltViewModel()) {
+fun ExploreScreen(
+    onOtherCatalogs: () -> Unit,
+    onRead: (String) -> Unit,
+    viewModel: ExploreViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val actions = remember(viewModel, onOtherCatalogs) { ExploreActions(viewModel, onOtherCatalogs) }
+    val lists by viewModel.lists.collectAsStateWithLifecycle()
+    val actions = remember(viewModel, onOtherCatalogs, onRead) { ExploreActions(viewModel, onOtherCatalogs, onRead) }
     BackHandler(state.pages.isNotEmpty(), viewModel::back)
     val first = rememberLazyListState()
     if (state.pages.isEmpty()) ScrollToTopOnTab(ROUTE, first)
@@ -85,14 +90,25 @@ fun ExploreScreen(onOtherCatalogs: () -> Unit, viewModel: ExploreViewModel = hil
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val bottom = insets.calculateBottomPadding() + LocalChromePadding.current.calculateBottomPadding()
     Box(Modifier.fillMaxSize().chromeStart()) {
-        ExplorePages(state, first, actions, PaddingValues(top = insets.calculateTopPadding(), bottom = bottom + 24.dp))
+        ExplorePages(
+            state to lists,
+            first,
+            actions,
+            PaddingValues(top = insets.calculateTopPadding(), bottom = bottom + 24.dp)
+        )
         FlowFolioSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom))
     }
 }
 
 /** The page on top, sliding in over the one it was opened from, which keeps its place. */
 @Composable
-private fun ExplorePages(state: ExploreState, first: LazyListState, actions: ExploreActions, padding: PaddingValues) {
+private fun ExplorePages(
+    shown: Pair<ExploreState, Map<String, ListingBooks>>,
+    first: LazyListState,
+    actions: ExploreActions,
+    padding: PaddingValues
+) {
+    val (state, lists) = shown
     val places = rememberSaveableStateHolder()
     AnimatedContent(
         state.pages,
@@ -112,8 +128,8 @@ private fun ExplorePages(state: ExploreState, first: LazyListState, actions: Exp
         val page = pages.lastOrNull()
         places.SaveableStateProvider("${pages.size} ${page?.name}") {
             when (page) {
-                null -> ExploreFirst(state, first, actions, padding)
-                is ExplorePage.Books -> ListingPage(page.listing, state, actions, padding)
+                null -> ExploreFirst(lists, first, actions, padding)
+                is ExplorePage.Books -> ListingPage(page.listing, lists[page.listing.key], actions, padding)
                 is ExplorePage.About -> BookPage(state.full[page.book.key] ?: page.book, state, actions, padding)
             }
         }
@@ -127,7 +143,12 @@ private val ExplorePage.name: String get() = when (this) {
 }
 
 @Composable
-private fun ExploreFirst(state: ExploreState, list: LazyListState, actions: ExploreActions, padding: PaddingValues) {
+private fun ExploreFirst(
+    lists: Map<String, ListingBooks>,
+    list: LazyListState,
+    actions: ExploreActions,
+    padding: PaddingValues
+) {
     LazyColumn(state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item(key = "header") {
             Column(Modifier.padding(horizontal = GUTTER).reveal(0)) {
@@ -144,7 +165,7 @@ private fun ExploreFirst(state: ExploreState, list: LazyListState, actions: Expl
         items(ExploreShelf.rows, key = { it.name }) { shelf ->
             val listing = shelf.listing()
             LaunchedEffect(listing.key) { actions.onLoad(listing) }
-            CoverRow(listing, state.lists[listing.key], actions, Modifier.reveal(2 + shelf.ordinal))
+            CoverRow(listing, lists[listing.key], actions, Modifier.reveal(2 + shelf.ordinal))
         }
         item(key = "shelves") { ShelfNames(actions.onListing) }
         item(key = "other") {
@@ -155,7 +176,13 @@ private fun ExploreFirst(state: ExploreState, list: LazyListState, actions: Expl
 
 /** One shelf: its name, "See all", and its most downloaded books, scrolling sideways. */
 @Composable
-private fun CoverRow(listing: Listing, found: ListingBooks?, actions: ExploreActions, modifier: Modifier) {
+internal fun CoverRow(
+    listing: Listing,
+    found: ListingBooks?,
+    actions: ShelfActions,
+    modifier: Modifier,
+    square: Boolean = false
+) {
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = GUTTER), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -193,20 +220,20 @@ private fun CoverRow(listing: Listing, found: ListingBooks?, actions: ExploreAct
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             val books = found?.books.orEmpty()
-            if (books.isEmpty()) items(PLACEHOLDERS) { WaitingTile(Modifier.width(TILE)) }
-            items(books, key = { it.key }) { CoverTile(it, actions.onBook, Modifier.width(TILE)) }
+            if (books.isEmpty()) items(PLACEHOLDERS) { WaitingTile(Modifier.width(TILE), square) }
+            items(books, key = { it.key }) { CoverTile(it, actions.onBook, Modifier.width(TILE), square) }
         }
     }
 }
 
 /** A cover with its title and author under it, sitting level with its neighbours whatever their length. */
 @Composable
-internal fun CoverTile(book: CatalogBook, onOpen: (CatalogBook) -> Unit, modifier: Modifier) {
+internal fun CoverTile(book: CatalogBook, onOpen: (CatalogBook) -> Unit, modifier: Modifier, square: Boolean = false) {
     val p = FlowFolio.palette
     Column(
         modifier.pressFeel().clip(RoundedCornerShape(COVER_CORNER)).clickable(role = Role.Button) { onOpen(book) }
     ) {
-        RemoteCover(book.coverUrl, Modifier.coverShape(), book.title)
+        RemoteCover(book.coverUrl, if (square) Modifier.squareShape() else Modifier.coverShape(), book.title)
         Text(
             book.title,
             style = FlowFolioType.rowLabel.copy(fontSize = 13.5.sp, lineHeight = 17.sp, color = p.ink),
@@ -226,8 +253,8 @@ internal fun CoverTile(book: CatalogBook, onOpen: (CatalogBook) -> Unit, modifie
 
 /** Stands where a book will be, at the size it will have, so nothing moves when it arrives. */
 @Composable
-internal fun WaitingTile(modifier: Modifier) = Column(modifier) {
-    RemoteCover(null, Modifier.coverShape())
+internal fun WaitingTile(modifier: Modifier, square: Boolean = false) = Column(modifier) {
+    RemoteCover(null, if (square) Modifier.squareShape() else Modifier.coverShape())
     Text("", style = FlowFolioType.rowLabel.copy(fontSize = 13.5.sp, lineHeight = 17.sp), minLines = 2)
     Text("", style = FlowFolioType.rowDetail, modifier = Modifier.padding(top = 8.dp))
 }

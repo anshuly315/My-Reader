@@ -9,6 +9,7 @@ import com.flowfolio.core.data.LibraryRepository
 import com.flowfolio.core.model.BookDetails
 import com.flowfolio.core.model.StorageMode
 import com.flowfolio.feature.tools.AddOutcome
+import com.flowfolio.feature.tools.Added
 import com.flowfolio.feature.tools.BookImporter
 import dagger.Module
 import dagger.Provides
@@ -23,7 +24,7 @@ internal object DiscoverModule {
     @Provides
     fun importer(library: LibraryRepository): BookImporter = BookImporter { file, book ->
         when (val r = library.import(Uri.fromFile(file).toString(), StorageMode.COPY)) {
-            is ImportResult.Duplicate -> AddOutcome.ALREADY_THERE
+            is ImportResult.Duplicate -> Added(AddOutcome.ALREADY_THERE, r.existing.id)
 
             is ImportResult.Imported -> {
                 val details = BookDetails(
@@ -40,10 +41,10 @@ internal object DiscoverModule {
                         // The book is in; a missing cover is fine.
                     }
                 }
-                AddOutcome.ADDED
+                Added(AddOutcome.ADDED, r.book.id)
             }
 
-            else -> AddOutcome.FAILED
+            else -> Added(AddOutcome.FAILED)
         }
     }
 }

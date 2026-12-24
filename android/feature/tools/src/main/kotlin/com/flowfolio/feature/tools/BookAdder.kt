@@ -22,15 +22,15 @@ class BookAdder @Inject constructor(@ApplicationContext context: Context, privat
     suspend fun tidy() = withContext(Dispatchers.IO) { downloads.tidy() }
 
     /** [onPercent] hears how much has arrived, or null while the size is unknown. */
-    suspend fun add(source: CatalogSource, book: CatalogBook, onPercent: (Int?) -> Unit): AddOutcome = try {
+    suspend fun add(source: CatalogSource, book: CatalogBook, onPercent: (Int?) -> Unit): Added = try {
         withContext(Dispatchers.IO) { fetch(source, book, onPercent) }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        AddOutcome.FAILED
+        Added(AddOutcome.FAILED)
     }
 
-    private suspend fun fetch(source: CatalogSource, book: CatalogBook, onPercent: (Int?) -> Unit): AddOutcome {
+    private suspend fun fetch(source: CatalogSource, book: CatalogBook, onPercent: (Int?) -> Unit): Added {
         val job = currentCoroutineContext()
         val full = if (book.files.isEmpty()) source.details(book) else book
         val file = downloads.download(full) { got, total ->

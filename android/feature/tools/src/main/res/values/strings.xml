@@ -2,7 +2,7 @@
 <resources>
     <!-- PDF tools -->
     <string name="tools_title">PDF tools</string>
-    <string name="tools_sub">Everything runs on your phone. Nothing is uploaded.</string>
+    <string name="tools_sub">All on your phone. Nothing is uploaded.</string>
     <string name="tools_back">Back</string>
     <string name="tools_choose_pdf">Choose a PDF</string>
     <string name="tools_choose_pdfs">Add PDFs</string>
@@ -215,6 +215,7 @@
     <string name="explore_ease_easy">Easy</string>
     <string name="explore_ease_middle">Medium</string>
     <string name="explore_ease_hard">Hard</string>
+    <string name="explore_read">Read now</string>
     <string name="explore_about">About the book</string>
     <string name="explore_subjects">Subjects</string>
     <string name="explore_rights">From Project Gutenberg. Public domain in the USA; elsewhere, check the law where you live.</string>
@@ -226,4 +227,52 @@
     <string name="category_poetry">Poetry</string>
     <string name="category_philosophy">Philosophy</string>
     <string name="category_spiritual">Spiritual</string>
+
+    <!-- Listen: free audiobooks -->
+    <string name="listen_title">Listen</string>
+    <string name="listen_sub">Free audiobooks, read aloud by volunteers.</string>
+    <string name="listen_search">Search audiobooks by title or author</string>
+    <string name="listen_continue">Continue listening</string>
+    <string name="listen_popular">Most listened to</string>
+    <string name="listen_adventure">Adventure</string>
+    <string name="listen_mystery">Crime and mystery</string>
+    <string name="listen_scifi">Science fiction</string>
+    <string name="listen_children">For children</string>
+    <string name="listen_fantasy">Fantasy</string>
+    <string name="listen_horror">Horror and ghost stories</string>
+    <string name="listen_romance">Romance</string>
+    <string name="listen_humour">Humour</string>
+    <string name="listen_poetry">Poetry</string>
+    <string name="listen_philosophy">Philosophy</string>
+    <string name="listen_history">History</string>
+    <string name="listen_biography">Lives and memoirs</string>
+    <string name="listen_listen">Listen</string>
+    <string name="listen_resume">Continue: %1$s</string>
+    <string name="listen_getting">Getting the chapters…</string>
+    <string name="listen_failed">The chapters could not be fetched. Check your connection and try again.</string>
+    <string name="listen_trouble">This chapter would not play. Check your connection and try again.</string>
+    <string name="listen_chapters">Chapters</string>
+    <string name="listen_about">About this recording</string>
+    <plurals name="listen_chapter_count">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
+    <string name="listen_place">Place in the chapter</string>
+    <string name="listen_play">Play</string>
+    <string name="listen_pause">Pause</string>
+    <string name="listen_next">Next chapter</string>
+    <string name="listen_previous">Previous chapter</string>
+    <string name="listen_back">Back 15 seconds</string>
+    <string name="listen_on">Forward 30 seconds</string>
+    <string name="listen_speed">Speed %1$s</string>
+    <string name="listen_sleep">Sleep timer</string>
+    <plurals name="listen_sleep_in">
+        <item quantity="one">Stops in %1$d minute</item>
+        <item quantity="other">Stops in %1$d minutes</item>
+    </plurals>
+    <string name="listen_close">Put the audiobook away</string>
+    <string name="listen_forget">Remove from Continue listening</string>
+    <string name="listen_rights">Recordings by LibriVox volunteers, kept by the Internet Archive. All are in the public domain. They play over your connection and are not stored on the phone.</string>
+    <string name="listen_channel">Audiobooks</string>
+    <string name="listen_channel_detail">The audiobook that is playing, with its controls.</string>
 </resources>

@@ -28,9 +28,12 @@ import kotlinx.coroutines.withContext
 /** What happened to a book handed to the library. */
 enum class AddOutcome { ADDED, ALREADY_THERE, FAILED }
 
+/** How adding went, and the library's id for the book when it is there, so it can be opened at once. */
+data class Added(val outcome: AddOutcome, val bookId: String? = null)
+
 /** Puts a downloaded book file in the library with the details the catalog gave. Implemented by the app. */
 fun interface BookImporter {
-    suspend fun import(file: File, book: CatalogBook): AddOutcome
+    suspend fun import(file: File, book: CatalogBook): Added
 }
 
 data class DiscoverState(
@@ -177,7 +180,7 @@ class DiscoverViewModel @Inject constructor(
         viewModelScope.launch {
             val outcome = adder.add(source, book) { percent ->
                 if (_state.value.busy[key] != percent) _state.update { it.copy(busy = it.busy + (key to percent)) }
-            }
+            }.outcome
             _state.update {
                 it.copy(
                     busy = it.busy - key,

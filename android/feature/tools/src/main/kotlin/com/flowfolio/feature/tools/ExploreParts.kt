@@ -63,11 +63,15 @@ import java.util.Locale
 
 /** The search box: the keyboard's search key opens what was typed as a list of its own. */
 @Composable
-internal fun ExploreSearch(shown: String, onSearch: (Listing) -> Unit, modifier: Modifier = Modifier) {
+internal fun ExploreSearch(
+    shown: String,
+    onSearch: (Listing) -> Unit,
+    modifier: Modifier = Modifier,
+    hint: String = stringResource(R.string.explore_search)
+) {
     val p = FlowFolio.palette
     var text by rememberSaveable(shown) { mutableStateOf(shown) }
     val focus = LocalFocusManager.current
-    val hint = stringResource(R.string.explore_search)
     val results = stringResource(R.string.explore_results)
     val shape = RoundedCornerShape(50)
     Row(
@@ -107,8 +111,15 @@ internal fun ExploreSearch(shown: String, onSearch: (Listing) -> Unit, modifier:
 
 /** Every book of a shelf or a search as a grid of covers; the next page loads as the end comes near. */
 @Composable
-internal fun ListingPage(listing: Listing, state: ExploreState, actions: ExploreActions, padding: PaddingValues) {
-    val found = state.lists[listing.key] ?: ListingBooks(loading = true)
+internal fun ListingPage(
+    listing: Listing,
+    listed: ListingBooks?,
+    actions: ShelfActions,
+    padding: PaddingValues,
+    square: Boolean = false,
+    hint: String = stringResource(R.string.explore_search)
+) {
+    val found = listed ?: ListingBooks(loading = true)
     val grid = rememberLazyGridState()
     val nearEnd by remember(grid) {
         derivedStateOf {
@@ -134,12 +145,18 @@ internal fun ListingPage(listing: Listing, state: ExploreState, actions: Explore
                 ToolsHeader(listing.title, "", stringResource(R.string.tools_back), actions.onBack)
                 if (listing.query.isNotEmpty()) {
                     // Words the app made for a subject are not the reader's to see.
-                    ExploreSearch(listing.query.takeUnless { it.startsWith("s.") }.orEmpty(), actions.onListing)
+                    ExploreSearch(
+                        listing.query.takeUnless { it.startsWith("s.") }.orEmpty(),
+                        actions.onListing,
+                        hint = hint
+                    )
                 }
             }
         }
-        items(found.books, key = { it.key }) { CoverTile(it, actions.onBook, Modifier) }
-        if (found.loading) items(if (found.books.isEmpty()) FIRST_WAIT else MORE_WAIT) { WaitingTile(Modifier) }
+        items(found.books, key = { it.key }) { CoverTile(it, actions.onBook, Modifier, square) }
+        if (found.loading) {
+            items(if (found.books.isEmpty()) FIRST_WAIT else MORE_WAIT) { WaitingTile(Modifier, square) }
+        }
         if (found.failed || found.empty) {
             item(key = "nothing", span = { GridItemSpan(maxLineSpan) }) {
                 NothingHere(found.failed, found.books.isEmpty()) { retry(listing, found, actions) }
@@ -149,7 +166,7 @@ internal fun ListingPage(listing: Listing, state: ExploreState, actions: Explore
 }
 
 /** A first page that failed is asked for again; a later one is simply the next page still. */
-private fun retry(listing: Listing, found: ListingBooks, actions: ExploreActions) =
+private fun retry(listing: Listing, found: ListingBooks, actions: ShelfActions) =
     if (found.books.isEmpty()) actions.onRetry(listing) else actions.onMore(listing)
 
 @Composable
@@ -230,6 +247,7 @@ private fun BookHead(book: CatalogBook, state: ExploreState, actions: ExploreAct
     val busy = book.key in state.busy
     val added = book.key in state.added
     val percent = state.busy[book.key]
+    val inLibrary = state.added[book.key]
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -251,18 +269,28 @@ private fun BookHead(book: CatalogBook, state: ExploreState, actions: ExploreAct
             style = FlowFolioType.body.copy(color = p.ink2),
             textAlign = TextAlign.Center
         )
-        FlowFolioButton(
-            when {
-                added -> stringResource(R.string.discover_in_library)
-                busy && percent != null -> stringResource(R.string.discover_adding_percent, percent)
-                busy -> stringResource(R.string.discover_adding)
-                else -> stringResource(R.string.discover_add)
-            },
-            { actions.onAdd(book) },
-            Modifier.padding(top = 10.dp).fillMaxWidth(),
-            style = if (added) ButtonStyle.SOFT else ButtonStyle.PRIMARY,
-            icon = if (added) Glyph.Check else Glyph.Add
-        )
+        if (inLibrary != null) {
+            // Added a moment ago: the next thing wanted is to read it.
+            FlowFolioButton(
+                stringResource(R.string.explore_read),
+                { actions.onRead(inLibrary) },
+                Modifier.padding(top = 10.dp).fillMaxWidth(),
+                icon = Glyph.OpenBook
+            )
+        } else {
+            FlowFolioButton(
+                when {
+                    added -> stringResource(R.string.discover_in_library)
+                    busy && percent != null -> stringResource(R.string.discover_adding_percent, percent)
+                    busy -> stringResource(R.string.discover_adding)
+                    else -> stringResource(R.string.discover_add)
+                },
+                { actions.onAdd(book) },
+                Modifier.padding(top = 10.dp).fillMaxWidth(),
+                style = if (added) ButtonStyle.SOFT else ButtonStyle.PRIMARY,
+                icon = if (added) Glyph.Check else Glyph.Add
+            )
+        }
     }
 }
 
@@ -317,4 +345,4 @@ private const val MORE_WAIT = 3
 private const val SUBJECTS = 10
 private const val COVER_SHAPE = 2f / 3f
 private val GRID_TILE = 100.dp
-private val BIG_COVER = 170.dp
+internal val BIG_COVER = 170.dp

@@ -299,7 +299,7 @@ class ArchiveSource(
     }
 }
 
-private const val MAX_SUMMARY = 600
+internal const val MAX_SUMMARY = 600
 private val TAGS = Regex("<[^>]+>")
 private val SPACES = Regex("\\s+")
 

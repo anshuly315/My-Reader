@@ -27,9 +27,14 @@ import kotlin.math.roundToInt
 internal val HIDEABLE_TABS =
     listOf(
         "explore" to R.string.custom_tab_explore,
+        "listen" to R.string.custom_tab_listen,
         "notebook" to R.string.custom_tab_notebook,
         "tools" to R.string.custom_tab_tools
     )
+
+/** The tabs the app can open on, in the order Settings offers them. */
+internal val START_TABS =
+    listOf("home" to R.string.custom_tab_home, "library" to R.string.custom_tab_library) + HIDEABLE_TABS
 
 /** Appearance, after the theme: the reader's day and night papers, and the widgets' look. */
 @Composable
@@ -270,17 +275,12 @@ internal fun ReadingExtras(settings: UserSettings, actions: SettingsActions) {
 @Composable
 private fun StartupGroup(settings: UserSettings, actions: SettingsActions) {
     val o = settings.options
-    val routes = listOf("home", "library", "notebook", "tools")
     Group(R.string.custom_startup, 5) {
         Choice(R.string.custom_start_tab) {
             FlowFolioSegmented(
-                (
-                    listOf(R.string.custom_tab_home, R.string.custom_tab_library) + HIDEABLE_TABS.map {
-                        it.second
-                    }
-                    ).map { stringResource(it) },
-                routes.indexOf(Options.startTab(o)).coerceAtLeast(0),
-                { actions.onOption(Options.START_TAB, routes[it]) }
+                START_TABS.map { stringResource(it.second) },
+                START_TABS.indexOfFirst { it.first == Options.startTab(o) }.coerceAtLeast(0),
+                { actions.onOption(Options.START_TAB, START_TABS[it].first) }
             )
         }
         Divider()

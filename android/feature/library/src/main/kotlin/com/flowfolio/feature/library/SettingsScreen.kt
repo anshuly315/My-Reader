@@ -223,12 +223,8 @@ private fun SettingsPage.summary(settings: UserSettings, housekeeping: Housekeep
     SettingsPage.Tabs -> stringResource(
         R.string.settings_tabs_summary,
         stringResource(
-            when (Options.startTab(settings.options)) {
-                "library" -> R.string.custom_tab_library
-                "notebook" -> R.string.custom_tab_notebook
-                "tools" -> R.string.custom_tab_tools
-                else -> R.string.custom_tab_home
-            }
+            START_TABS.firstOrNull { it.first == Options.startTab(settings.options) }?.second
+                ?: R.string.custom_tab_home
         )
     )
 

@@ -33,6 +33,10 @@ enum class Glyph(internal val pathData: String, internal val stroke: Float = 2f,
     ),
     Bookmark("M6 3h12v18l-6-4-6 4V3z", stroke = 2.2f),
     Play("M7 4v16l13-8z", filled = true),
+
+    /** The chapter after and the chapter before, in a player. */
+    SkipNext("M5 5v14l10-7z M17 5h2.2v14H17z", filled = true),
+    SkipPrevious("M19 5v14L9 12z M4.8 5H7v14H4.8z", filled = true),
     Library("M4 19V5a1 1 0 0 1 1-1h3v15 M8 19V4h4v15 M13.5 5.2l3.9-1 3.6 14.6-3.9 1z M3 20h18", stroke = 1.9f),
 
     /** Books standing on two shelves. */

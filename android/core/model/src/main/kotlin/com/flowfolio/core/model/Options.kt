@@ -155,9 +155,12 @@ object Options {
         val order = o[TAB_ORDER]?.split(',')?.filter { it.isNotBlank() }.orEmpty()
         // An order chosen before there was a Home tab: Home goes where the Library was, just before it.
         val homed = if (order.isEmpty() || "home" in order) order else order.flatMap(::withHome)
-        // Likewise Explore, which came later still: just after the Library.
-        return if (order.isEmpty() || "explore" in order) homed else homed.flatMap(::withExplore)
+        // Likewise Explore, which came later still: just after the Library. And Listen, just after Explore.
+        val explored = if (order.isEmpty() || "explore" in order) homed else homed.flatMap(::withExplore)
+        return if (order.isEmpty() || "listen" in order) explored else explored.flatMap(::withListen)
     }
+
+    private fun withListen(tab: String) = if (tab == "explore") listOf(tab, "listen") else listOf(tab)
 
     private fun withExplore(tab: String) = if (tab == "library") listOf(tab, "explore") else listOf(tab)
 

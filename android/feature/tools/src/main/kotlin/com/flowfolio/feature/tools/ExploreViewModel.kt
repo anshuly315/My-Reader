@@ -12,15 +12,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /** A list of books in Explore: one of the site's shelves at [url], or a search for [query]. */
@@ -48,11 +45,11 @@ sealed interface ExplorePage {
 data class ExploreState(
     /** The pages open over the first one, outermost first. */
     val pages: List<ExplorePage> = emptyList(),
-    val lists: Map<String, ListingBooks> = emptyMap(),
     /** Books whose own page has been read, by their key. */
     val full: Map<String, CatalogBook> = emptyMap(),
     val busy: Map<String, Int?> = emptyMap(),
-    val added: Set<String> = emptySet(),
+    /** Books now in the library, by their key, with the library's id for each when it is known. */
+    val added: Map<String, String?> = emptyMap(),
     val message: String? = null
 )
 
@@ -65,11 +62,11 @@ class ExploreViewModel @Inject constructor(
     private val pages = CachedHttp(File(context.cacheDir, "explore"))
     private val source = GutenbergSource(pages)
 
-    /** The site is run by volunteers: rows are asked for two at a time. */
-    private val gate = Semaphore(2)
+    private val loader = ListingLoader(viewModelScope, source)
 
     private val _state = MutableStateFlow(ExploreState())
     val state: StateFlow<ExploreState> = _state.asStateFlow()
+    val lists: StateFlow<Map<String, ListingBooks>> = loader.lists
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -79,41 +76,12 @@ class ExploreViewModel @Inject constructor(
         }
     }
 
-    /** Loads [listing]'s first page unless it is here or on its way; [again] after a failure. */
-    fun load(listing: Listing, again: Boolean = false) {
-        val now = _state.value.lists[listing.key]
-        if (now == null || (again && now.failed)) fetch(listing, null)
-    }
+    fun load(listing: Listing, again: Boolean = false) = loader.load(listing, again)
 
-    /** The next page of [listing], when there is one. */
-    fun more(listing: Listing) {
-        val now = _state.value.lists[listing.key] ?: return
-        if (!now.loading) now.next?.let { fetch(listing, it) }
-    }
-
-    private fun fetch(listing: Listing, next: String?) {
-        change(listing.key) { it.copy(loading = true, failed = false) }
-        viewModelScope.launch {
-            try {
-                val page = gate.withPermit {
-                    withContext(Dispatchers.IO) { source.search(listing.query, next ?: listing.url) }
-                }
-                change(listing.key) {
-                    ListingBooks((it.books + page.books).distinctBy { b -> b.key }, page.nextPage)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                change(listing.key) { it.copy(loading = false, failed = true) }
-            }
-        }
-    }
-
-    private fun change(key: String, by: (ListingBooks) -> ListingBooks) =
-        _state.update { it.copy(lists = it.lists + (key to by(it.lists[key] ?: ListingBooks()))) }
+    fun more(listing: Listing) = loader.more(listing)
 
     fun open(listing: Listing) {
-        load(listing, again = true)
+        loader.load(listing, again = true)
         push(ExplorePage.Books(listing))
     }
 
@@ -139,14 +107,14 @@ class ExploreViewModel @Inject constructor(
         if (key in _state.value.busy || key in _state.value.added) return
         _state.update { it.copy(busy = it.busy + (key to null)) }
         viewModelScope.launch {
-            val outcome = adder.add(source, _state.value.full[key] ?: book) { percent ->
+            val result = adder.add(source, _state.value.full[key] ?: book) { percent ->
                 if (_state.value.busy[key] != percent) _state.update { it.copy(busy = it.busy + (key to percent)) }
             }
             _state.update {
                 it.copy(
                     busy = it.busy - key,
-                    added = if (outcome == AddOutcome.FAILED) it.added else it.added + key,
-                    message = outcome.message(context, book.title)
+                    added = if (result.outcome == AddOutcome.FAILED) it.added else it.added + (key to result.bookId),
+                    message = result.outcome.message(context, book.title)
                 )
             }
         }
@@ -161,12 +129,16 @@ class ExploreViewModel @Inject constructor(
 }
 
 /** What the pages of Explore can do. */
-internal class ExploreActions(private val model: ExploreViewModel, val onOther: () -> Unit) {
-    val onLoad: (Listing) -> Unit = model::load
-    val onRetry: (Listing) -> Unit = { model.load(it, again = true) }
-    val onMore: (Listing) -> Unit = model::more
-    val onListing: (Listing) -> Unit = model::open
-    val onBook: (CatalogBook) -> Unit = model::open
+internal class ExploreActions(
+    private val model: ExploreViewModel,
+    val onOther: () -> Unit,
+    val onRead: (String) -> Unit
+) : ShelfActions {
+    override val onLoad: (Listing) -> Unit = { model.load(it) }
+    override val onRetry: (Listing) -> Unit = { model.load(it, again = true) }
+    override val onMore: (Listing) -> Unit = model::more
+    override val onListing: (Listing) -> Unit = model::open
+    override val onBook: (CatalogBook) -> Unit = model::open
+    override val onBack: () -> Unit = model::back
     val onAdd: (CatalogBook) -> Unit = model::add
-    val onBack: () -> Unit = model::back
 }

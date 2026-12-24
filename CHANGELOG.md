@@ -8,10 +8,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### For readers
 - **Explore, a tab of its own.** Free classics from Project Gutenberg as rows of covers by shelf, a search by title,
   author or subject, and a page for each book with what it is about, how easy it reads and its subjects. One tap adds
-  it to your library. Pages you have opened still show without a connection. The Internet Archive and catalogs you
-  add are under "Other catalogs". Settings can hide the tab.
+  it to your library, and the next opens it. Pages you have opened still show without a connection. The Internet
+  Archive and catalogs you add are under "Other catalogs". Settings can hide the tab.
+- **Listen, a tab for free audiobooks.** Thousands of public domain books read aloud by LibriVox volunteers, as rows
+  of covers by kind and a search by title or author. Each book has a page with its chapters. The player has play and
+  pause, the chapter before and after, back 15 and forward 30 seconds, a bar to move along the chapter, speeds from
+  0.75× to 2× and a sleep timer. It keeps playing with the screen off, shows on the lock screen and in the
+  notifications, pauses for calls and when headphones come out, and remembers your place in each book under
+  "Continue listening". Recordings play over your connection. Settings can hide the tab.
 - **More of your books on Home.** Under what you are reading come the books you added last, your authors as round
   badges with how many of their books you have (tap one to see them), and your shelves as coloured cards.
+- **The PDF tools line up.** Every tool's card is the same height, whether its name takes one line or two.
 - **Back keeps your place.** Coming back to Home, the Library or Settings from a page opened there no longer jumps
   to the top.
 - **Pinching the library answers under your fingers.** Covers change size as you pinch, one small step at a time

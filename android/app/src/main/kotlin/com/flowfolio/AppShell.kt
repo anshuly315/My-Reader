@@ -113,6 +113,7 @@ enum class TopLevel(val route: String, val glyph: Glyph, @StringRes val label: I
     Home("home", Glyph.Home, R.string.tab_home),
     Library("library", Glyph.Library, R.string.tab_library),
     Explore("explore", Glyph.Compass, R.string.tab_explore),
+    Listen("listen", Glyph.Ambience, R.string.tab_listen),
     Notebook("notebook", Glyph.Notebook, R.string.tab_notebook),
     Tools("tools", Glyph.Tools, R.string.tab_tools),
     Settings("settings", Glyph.Settings, R.string.tab_settings);
@@ -225,7 +226,9 @@ data class TabBarLook(
     val labels: Int = 0,
     val height: Int = 1,
     val sliding: Boolean = true,
-    val glass: com.flowfolio.core.designsystem.GlassStyle = com.flowfolio.core.designsystem.GlassStyle()
+    val glass: com.flowfolio.core.designsystem.GlassStyle = com.flowfolio.core.designsystem.GlassStyle(),
+    /** Seven tabs: every name a size smaller and the pill wider, so the longest name keeps clear of its edges. */
+    val crowded: Boolean = false
 ) {
     val barHeight: androidx.compose.ui.unit.Dp get() = BAR_HEIGHTS[height]
 }
@@ -240,8 +243,9 @@ val LocalTabBarLook = compositionLocalOf { TabBarLook() }
 @Suppress("LongMethod")
 @Composable
 private fun TabBar(selected: TopLevel, onSelect: (TopLevel) -> Unit) {
-    val look = LocalTabBarLook.current
     val tabs = shownTabs(false)
+    val look = LocalTabBarLook.current.copy(crowded = tabs.size > ROOMY_TABS)
+    val side = if (look.crowded) PILL_INSET_CROWDED else PILL_INSET
     val index = tabs.indexOf(selected).coerceAtLeast(0)
     var dragAt by remember { mutableStateOf<Float?>(null) }
     val target = dragAt ?: index.toFloat()
@@ -262,8 +266,8 @@ private fun TabBar(selected: TopLevel, onSelect: (TopLevel) -> Unit) {
                         Modifier
                             .drawBehind {
                                 val cell = size.width / tabs.size
-                                val left = minOf(lead, trail) * cell + PILL_INSET.toPx()
-                                val right = (maxOf(lead, trail) + 1f) * cell - PILL_INSET.toPx()
+                                val left = minOf(lead, trail) * cell + side.toPx()
+                                val right = (maxOf(lead, trail) + 1f) * cell - side.toPx()
                                 val inset = PILL_INSET.toPx()
                                 drawRoundRect(
                                     p.accent,
@@ -413,7 +417,7 @@ private fun TabItem(
                     softWrap = false,
                     autoSize = TextAutoSize.StepBased(
                         minFontSize = TAB_MIN_SP,
-                        maxFontSize = FlowFolioType.tab.fontSize
+                        maxFontSize = if (look.crowded) TAB_CROWDED_SP else FlowFolioType.tab.fontSize
                     ),
                     modifier = Modifier.clearAndSetSemantics {}
                 )
@@ -464,6 +468,8 @@ private val BAR_HEIGHTS = listOf(56.dp, 64.dp, 72.dp)
 private val BAR_RADIUS = 24.dp
 private const val GLYPH_POP = 1.12f
 private val PILL_INSET = 5.dp
+private val PILL_INSET_CROWDED = 2.dp
+private const val ROOMY_TABS = 6
 private val BAR_BOTTOM = 14.dp
 private val BAR_SIDE = 12.dp
 private val RAIL_WIDTH = 84.dp
@@ -471,6 +477,7 @@ private val RAIL_ITEM = 72.dp
 private val PILL_WIDTH = 54.dp
 private val PILL_HEIGHT = 32.dp
 private val TAB_MIN_SP = 9.sp
+private val TAB_CROWDED_SP = 10.sp
 private val TAB_GLYPH = 22.dp
 private const val RAIL_TINT = 0.6f
 private val MARK_SIZE = 44.dp

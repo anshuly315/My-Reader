@@ -75,6 +75,7 @@ import com.flowfolio.feature.reader.ReaderScreen
 import com.flowfolio.feature.tools.AiSettingsScreen
 import com.flowfolio.feature.tools.DiscoverScreen
 import com.flowfolio.feature.tools.ExploreScreen
+import com.flowfolio.feature.tools.ListenScreen
 import com.flowfolio.feature.tools.LocalOpenAiSettings
 import com.flowfolio.feature.tools.LocalToolPrefs
 import com.flowfolio.feature.tools.PdfToolsScreen
@@ -211,8 +212,14 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
                         readingPages(nav)
                         notebookBookDestination(nav)
                         retiredDestinations(nav)
+                        destination(TopLevel.Listen.route) { ScreenEntrance { ListenScreen() } }
                         destination(TopLevel.Explore.route) {
-                            ScreenEntrance { ExploreScreen(onOtherCatalogs = { nav.navigate(Routes.DISCOVER) }) }
+                            ScreenEntrance {
+                                ExploreScreen(
+                                    onOtherCatalogs = { nav.navigate(Routes.DISCOVER) },
+                                    onRead = { id -> nav.navigate(Routes.reader(id)) }
+                                )
+                            }
                         }
                         destination(TopLevel.Tools.route) {
                             ScreenEntrance {

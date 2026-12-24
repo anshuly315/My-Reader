@@ -8,12 +8,13 @@ import org.junit.Test
 /** The tabs of ADR-0052 (plus Tools) and where the retired routes go. */
 class DestinationsTest {
     @Test
-    fun theShellHasFiveTabsWithSettingsLast() {
+    fun theShellHasItsTabsInOrderWithSettingsLast() {
         assertEquals(
             listOf(
                 TopLevel.Home,
                 TopLevel.Library,
                 TopLevel.Explore,
+                TopLevel.Listen,
                 TopLevel.Notebook,
                 TopLevel.Tools,
                 TopLevel.Settings
