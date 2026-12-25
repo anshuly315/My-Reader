@@ -16,6 +16,16 @@ Unreleased): the tabs are Home, Library, Notebook, Tools and Settings; Shelves i
 `ShelvesBackup` in `:core:data`; `PageView`/`ViewedPdfDocument` (crop and rotate) in `:core:pdf`; `OwnFonts` in
 `:core:designsystem`. Room stays at v22. The Home pictures are `drawable-nodpi/art_*.webp`, our own work.
 
+**The reader's bars redrawn and the bookcase built 2026-12-25** (ADR-0063, supersedes 0056; CHANGELOG Unreleased):
+- `ReaderBars.kt` has the top and bottom bars, one card each, coloured after the page by `chromePalette`
+  (`ReaderChromePalette.kt`, held to 4.5:1 by `ChromePaletteTest`). Five tools: Contents, Light, Text (Page for a PDF),
+  Listen, Notebook. A panel is the bottom card grown (`BottomBar`, `PanelBody`).
+- `SlimDock` (`:feature:reader:riffle`) is the page slider as one line, on the riffle's state; `Options.pageEdges` brings
+  the drawn page edges back.
+- `LivelyGlyph` draws an icon whose pieces move when it is chosen (`LivelyShapes.kt`); a glyph without pieces swells.
+- `LibraryView.BOOKCASE` is `BookcaseView.kt` over `Bookcase.kt` and `ShelfLook.kt` (`ShelfMaterial`, six materials
+  stained from five pictures, `docs/brand/pagewell-art/make_shelves.py`). `ShelfPlank` uses the same material.
+
 **The Paper look built 2026-12-23, seen in laptop renders, untested on a device**: `AppStyle.FLOWFOLIO` is called Paper
 (new tokens, `LaidPaper` texture, Literata as `UiFamily`); a stored Material You opens as Paper until a theme is picked
 again (`orPaper`). `SheetParts` (`SheetGroup`, `SheetRow`, `SheetTile`, `SoftTile`) builds the book, sort and import
@@ -381,7 +391,7 @@ Conventional Commits; keep `CHANGELOG.md`; no secrets in the repo; propose a spi
 **Delivery (owner, 2026-11-02).** CI gates run at **phase** boundaries, not for milestone tweaks and fixes: tweak
 work is verified locally (`spotlessCheck detekt lintDebug testDebugUnitTest` and the `fold8_api37` emulator) and must
 say plainly that CI has not run. Tweaks and fixes are delivered in **large batches**; at the end of a batch, build
-and hand over the debug APK (`assembleDebug`, fixed dev key ADR-0036), then update the documentation the batch needs
+and hand over the debug APK (`assembleDebug`, private key ADR-0064), then update the documentation the batch needs
 (this file, `CHANGELOG.md`, an ADR for anything significant) in one pass. Work changes hands between sessions, so
 leave the repository able to explain itself: what is in flight, what was verified and how, and what is still open.
 
@@ -461,8 +471,8 @@ unfolded: inner 2256x2504, cover 1080x2520, density 480, API 37, like the owner'
 `emulator -avd fold8_api37 -port 5560` (serial `emulator-5560`); `adb -s emulator-5560 emu fold` / `emu unfold`; wake it
 with `input keyevent KEYCODE_WAKEUP; svc power stayon true`; screenshots need `screencap -d <id>` (`dumpsys
 SurfaceFlinger --display-id`: display 0 unfolded, display 1 folded). Then hand the owner the debug APK: it is signed
-with the fixed dev key (ADR-0036, `~/.flowfolio/flowfolio-dev.jks`, `flowfolio.devSigning.*` in
-`~/.gradle/gradle.properties`) so it updates the app on the phone in place.
+with the owner's private key (ADR-0064, the `pagewell-signing` folder outside the repository) so it updates the app on
+the phone in place. A phone that still has the old public key needs one build from `tools/release/sign_rotated.py`.
 
 Windows dev machine; PowerShell shown, bash equivalents work in CI.
 
@@ -833,7 +843,7 @@ become a required check (known issue 6), and F-Droid submission is possible when
 
 ## Decision log
 
-ADRs 0001–0062 in `docs/adr/`: record decisions, monorepo, licensing policy, uv, Android build
+ADRs 0001–0064 in `docs/adr/`: record decisions, monorepo, licensing policy, uv, Android build
 structure, minSdk 29, Hilt, CI design, on-device conversion engine (supersedes 0002 in part and 0004),
 PDFium via own JNI bridge, vendored pagecurl, Phase 1 modules, reader memory budget, design language and Night
 pages (0014), annotations (0016), online services (0017), on-device translation (0018, supersedes the
@@ -843,4 +853,4 @@ no ffmpeg because only an address is extracted), updating from the releases page
 release identity after the signing key was lost (0049, accepted; supersedes the key-custody part of 0042), release-channel
 renumbering (0050, accepted 2026-11-07: 3–4 alpha, 5–6 canary, 7 beta), offline neural TTS via `sherpa-onnx` with
 Kokoro and Piper voice packs (0051, accepted 2026-11-08), the Quiet Library design overhaul (0052), and Narrator Mode
-in the background with a media session and two players (0053, 2026-11-10). The OCR engine is ADR-0054 (Phase 7 M1). ADR-0055 (accepted 2026-11-12) measures the Arabic engines' agreement by letter pairs, bar 0.66. ADR-0056 dark reader chrome, ADR-0057 a smaller app (per-processor APKs, downloadable packs), ADR-0058 two editions and resumable pack downloads, ADR-0059 Narrator Mode on the phone's speech engine (supersedes 0051). ADR-0060 reads online book catalogs over OPDS. ADR-0062 renames the app to Pagewell and keeps its application id. ADR-0061 adds the Home tab.
+in the background with a media session and two players (0053, 2026-11-10). The OCR engine is ADR-0054 (Phase 7 M1). ADR-0055 (accepted 2026-11-12) measures the Arabic engines' agreement by letter pairs, bar 0.66. ADR-0056 dark reader chrome, ADR-0057 a smaller app (per-processor APKs, downloadable packs), ADR-0058 two editions and resumable pack downloads, ADR-0059 Narrator Mode on the phone's speech engine (supersedes 0051). ADR-0060 reads online book catalogs over OPDS. ADR-0062 renames the app to Pagewell and keeps its application id. ADR-0061 adds the Home tab. ADR-0063 colours the reader's bars after the page (supersedes 0056).

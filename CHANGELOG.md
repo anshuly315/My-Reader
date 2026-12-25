@@ -6,6 +6,38 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **A bookcase for your library.** A new view, Bookcase, stands your books on real-looking shelves, each over a paper
+  ticket with its title and a line for how far you are. Choose what the shelves are made of: oak, walnut, painted wood,
+  brushed aluminium, marble with brass, or slate with iron. "To match" is oak by day and walnut by night. The Shelf view
+  uses the same material. Both are in the Sort and view menu.
+- **Slimmer controls while you read.** The bars at the top and the bottom of a book are smaller, take the colour of the
+  page instead of dark grey, and each is one card. The bottom one has five tools: Contents, Light, Text, Listen and
+  Notebook. A panel opens as the same card growing upwards.
+- **A slim page slider.** One line with your chapters and bookmarks on it, how much you have read at one end and the page
+  at the other. Drag anywhere along it to look through the pages, tap to go there, and tap the page number to type one.
+  The drawn page edges are still there: Text, Behaviour, Page slider.
+- **Things in better places.** Search is at the top of the page beside the bookmark. The paper's colour is under Light,
+  with brightness and warmth. Words you looked up are in the Notebook. One tap on the bookmark marks the page; another
+  tap, or holding it, opens the colours.
+- **Icons that move.** The tabs' and the reader's icons fill in when chosen, and each moves in its own way: books lean, the
+  compass swings, the page turns. The mark behind the chosen tab glides to the next. Android's "Remove animations"
+  stops them.
+- **Calmer colours.** The bright orange is now the brown of saddle leather, and a soft copper in the dark. Bookmark
+  colours are deeper, like dyed silk.
+- **Small things.** Old double titles are shortened where there is little room ("Frankenstein"), books too small for their
+  title show only the cover, a phone shows two cards across, and the list no longer says "0 pages".
+- **Books stand on their shelf.** In the Shelf view the board now runs under the books, with their titles below it.
+  Shelf cards are tinted with the shelf's colour, as on Home, and show only the counts there are.
+- **PDF tools in groups.** Pages; Size, password and details; Layout; Pictures and comparing. An order you chose
+  yourself is kept.
+- **Safer updates.** The app is now signed with a private key, so only its maker can produce an update your phone accepts.
+  It installs over the app you have, and your library stays.
+- **Fixed: a PDF tool's result saved over an existing, longer file** kept the end of the old one and could spoil it. The
+  old file is now replaced whole.
+- **Fixed in Listen:** every audiobook keeps its place, not only the last twelve; and a sleep timer that ran out while
+  the book was paused no longer stops it when you press play.
+- **Fixed: search in a book ran two paragraphs together** in the lines around a match ("Rabbit-HoleAlice"), and
+  "Translate" was cut short in the menu over selected text.
 - **Books on cards.** The Library has a new view, Cards: each book on its own card with its cover, name, author, how
   far you are and a star to tap. It is in the Sort and view menu, and pinching resizes it like the covers. The List
   view shows cards too, lying on their side, and so do the rows on Home, Explore and Listen.
