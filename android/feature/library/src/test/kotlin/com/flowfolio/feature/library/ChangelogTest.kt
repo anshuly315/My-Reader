@@ -1,7 +1,9 @@
 package com.flowfolio.feature.library
 
+import com.flowfolio.core.designsystem.Glyph
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChangelogTest {
@@ -64,5 +66,44 @@ class ChangelogTest {
         assertEquals(listOf("1.0.0"), all.map { it.version })
         assertEquals("1.0.0", Changelog.current(all, "1.0.0-dev")?.version)
         assertEquals("1.0.0", Changelog.current(all, "0.9.0")?.version)
+    }
+
+    @Test
+    fun onlyPagewellsOwnVersionsAreKept() {
+        val all = Changelog.parse(
+            "## [1.0] - 2026-12-25\n\n### For readers\n- **Home.** Shorter.\n\n" +
+                "## [0.7.0-beta.8] - 2026-11-13\n\n### For readers\n- FlowFolio's.\n"
+        )
+        assertEquals(listOf("1.0"), all.filter(Changelog::ours).map { it.version })
+    }
+
+    @Test
+    fun theBundledChangelogStartsWithTheInstalledVersionInWordsForReaders() {
+        val file = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+            .map { java.io.File(it, "CHANGELOG.md") }.first { it.exists() }
+        val own = Changelog.parse(file.readText()).filter(Changelog::ours)
+        val news = own.map(Changelog::forReaders).first().sections.flatMap { it.lines }.map(::news)
+        assertEquals("1.0", own.first().version)
+        assertTrue(news.any { it.fixed } && news.any { it.title == "A shorter Home" })
+        assertTrue(news.all { "**" !in it.text || it.title == null })
+    }
+
+    @Test
+    fun aLineOfNewsHasATitleItsTextAndAnIcon() {
+        val home = news(NotesLine(0, "**Arrange Home your way.** Tap a heading."))
+        assertEquals(News("Arrange Home your way", "Tap a heading."), home)
+        assertEquals(Glyph.Sliders, home.glyph)
+        // Bold words that run on into the sentence are not a title.
+        assertNull(news(NotesLine(0, "**Recommended books are in Explore,** as the first row.")).title)
+        val fixed = news(NotesLine(0, "**Fixed: a file the phone will not delete** keeps its book."))
+        assertEquals(News(null, "A file the phone will not delete keeps its book.", fixed = true), fixed)
+    }
+
+    @Test
+    fun theNotesOfAPublishedBuildAreItsBulletsAlone() {
+        val notes = Changelog.published("1.1", "- **One.** First.\n- **Two.** Second.\n")!!
+        assertEquals("1.1", notes.version)
+        assertEquals(listOf("One", "Two"), notes.sections.single().lines.map { news(it).title })
+        assertNull(Changelog.published("1.1", ""))
     }
 }

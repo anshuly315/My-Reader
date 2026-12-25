@@ -87,6 +87,10 @@ object Options {
     )
     const val COVER_RADIUS = "cover_radius"
     const val COVER_SIZE = "cover_size"
+
+    /** The size of the books on a shelf's own page, and of the cards in the list of shelves; read by [sizeIndex]. */
+    const val SHELF_PAGE_SIZE = "shelf_page_size"
+    const val SHELVES_SIZE = "shelves_size"
     const val HIDDEN_TABS = "hidden_tabs"
     const val HIDDEN_TOOLS = "hidden_tools"
     const val ORIENTATION = "orientation"
@@ -110,14 +114,23 @@ object Options {
     const val START_TAB = "start_tab"
     const val OPEN_LAST = "open_last"
 
-    /** The row of free books on Home, picked by what is in the library. */
+    /** The row of free books in Explore, picked by what is in the library. */
     const val RECOMMENDED = "recommended"
+
+    /** Home's parts: the ones put away, the ones folded to their heading, their order, and which books are shown. */
+    const val HOME_HIDDEN = "home_hidden"
+    const val HOME_FOLDED = "home_folded"
+    const val HOME_ORDER = "home_order"
+    const val HOME_BOOKS = "home_books"
     const val TAB_ORDER = "tab_order"
     const val DAY_PAPER = "day_paper"
     const val NIGHT_PAPER = "night_paper"
     const val BOOKMARK_DESIGN = "bookmark_design"
     const val PAGE_SLIDER = "page_slider"
     const val SHELF_MATERIAL = "shelf_material"
+
+    /** Whether the bookcase's books stand on their side, their spines showing, rather than facing out. */
+    const val SHELF_SPINES = "shelf_spines"
 
     /** Paper for Auto in a light app, then in a dark one (names of [PaperStyle]); a dark app starts on Black. */
     val dayPapers = listOf("AUTO", "PAPER", "SEPIA")
@@ -205,7 +218,7 @@ object Options {
 
     /** What the library's bookcase and shelves are made of. */
     fun shelfMaterial(o: Map<String, String>): ShelfMaterial =
-        ShelfMaterial.entries.firstOrNull { it.name == o[SHELF_MATERIAL] } ?: ShelfMaterial.AUTO
+        ShelfMaterial.entries.firstOrNull { it.name == o[SHELF_MATERIAL] } ?: ShelfMaterial.CABINET
 
     /** The reader's page slider as the edges of the book's pages; otherwise (the usual) one slim line. */
     fun pageEdges(o: Map<String, String>) = o[PAGE_SLIDER] == "edges"
@@ -273,12 +286,19 @@ object Options {
     fun coverRadiusIndex(o: Map<String, String>) =
         (o[COVER_RADIUS]?.toIntOrNull() ?: 2).coerceIn(0, coverRadiusDp.lastIndex)
 
-    fun coverSizeIndex(o: Map<String, String>) = (o[COVER_SIZE]?.toIntOrNull() ?: 1).coerceIn(0, coverSizes.lastIndex)
+    fun coverSizeIndex(o: Map<String, String>) = sizeIndex(o, COVER_SIZE, 1)
+
+    /** The size kept under [key], as an index into [coverSizes]; [usual] until one is chosen. */
+    fun sizeIndex(o: Map<String, String>, key: String, usual: Int) =
+        (o[key]?.toIntOrNull() ?: usual).coerceIn(0, coverSizes.lastIndex)
 
     fun hiddenTools(o: Map<String, String>): Set<String> = hiddenTabs(o + (HIDDEN_TABS to o[HIDDEN_TOOLS].orEmpty()))
 
-    fun hiddenTabs(o: Map<String, String>): Set<String> =
-        o[HIDDEN_TABS]?.split(',')?.filter { it.isNotBlank() }?.toSet().orEmpty()
+    fun hiddenTabs(o: Map<String, String>): Set<String> = names(o, HIDDEN_TABS).toSet()
+
+    /** The names kept under [key], in the order they were written. */
+    fun names(o: Map<String, String>, key: String): List<String> =
+        o[key]?.split(',')?.filter { it.isNotBlank() }.orEmpty()
 }
 
 /** Hands the volume buttons from the activity to the open book while the reader asks for them. */

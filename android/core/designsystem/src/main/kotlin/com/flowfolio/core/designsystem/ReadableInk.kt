@@ -16,7 +16,7 @@ internal fun Tokens.withReadableMeta(): Tokens {
     return copy(ink3 = readable ?: ink2)
 }
 
-private fun contrast(a: Color, b: Color): Float {
+internal fun contrast(a: Color, b: Color): Float {
     val la = a.luminance()
     val lb = b.luminance()
     return (maxOf(la, lb) + FLARE) / (minOf(la, lb) + FLARE)

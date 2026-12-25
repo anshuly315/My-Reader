@@ -24,10 +24,13 @@ internal class CoverArt(val image: ImageBitmap, val colors: BookColors)
  * ready or when there is none. Covers are shared by every screen ([Covers]): one shown before appears at once.
  */
 @Composable
-internal fun rememberCover(book: Book): State<CoverArt?> =
-    produceState(book.coverPath?.let(Covers::peek), book.coverPath) {
-        value = book.coverPath?.let { path -> withContext(Dispatchers.IO) { Covers.load(path) } }
-    }
+internal fun rememberCover(book: Book): State<CoverArt?> = rememberPicture(book.coverPath)
+
+/** The picture in the file [path], kept and shared like the covers. */
+@Composable
+internal fun rememberPicture(path: String?): State<CoverArt?> = produceState(path?.let(Covers::peek), path) {
+    value = path?.let { withContext(Dispatchers.IO) { Covers.load(it) } }
+}
 
 /**
  * Decoded covers for all screens (the library, shelves, details and lists show the same few covers): each is decoded

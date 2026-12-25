@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,7 +33,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.flowfolio.core.designsystem.COVER_ASPECT
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioCard
 import com.flowfolio.core.designsystem.FlowFolioGlyph
@@ -144,24 +147,24 @@ internal fun FolderRow(folder: FolderEntry, actions: FolderActions) {
 
 /** A folder as a tile, the size of a book tile, with its name and what it holds under it. */
 @Composable
-internal fun FolderTile(folder: FolderEntry, actions: FolderActions) {
-    Column(Modifier.width(TILE_CELL)) {
+internal fun FolderTile(folder: FolderEntry, actions: FolderActions, width: Dp) {
+    Column(Modifier.width(width + BOOK_SPINE_ROOM)) {
         FolderPress(folder, actions) {
-            FolderBadge(Modifier.width(TILE_BOOK_WIDTH).height(TILE_BOOK_HEIGHT))
+            FolderBadge(Modifier.width(width).aspectRatio(COVER_ASPECT))
         }
         Text(
             folder.name,
             style = FlowFolioType.rowLabel.merge(FlowFolio.title),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(TILE_BOOK_WIDTH).padding(top = 10.dp)
+            modifier = Modifier.width(width).padding(top = 10.dp)
         )
         Text(
             contents(folder),
             style = FlowFolioType.rowDetail.merge(FlowFolio.hint),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(TILE_BOOK_WIDTH).padding(top = 2.dp)
+            modifier = Modifier.width(width).padding(top = 2.dp)
         )
     }
 }

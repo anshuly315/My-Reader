@@ -26,6 +26,7 @@ import com.flowfolio.core.model.FlowNotice
 import com.flowfolio.core.model.FlowStatus
 import com.flowfolio.core.model.HighlightColor
 import com.flowfolio.core.model.LibrarySort
+import com.flowfolio.core.model.Options
 import com.flowfolio.core.model.Shelf
 import com.flowfolio.core.model.ShelfColor
 import com.flowfolio.core.model.ShelvesOrder
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -63,8 +65,12 @@ data class ShelvesUiState(
     /** How the shelves are ordered (ADR-0052), remembered. */
     val order: ShelvesOrder = ShelvesOrder.CUSTOM,
     /** Every book in the library, for a shelf's "Add books". */
-    val books: List<Book> = emptyList()
+    val books: List<Book> = emptyList(),
+    /** How big the shelves' cards are: an index into [Options.coverSizes]. */
+    val size: Int = USUAL_SIZE
 )
+
+private const val USUAL_SIZE = 1
 
 private object EmptyAnnotationRepository : AnnotationRepository {
     override fun observe(bookId: String): Flow<List<Annotation>> = flowOf(emptyList())
@@ -141,6 +147,15 @@ class ShelvesViewModel @Inject constructor(
     /** Orders the shelves (ADR-0052), remembered. */
     fun setOrder(order: ShelvesOrder) = viewModelScope.launch { settings?.setShelvesOrder(order) }
 
+    /** Keeps the size a pinch gave the shelves' cards. */
+    fun setSize(size: Int) {
+        viewModelScope.launch { settings?.setOption(Options.SHELVES_SIZE, size.toString()) }
+    }
+
+    private val size = settings?.settings
+        ?.map { Options.sizeIndex(it.options, Options.SHELVES_SIZE, USUAL_SIZE) }
+        ?.distinctUntilChanged() ?: flowOf(USUAL_SIZE)
+
     /** Makes a shelf and hands it back, for "Add books" in the snackbar that follows (ADR-0052). */
     fun createShelf(name: String, color: ShelfColor?, onMade: (Shelf) -> Unit) = viewModelScope.launch {
         val id = shelves.create(name.trim(), color)
@@ -208,6 +223,8 @@ class ShelvesViewModel @Inject constructor(
                 )
             }
             ShelvesUiState(false, orderShelves(cards, chosen), chosen, books)
+        }.combine(size) { state, chosen ->
+            state.copy(size = chosen)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ShelvesUiState())
 
     /** Starts batch Dynamic Flow conversion on all PDF books in [shelfId]. */

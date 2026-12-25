@@ -117,14 +117,6 @@ class Updates internal constructor(
     /** The running build's number, to tell an update apart from a first install. */
     fun installedCode(): Long = installed().second
 
-    /**
-     * The newest published build, whatever its number; its notes back the "what's new" popup after an update. Null too
-     * when the page can't be reached or read: this runs as the app opens, where notes are never worth failing for.
-     */
-    suspend fun latestRelease(): Release? = withContext(io) {
-        runCatching { newest(JSONArray(releases())) }.getOrNull()
-    }
-
     /** The running build's name and number, straight from the package manager rather than passed down. */
     private fun installed(): Pair<String, Long> = runCatching {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)

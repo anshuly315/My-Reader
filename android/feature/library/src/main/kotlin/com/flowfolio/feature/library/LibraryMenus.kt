@@ -252,8 +252,8 @@ internal fun SortViewMenu(sort: LibrarySort, view: LibraryView, actions: Library
                     TileRow {
                         some.forEach { v ->
                             SheetTile(stringResource(v.label), v.glyph, {
-                                // The bookcase leaves the sheet open, to choose what it is made of.
-                                open = v == LibraryView.BOOKCASE && v != view
+                                // The shelves leave the sheet open, for what they are made of and how books stand.
+                                open = v in SHELVED && v != view
                                 actions.onView(v)
                             }, cell(), on = v == view)
                         }
@@ -264,6 +264,8 @@ internal fun SortViewMenu(sort: LibrarySort, view: LibraryView, actions: Library
             AnimatedVisibility(view in SHELVED) {
                 ShelfMaterials { actions.onLayoutOption(Options.SHELF_MATERIAL, it.name) }
             }
+            AnimatedVisibility(view == LibraryView.BOOKCASE) { BooksStand(actions.onLayoutOption) }
+            AnimatedVisibility(view in COVER_VIEWS) { CoverSize(view, actions.onLayoutOption) }
             SheetGroup(Modifier.reveal(1), title = stringResource(R.string.library_sort_by)) {
                 LibrarySort.entries.forEach { s ->
                     SheetRow(stringResource(s.label), {
@@ -346,9 +348,6 @@ private val VIEWS = listOf(
     LibraryView.CONDENSED
 )
 private const val VIEWS_ACROSS = 4
-
-/** The views that show a shelf, whose material can be chosen. */
-private val SHELVED = setOf(LibraryView.BOOKCASE, LibraryView.SHELF)
 
 private val LibraryView.label: Int
     get() = when (this) {

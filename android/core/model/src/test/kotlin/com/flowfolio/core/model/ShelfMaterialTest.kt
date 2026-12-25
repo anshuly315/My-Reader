@@ -8,14 +8,15 @@ import org.junit.Test
 /** Two looks the reader chooses: what the shelves are made of, and how the page slider is drawn. */
 class ShelfMaterialTest {
     @Test
-    fun shelvesMatchTheAppUntilOneIsChosen() {
-        assertEquals(ShelfMaterial.AUTO, Options.shelfMaterial(emptyMap()))
+    fun shelvesAreTheCabinetUntilAnotherIsChosen() {
+        assertEquals(ShelfMaterial.CABINET, Options.shelfMaterial(emptyMap()))
+        assertEquals(ShelfMaterial.AUTO, Options.shelfMaterial(mapOf(Options.SHELF_MATERIAL to "AUTO")))
         assertEquals(ShelfMaterial.MARBLE, Options.shelfMaterial(mapOf(Options.SHELF_MATERIAL to "MARBLE")))
     }
 
     @Test
-    fun aMaterialThisVersionDoesNotKnowIsLeftToMatch() {
-        assertEquals(ShelfMaterial.AUTO, Options.shelfMaterial(mapOf(Options.SHELF_MATERIAL to "VELVET")))
+    fun aMaterialThisVersionDoesNotKnowIsTheCabinet() {
+        assertEquals(ShelfMaterial.CABINET, Options.shelfMaterial(mapOf(Options.SHELF_MATERIAL to "VELVET")))
     }
 
     @Test

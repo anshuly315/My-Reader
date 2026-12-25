@@ -1,5 +1,6 @@
 package com.flowfolio.feature.library
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -13,16 +14,17 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import com.flowfolio.core.designsystem.BookcaseFoot
 import com.flowfolio.core.designsystem.BookcaseTop
 import com.flowfolio.core.designsystem.LocalCoverRadius
 import com.flowfolio.core.designsystem.SHELF_BOARD
 import com.flowfolio.core.designsystem.SHELF_FOOT
-import com.flowfolio.core.designsystem.SHELF_SIDE
 import com.flowfolio.core.designsystem.ShelfTicket
 import com.flowfolio.core.designsystem.rememberShelfLook
 import com.flowfolio.core.designsystem.reveal
@@ -32,11 +34,60 @@ import com.flowfolio.core.model.shortTitle
 
 /**
  * The library as a bookcase, from one side of the page to the other: [perRow] books to a shelf, each over a paper
- * ticket with its title. A library too small to fill the case shows the shelves still to be filled.
+ * ticket with its title. With [spines] they stand on their side instead, as many as fit. A library too small to fill
+ * the case shows the shelves still to be filled. [label] is on the card at its foot.
  */
-internal fun LazyListScope.bookcase(items: List<LibraryItem>, perRow: Int, actions: LibraryActions, revealFrom: Int) {
-    val rows = items.chunked(perRow)
+@Suppress("LongParameterList")
+internal fun LazyListScope.bookcase(
+    items: List<LibraryItem>,
+    perRow: Int,
+    actions: LibraryActions,
+    revealFrom: Int,
+    @StringRes label: Int,
+    spines: SpineShelves? = null
+) {
     item(key = "case-top") { BookcaseTop(rememberShelfLook()) }
+    if (spines != null) spineShelves(spines, actions, revealFrom) else coverShelves(items, perRow, actions, revealFrom)
+    item(key = "case-foot") { BookcaseFoot(rememberShelfLook(), stringResource(label)) }
+}
+
+private fun LazyListScope.spineShelves(spines: SpineShelves, actions: LibraryActions, revealFrom: Int) {
+    itemsIndexed(spines.rows, key = { i, _ -> "$SPINE_ROW$i" }) { i, row ->
+        SpineBay(i, spines.tall, Modifier.reveal(revealFrom + i)) {
+            row.forEach { spine -> key(spine.item.book.id) { ShelvedBook(spine, actions, spines.morph) } }
+        }
+    }
+    items(emptyShelves(spines.rows.size), key = {
+        "case-empty-$it"
+    }) { SpineBay(spines.rows.size + it, spines.tall) {} }
+}
+
+/** One shelf of books on their side, [tall] enough for any of them. */
+@Composable
+private fun SpineBay(bay: Int, tall: Dp, books: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val look = rememberShelfLook()
+    CompositionLocalProvider(LocalCoverRadius provides BOOK_CORNER) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .shelfBay(look, bay)
+                .padding(start = look.side, end = look.side, top = look.above, bottom = SHELF_FOOT)
+                .height(tall)
+                .then(books),
+            horizontalArrangement = Arrangement.spacedBy(BETWEEN),
+            verticalAlignment = Alignment.Bottom,
+            content = content
+        )
+    }
+}
+
+private fun LazyListScope.coverShelves(
+    items: List<LibraryItem>,
+    perRow: Int,
+    actions: LibraryActions,
+    revealFrom: Int
+) {
+    val rows = items.chunked(perRow)
     itemsIndexed(rows, key = { i, _ -> "$GRID_KEY-$i" }) { i, row ->
         Bay(i, perRow, Modifier.reveal(revealFrom + i), tickets = { at -> Ticket(row.getOrNull(at), perRow) }) { at ->
             row.getOrNull(at)?.let { item ->
@@ -51,7 +102,6 @@ internal fun LazyListScope.bookcase(items: List<LibraryItem>, perRow: Int, actio
         }
     }
     items(emptyShelves(rows.size), key = { "case-empty-$it" }) { Bay(rows.size + it, perRow) { NoBook() } }
-    item(key = "case-foot") { BookcaseFoot(rememberShelfLook()) }
 }
 
 /** How many shelves to leave empty under [filled] ones, so that the case is as tall as a phone's page. */
@@ -68,18 +118,19 @@ private fun Bay(
 ) {
     val morph = LocalGridMorph.current
     val gap = Arrangement.spacedBy(rowGap(perRow))
+    val look = rememberShelfLook()
     Box(
         Modifier
             .fillMaxWidth()
             .onSizeChanged { morph?.rowMeasured(it.height.toFloat()) }
-            .shelfBay(rememberShelfLook(), bay)
-            .padding(horizontal = SHELF_SIDE)
+            .shelfBay(look, bay)
+            .padding(horizontal = look.side)
     ) {
         // Books on a shelf are cut square, whatever the covers' corners are elsewhere.
         CompositionLocalProvider(LocalCoverRadius provides BOOK_CORNER) {
             Row(
                 Modifier
-                    .padding(top = ABOVE_BOOKS, bottom = SHELF_FOOT)
+                    .padding(top = look.above, bottom = SHELF_FOOT)
                     .fillMaxWidth()
                     .onSizeChanged { morph?.width = it.width.toFloat() }
                     .then(books),
@@ -111,7 +162,6 @@ private fun RowScope.Ticket(item: LibraryItem?, perRow: Int) {
     }
 }
 
-private val ABOVE_BOOKS = 20.dp
 private const val SHELVES = 3
 internal const val COVER_SHAPE = 2f / 3f
 private const val BOOK_CORNER = 3

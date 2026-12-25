@@ -220,7 +220,7 @@ private val LibraryFilter.glyph: Glyph
         LibraryFilter.FOLDERS -> Glyph.Folder
     }
 
-private val LibraryFilter.label: Int
+internal val LibraryFilter.label: Int
     get() = when (this) {
         LibraryFilter.ALL -> R.string.filter_all
         LibraryFilter.IN_PROGRESS -> R.string.filter_in_progress

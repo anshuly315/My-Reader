@@ -118,7 +118,6 @@ android {
         create("sideload") {
             initWith(getByName("release"))
             applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev"
             isMinifyEnabled = true
             isShrinkResources = true
             isDebuggable = false

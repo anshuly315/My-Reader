@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -72,7 +71,6 @@ import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioIconButton
 import com.flowfolio.core.designsystem.FlowFolioPrimaryButton
 import com.flowfolio.core.designsystem.FlowFolioSegmented
-import com.flowfolio.core.designsystem.FlowFolioSheet
 import com.flowfolio.core.designsystem.FlowFolioToggle
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
@@ -755,25 +753,14 @@ private fun SoundGroup(settings: UserSettings, actions: SettingsActions) {
 @Composable
 private fun HelpGroup(settings: UserSettings, version: String, actions: SettingsActions, onOpenLicenses: () -> Unit) {
     var tutorial by rememberSaveable { mutableStateOf(false) }
-    var notes by rememberSaveable { mutableStateOf(false) }
     if (tutorial) TutorialSheet { tutorial = false }
     val context = androidx.compose.ui.platform.LocalContext.current
-    if (notes) {
-        val all = androidx.compose.runtime.remember { Changelog.read(context) }
-        FlowFolioSheet(onDismissRequest = {
-            notes = false
-        }, title = stringResource(R.string.settings_update_whats_new)) {
-            Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
-                ChangelogView(all, Changelog.current(all, version))
-            }
-        }
-    }
     Group(R.string.settings_help, 6) {
         ActionRow(R.string.settings_tour_again, R.string.settings_tour_again_detail, actions.onReplayTour)
         Divider()
         ActionRow(R.string.settings_tutorial, R.string.settings_tutorial_detail) { tutorial = true }
         Divider()
-        ActionRow(R.string.settings_update_whats_new, R.string.settings_whats_new_detail) { notes = true }
+        WhatsNewRow(version)
         Divider()
         ActionRow(R.string.settings_guides_reset, R.string.settings_guides_reset_detail, actions.onGuidesReset)
         Divider()
@@ -852,8 +839,9 @@ internal fun Group(title: Int, order: Int, content: @Composable ColumnScope.() -
             modifier = Modifier.padding(start = 10.dp, top = 22.dp, bottom = 10.dp)
         )
         // A card whose rows come and go (Material You's colours, a sound's slider) grows and shrinks; it does not jump.
-        FlowFolioCard(Modifier.fillMaxWidth().animateContentSize(Motion.springSpec()), padding = PaddingValues(0.dp)) {
-            Column(content = content)
+        // Inside the card: the animation clips, and around it that cut the card's shadow off square at its corners.
+        FlowFolioCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+            Column(Modifier.animateContentSize(Motion.springSpec()), content = content)
         }
     }
 }

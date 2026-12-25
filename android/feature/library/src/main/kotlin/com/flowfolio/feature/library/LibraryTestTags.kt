@@ -68,6 +68,7 @@ object LibraryTestTags {
     const val HOME_START = "home_start"
     const val HOME_WEEK = "home_week"
     const val HOME_FREE = "home_free_books"
+    const val HOME_ARRANGE = "home_arrange"
     const val STATS_PAGE = "reading_stats"
     const val FLASHCARD = "flashcard"
     const val FLASHCARD_AGAIN = "flashcard_again"
@@ -134,11 +135,19 @@ object LibraryTestTags {
     /** A shelf's sliding row of books in the library's Shelf view. */
     fun shelfRow(key: String) = "shelf_row_$key"
 
+    /** Sort and view: how the bookcase's books stand, and the size of the covers. */
+    const val BOOKS_STAND = "books_stand"
+    const val VIEW_SIZE = "view_size"
+
     fun shelfMaterial(material: com.flowfolio.core.model.ShelfMaterial) = "shelf_material_${material.name}"
 
     fun shelfFlow(id: Long) = "shelf_flow_$id"
 
     fun row(bookId: String) = "row_$bookId"
+
+    fun homePart(name: String) = "home_part_$name"
+
+    fun homeShow(name: String) = "home_show_$name"
 
     fun folder(path: String) = "folder_$path"
 

@@ -48,6 +48,7 @@ import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioProgressBar
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.ShelfPlank
+import com.flowfolio.core.designsystem.WholeWords
 import com.flowfolio.core.designsystem.bleed
 import com.flowfolio.core.designsystem.conversionBar
 import com.flowfolio.core.designsystem.reveal
@@ -102,6 +103,7 @@ internal fun BookTile(
         Text(
             shortTitle(book.title),
             style = FlowFolioType.tileTitle.copy(color = p.ink),
+            autoSize = WholeWords(FlowFolioType.tileTitle.fontSize),
             minLines = lines,
             maxLines = lines,
             overflow = TextOverflow.Ellipsis,

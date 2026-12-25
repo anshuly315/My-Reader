@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,9 +19,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.flowfolio.core.data.AnnotationRepository
 import com.flowfolio.core.data.LibraryRepository
@@ -83,16 +81,6 @@ class KeptLineViewModel @Inject constructor(annotations: AnnotationRepository, l
 
 /** The day's line on a stitched card, with the quill beside it; the reader's own opens their notes on that book. */
 @Composable
-internal fun KeptLineCard(
-    onBook: (Book) -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: KeptLineViewModel = hiltViewModel()
-) {
-    val line by viewModel.line.collectAsStateWithLifecycle()
-    line?.let { KeptLineContent(it, onBook, modifier) }
-}
-
-@Composable
 internal fun KeptLineContent(line: KeptLine, onBook: (Book) -> Unit, modifier: Modifier = Modifier) {
     val p = FlowFolio.palette
     val shape = RoundedCornerShape(22.dp)
@@ -102,22 +90,24 @@ internal fun KeptLineContent(line: KeptLine, onBook: (Book) -> Unit, modifier: M
         SceneArt(
             Scene.EMPTY_NOTEBOOK,
             Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 10.dp),
-            width = 104.dp
+            width = 78.dp
         )
-        Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp), Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(if (book == null) R.string.home_line else R.string.home_line_own).uppercase(),
-                style = FlowFolioType.eyebrow.copy(color = p.accent)
-            )
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 17.dp), Arrangement.spacedBy(6.dp)) {
+            if (book != null) {
+                Text(
+                    stringResource(R.string.home_line_own).uppercase(),
+                    style = FlowFolioType.eyebrow.copy(color = p.accent)
+                )
+            }
             Text(
                 stringResource(R.string.home_line_quoted, line.text),
                 style = FlowFolioType.prose.copy(
                     fontStyle = FontStyle.Italic,
-                    fontSize = 17.sp,
-                    lineHeight = 25.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 23.sp,
                     color = p.ink
                 ),
-                maxLines = 7,
+                maxLines = 5,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
@@ -125,7 +115,8 @@ internal fun KeptLineContent(line: KeptLine, onBook: (Book) -> Unit, modifier: M
                 style = FlowFolioType.sub.copy(color = p.ink2),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(end = 112.dp, bottom = 18.dp)
+                // Beside the quill, which stands on the card's edge.
+                modifier = Modifier.padding(end = 88.dp).heightIn(min = 34.dp)
             )
         }
     }

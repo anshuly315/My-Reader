@@ -177,6 +177,10 @@ fun FlowFolioDialog(
     destructive: Boolean = false,
     field: DialogField? = null,
     swatches: DialogSwatches? = null,
+    /** A painting at the top, for a window that tells rather than asks. */
+    picture: Picture? = null,
+    /** Room for a page of text; a question reads better narrow. */
+    wide: Boolean = false,
     extra: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val p = FlowFolio.palette
@@ -186,7 +190,7 @@ fun FlowFolioDialog(
     Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             modifier
-                .widthIn(max = 340.dp)
+                .widthIn(max = if (wide) 460.dp else 340.dp)
                 .padding(horizontal = DIALOG_ROOM, vertical = DIALOG_ROOM + DIALOG_DROP)
                 .graphicsLayer {
                     val s = DIALOG_FROM + (1f - DIALOG_FROM) * enter.value
@@ -215,6 +219,7 @@ fun FlowFolioDialog(
                 }
                 Spacer(Modifier.height(14.dp))
             }
+            if (picture != null) PictureArt(picture, 132.dp, Modifier.align(Alignment.CenterHorizontally))
             Text(title, style = FlowFolioType.dialogTitle.copy(fontSize = 20.sp, color = p.ink))
             if (body != null) {
                 Spacer(Modifier.height(8.dp))

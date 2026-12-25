@@ -458,7 +458,18 @@
     <string name="view_cards">Cards</string>
     <string name="view_bookcase">Bookcase</string>
     <string name="shelf_material">Shelves made of</string>
+    <string name="shelf_cabinet">Cabinet</string>
     <string name="shelf_auto">To match</string>
+    <string name="books_stand">Books stand</string>
+    <string name="books_facing">Facing out</string>
+    <string name="books_spines">On their side</string>
+    <string name="case_all_books">All books</string>
+    <string name="view_size">Size</string>
+    <string name="view_step">%1$d of %2$d</string>
+    <plurals name="view_across">
+        <item quantity="one">%d across</item>
+        <item quantity="other">%d across</item>
+    </plurals>
     <string name="shelf_oak">Oak</string>
     <string name="shelf_walnut">Walnut</string>
     <string name="shelf_painted">Painted</string>
@@ -619,9 +630,9 @@
     <string name="settings_update_checking">Looking\u2026</string>
     <string name="settings_update_current">You are on the newest build.</string>
     <string name="settings_update_whats_new">What\'s new</string>
-    <string name="settings_update_found">%1$s is available.</string>
+    <string name="settings_update_found">Pagewell %1$s is available.</string>
     <string name="settings_update_downloading">Fetching it\u2026</string>
-    <string name="settings_update_ready">%1$s is ready to install.</string>
+    <string name="settings_update_ready">Pagewell %1$s is ready to install.</string>
     <string name="settings_update_download">Download</string>
     <string name="settings_update_install">Install</string>
     <string name="settings_update_offline">No connection, so nothing could be checked.</string>
@@ -827,6 +838,9 @@
     <string name="settings_book_font">Book’s font</string>
     <string name="goal_less">5 minutes less</string>
     <string name="goal_more">5 minutes more</string>
+    <string name="changelog_before">Before 1.0</string>
+    <string name="news_intro">Here is what is new.</string>
+    <string name="news_fixed">Also fixed</string>
     <string name="changelog_show">Show</string>
     <string name="changelog_hide">Hide</string>
     <string name="settings_whats_new_detail">Everything new in this version and the ones before</string>
@@ -884,7 +898,7 @@
     <string name="custom_tab_library">Library</string>
     <string name="custom_open_last">Reopen the last book</string>
     <string name="custom_open_last_detail">Start inside the book you read last</string>
-    <string name="custom_recommended">Recommended books on Home</string>
+    <string name="custom_recommended">Recommended books in Explore</string>
     <string name="custom_recommended_detail">Free classics like the books you have. The choice is made on your phone; Project Gutenberg is only asked for its shelves.</string>
     <string name="custom_tab_order">Tab order</string>
     <string name="custom_order_usual">Usual</string>
@@ -1092,6 +1106,33 @@
     <string name="home_line">A line for today</string>
     <string name="home_line_own">A line you kept</string>
     <string name="home_line_quoted">“%1$s”</string>
+    <!-- Home's parts, their headings, and the window that arranges them. -->
+    <string name="home_part_today">Streak and goal</string>
+    <string name="home_books">Your books</string>
+    <string name="home_part_more">Flashcards and free books</string>
+    <string name="home_open">Open</string>
+    <string name="home_folded">Folded</string>
+    <string name="home_arrange">Arrange Home</string>
+    <string name="home_arrange_hint">Switch off what you don\'t need, and move the rest where you want it. On Home itself, a tap on a heading folds it.</string>
+    <string name="home_arrange_usual">Back to the usual order</string>
+    <string name="home_move_up">Move %1$s up</string>
+    <string name="home_move_down">Move %1$s down</string>
+    <string name="home_streak_start">Start a streak</string>
+    <plurals name="home_streak_short">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="home_goal_none">Set a goal</string>
+    <string name="home_goal_none_detail">A few minutes a day</string>
+    <string name="home_goal_of">%1$s of %2$s</string>
+    <string name="home_goal_today">read today</string>
+    <string name="home_goal_week">read this week</string>
+    <string name="home_goal_month">read this month</string>
+    <string name="home_goal_reached">Goal reached</string>
+    <string name="home_portraits">Show portraits</string>
+    <string name="home_portraits_title">Show your authors\' portraits?</string>
+    <string name="home_portraits_body">They come from Open Library. Only an author\'s name and the title of one of their books are sent. The same switch lets Pagewell fill in the details of books you add; it is in Settings, under Library.</string>
+    <string name="home_portraits_yes">Show them</string>
     <string name="home_empty_title">Your first book</string>
     <string name="home_empty_detail">Bring in a PDF or EPUB, and Pagewell keeps your place, your notes and your reading time.</string>
     <string name="home_empty_action">Add a book</string>

@@ -11,14 +11,11 @@
     <string name="splash_tagline">Your books, made to fit.</string>
     <!-- The automatic update check's notice (Phase 4 M5). -->
     <string name="update_banner_title">Update available</string>
-    <string name="update_banner_text">%1$s · tap to open Settings</string>
+    <string name="update_banner_text">Pagewell %1$s · tap to see it</string>
     <string name="update_banner_dismiss">Dismiss</string>
-    <string name="updated_banner_title">Pagewell was updated</string>
-    <string name="updated_banner_text">You are now on %1$s</string>
     <!-- The "what's new" window shown once after an update. -->
-    <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_version">Version %1$s</string>
-    <string name="whats_new_ok">Ok</string>
+    <string name="whats_new_title">You are now on Pagewell %1$s</string>
+    <string name="whats_new_ok">Got it</string>
     <!-- Dynamic Flow notices in the app (ADR-0045). -->
     <string name="flow_notice_started">Fitting the text to your screen</string>
     <string name="flow_notice_started_text">%1$s keeps converting while you read.</string>

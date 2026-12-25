@@ -29,7 +29,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.time.LocalDate
 import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,17 +47,14 @@ data class Recommendations(
     /** Whether the shelves were chosen by the reader's own books, or are the ones everybody likes. */
     val personal: Boolean = false
 ) {
-    /** Offline with nothing kept, or switched off: the row steps aside rather than say so on Home. */
+    /** Offline with nothing kept, or switched off: the row steps aside rather than say so. */
     val hidden: Boolean get() = books.isEmpty() && !waiting
 }
 
 /** Free books for the reader, chosen on the phone from the kinds of book in the library. */
 @HiltViewModel
-class RecommendedViewModel @Inject constructor(
-    @ApplicationContext context: Context,
-    private val taste: ReaderTaste,
-    private val door: ExploreDoor
-) : ViewModel() {
+class RecommendedViewModel @Inject constructor(@ApplicationContext context: Context, private val taste: ReaderTaste) :
+    ViewModel() {
     private val loader = ListingLoader(viewModelScope, GutenbergSource(CachedHttp(File(context.cacheDir, "explore"))))
 
     /** Settled once a visit, so a book opened or starred meanwhile does not change the row under the finger. */
@@ -86,8 +82,6 @@ class RecommendedViewModel @Inject constructor(
         }
     }
 
-    fun open(book: CatalogBook) = door.open(book)
-
     private fun recommend(
         owned: List<OwnedBook>,
         own: List<ExploreShelf>,
@@ -108,56 +102,29 @@ class RecommendedViewModel @Inject constructor(
     }
 }
 
-/** Carries a book picked on another page to Explore, which opens it as soon as it is shown. */
-@Singleton
-class ExploreDoor @Inject constructor() {
-    private val _book = MutableStateFlow<CatalogBook?>(null)
-    internal val book: StateFlow<CatalogBook?> = _book
-
-    fun open(book: CatalogBook) {
-        _book.value = book
-    }
-
-    internal fun taken() {
-        _book.value = null
-    }
-}
-
-/** "Recommended for you" on Home: free books on cards, scrolling sideways, new every day. */
+/** "Recommended for you" in Explore: free books on cards, scrolling sideways, new every day. */
 @Composable
-fun RecommendedRow(
+internal fun RecommendedRow(
     gutter: Dp,
-    onOpen: () -> Unit,
-    onAll: () -> Unit,
+    onBook: (CatalogBook) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RecommendedViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.load() }
     if (state.hidden) return
-    RecommendedBooks(state, gutter, onAll, modifier) {
-        viewModel.open(it)
-        onOpen()
-    }
+    RecommendedBooks(state, gutter, modifier, onBook)
 }
 
 @Composable
-internal fun RecommendedBooks(
-    state: Recommendations,
-    gutter: Dp,
-    onAll: () -> Unit,
-    modifier: Modifier = Modifier,
-    onBook: (CatalogBook) -> Unit
-) {
+internal fun RecommendedBooks(state: Recommendations, gutter: Dp, modifier: Modifier, onBook: (CatalogBook) -> Unit) {
     Column(modifier.fillMaxWidth()) {
         // Two kinds fit the line; a third only trailed off.
         val names = state.shelves.take(KINDS_NAMED).map { stringResource(it.label) }.joinToString(" · ")
         SectionHeading(
             stringResource(R.string.recommended_title),
             Modifier.padding(horizontal = gutter),
-            sub = if (state.personal) stringResource(R.string.recommended_from, names) else names,
-            action = stringResource(R.string.explore_all),
-            onAction = onAll
+            sub = if (state.personal) stringResource(R.string.recommended_from, names) else names
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = gutter),

@@ -37,3 +37,14 @@ downwards. Save as WebP in `drawable-nodpi/shelf_<name>.webp`.
 
 The pictures are pale on purpose. `ShelfLook` in `:core:designsystem` stains them, so one wood is oak, walnut and painted
 wood, and one metal is aluminium, brass and iron.
+
+## The cabinet
+
+`make_cabinet.py` grows the honey wood of the Cabinet and the cloth of the books that stand in it on their side. It uses
+numpy and Pillow instead of a browser: the grain is noise filtered on a torus, so each picture repeats without a seam.
+
+```
+python docs/brand/pagewell-art/make_cabinet.py android/core/designsystem/src/main/res/drawable-nodpi
+```
+
+The frame, the lamps, the drawer and its brass are drawn by the app (`Cabinet.kt` in `:core:designsystem`).

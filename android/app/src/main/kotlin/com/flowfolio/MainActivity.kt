@@ -201,14 +201,10 @@ class MainActivity : ComponentActivity() {
                 onDismiss = appViewModel::dismissUpdate
             )
         }
-        val updatedTo by appViewModel.updatedTo.collectAsStateWithLifecycle()
-        updatedTo?.let { UpdatedBanner(it, onDismiss = appViewModel::dismissUpdated) }
         val whatsNew by appViewModel.whatsNew.collectAsStateWithLifecycle()
         val tutorialSeen by appViewModel.tutorialSeen.collectAsStateWithLifecycle()
         // The tour and the downloads offer come first (a first install, or the first update with the offer).
-        if (tutorialSeen) {
-            whatsNew?.let { release -> WhatsNewDialog(release, onOk = appViewModel::dismissWhatsNew) }
-        }
+        if (tutorialSeen && whatsNew) WhatsNewDialog(onOk = appViewModel::dismissWhatsNew)
         AskNotificationsOnce()
         // The offer of optional downloads is its own window, so it waits for the splash to finish (TM2).
         if (splash) FlowFolioSplash(stringResource(R.string.splash_tagline), onSplashDone) else ResourcesOfferHost()

@@ -74,13 +74,15 @@ fun FlowFolioStepper(
     label: String,
     modifier: Modifier = Modifier,
     canDecrease: Boolean = true,
-    canIncrease: Boolean = true
+    canIncrease: Boolean = true,
+    /** Between the value and its buttons. */
+    gap: Dp = 12.dp
 ) {
     val p = FlowFolio.palette
     Row(
         modifier.semantics(mergeDescendants = false) { contentDescription = "$label, $value" },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(gap)
     ) {
         StepButton("−", "$label −", canDecrease, onDecrease)
         Text(

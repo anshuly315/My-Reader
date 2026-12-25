@@ -396,6 +396,7 @@ fun LibraryContent(
     // Select mode covers the books shown under the chip (none under Folders, which lists folders).
     val selectable = if (state.filter == LibraryFilter.FOLDERS) emptyList() else state.items.map { it.book.id }
     val morph = rememberLibraryMorph(state, list, perRow)
+    val spines = rememberSpines(state, perRow, list)
     val gutter = libraryGutter()
     // A tap on the Library tab shows the page from the top (owner, M4c).
     ScrollToTopOnTab("library", list)
@@ -454,7 +455,7 @@ fun LibraryContent(
                     }
                 }
                 if (state.importing) item(key = "importing") { ImportProgress(state.importProgress) }
-                libraryBody(state, actions, stats, wide, perRow, gutter, homeParts)
+                libraryBody(state, actions, stats, wide, perRow, gutter, homeParts, spines)
             }
         }
         FlowFolioSnackbarHost(
@@ -492,7 +493,8 @@ private fun LazyListScope.libraryBody(
     wide: Boolean,
     perRow: Int,
     gutter: androidx.compose.ui.unit.Dp,
-    homeParts: Boolean
+    homeParts: Boolean,
+    spines: SpineShelves?
 ) {
     when {
         state.loading -> Unit
@@ -523,7 +525,8 @@ private fun LazyListScope.libraryBody(
 
                 state.view == LibraryView.BOOKCASE -> {
                     item(key = "case-gap") { Spacer(Modifier.height(BODY_GAP)) }
-                    bookcase(state.items, perRow, actions, ROWS_REVEAL_ORDER)
+                    val label = if (state.filter == LibraryFilter.ALL) R.string.case_all_books else state.filter.label
+                    bookcase(state.items, perRow, actions, ROWS_REVEAL_ORDER, label, spines)
                 }
 
                 else -> {

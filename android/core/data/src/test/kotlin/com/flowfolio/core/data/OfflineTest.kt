@@ -13,27 +13,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Without a connection the app opens, and Define answers from the dictionaries on the phone. */
+/** Without a connection Define answers from the dictionaries on the phone. */
 @RunWith(AndroidJUnit4::class)
 class OfflineTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val io = Dispatchers.Unconfined
     private val noNetwork = HttpGet { throw IOException("no network") }
-
-    @Test
-    fun `the notes for What's new are left out, not thrown, when there is no connection`() = runTest {
-        val updates = Updates(context, io) { throw UpdateUnavailable(UpdateFailure.OFFLINE) }
-        assertNull(updates.latestRelease())
-    }
-
-    @Test
-    fun `an answer that is not a releases list is no notes either`() = runTest {
-        assertNull(Updates(context, io) { "<html>Sign in to this Wi-Fi</html>" }.latestRelease())
-    }
 
     @Test
     fun `Define keeps the phone's own answer when Wikipedia cannot be reached`() = runTest {

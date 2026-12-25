@@ -5,20 +5,56 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0] - 2026-12-25
+
 ### For readers
+- **A cabinet for your books.** The Library's Bookcase is now honey-coloured wood with a lamp over every shelf. The
+  other finishes are still in Sort and view.
+- **Books on their side.** Turn the bookcase's books so that their spines show, each in its cover's colour. It is in
+  Sort and view, under Books stand.
+- **Any size you like.** Pinching now works on a shelf's own page and in the list of shelves too. The Sort and view
+  menus also have buttons for it.
+- **Fixed: pinching a bookcase or shelf** down to its smallest size turned it into a plain list. It stays a shelf now.
+- **A shorter Home.** Your streak and your reading goal now share one slim card, and one row of books stands where there
+  were three: tap Read recently, Want to read or Recently added to change what it shows.
+- **Arrange Home your way.** Tap a heading to fold that part away. The button with the sliders, at the top, hides parts,
+  brings them back and changes their order.
+- **Your authors have faces.** Tap Show portraits, and their pictures come from Open Library and stay on your phone. An
+  author without one keeps their initials.
+- **Recommended books are in Explore.** They are the first row there, and no longer take room on Home.
+- **A version number of its own.** Pagewell starts at 1.0, and this window shows only what changed in the update you
+  installed.
 - **Putting a book on shelves.** The window behind a book's Shelf button now looks like the rest of the app: each shelf
   in its colour, with how many books it holds and a clear tick. Adding books to a shelf has the same look.
 - **Empty shelves say what to do.** A shelf with nothing on it has an Add books button, on its card and on its page.
-- **What a PDF tool made is on a card,** like the file you chose, with its size, what it saved and a View button.
+- **PDF tools show what they made.** It is on a card like the file you chose, with its size, what it saved and a View
+  button.
 - **Questions you can read at a glance.** Removing a book, deleting its file and the like ask in the app's own window,
   with real buttons and red for what cannot be undone.
-- **Tidier details.** The shadow under menus and small windows fades out instead of stopping at a line, a long file name
-  keeps its ending in sight, and audiobook chapters named after a file are called Chapter 1, Chapter 2.
 - **Sound comes back after a call.** An audiobook, or a book being read aloud, goes on by itself when a call or a spoken
   direction ends. It stays quiet if you paused it, if another app took over, or if the headphones came out.
-- **Fixed: a file the phone will not delete** no longer takes its book out of the library. The book stays and you are
-  told.
-- **Fixed in Free books:** a cover that failed to arrive is asked for again the next day, not after a month.
+- **Tidier details.** The shadow under menus and small windows fades out instead of stopping at a line, long words under
+  small covers stay whole, a long file name keeps its ending in sight, and audiobook chapters named after a file are
+  called Chapter 1, Chapter 2.
+- **What's new is under Updates too**, in Settings, whenever you want to read it again.
+- **Fixed: a book left the library** although the phone would not delete its file. It stays now, and you are told.
+- **Fixed: a cover that failed to arrive** in Free books is asked for again the next day, not after a month.
+
+### Under the hood
+- `ShelfMaterial.CABINET` (`Cabinet.kt`) is the usual material; a choice already made is kept. Its wood comes from
+  `docs/brand/pagewell-art/make_cabinet.py`. Spines are `BookSpine.kt` and `Spines.kt` (`shelf_spines`).
+- `PageSize` gives a page a pinch and a size of its own (`shelf_page_size`, `shelves_size`), on the library's steps.
+- ADR-0065: Pagewell's own version numbers. FlowFolio's versions stay in this file and leave the app's What's new, which
+  reads from the changelog in the APK and no longer waits for the releases page.
+- Home is a list of `HomePart`s arranged by `HomeLayout`, kept as four options (`home_hidden`, `home_folded`,
+  `home_order`, `home_books`); no database change.
+- `AuthorPortraits` asks Open Library for an author by one of their books, and only once the online lookup is allowed
+  (ADR-0017). Pictures and "there is none" are kept in the cache folder.
+- `SoundFocus` is shared by Listen and Read aloud.
+
+## [0.7.0-beta.15] - 2026-12-25
+
+### For readers
 - **A bookcase for your library.** A new view, Bookcase, stands your books on real-looking shelves, each over a paper
   ticket with its title and a line for how far you are. Choose what the shelves are made of: oak, walnut, painted wood,
   brushed aluminium, marble with brass, or slate with iron. "To match" is oak by day and walnut by night. The Shelf view

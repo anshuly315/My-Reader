@@ -120,6 +120,8 @@ internal data class BookRowActions(
     val reorder: ReorderState? = null,
     /** Changes the sort order on a shelf or the 'Not on a shelf' page. */
     val onSort: (ShelfSort) -> Unit = {},
+    /** Keeps the size a pinch gave the books (an index into the cover sizes). */
+    val onSize: (Int) -> Unit = {},
     /** The shelf's own menu: rename, colour, add books, delete; null on pages that are not a shelf. */
     val shelfMenu: ShelfPageMenu? = null
 )
@@ -190,6 +192,7 @@ fun ShelfPageScreen(
         },
         onShelveChosen = { shelving = state.booksChosen(selection.chosen) },
         onSort = viewModel::setSort,
+        onSize = viewModel::setSize,
         shelfMenu = state.shelf?.let {
             ShelfPageMenu(
                 onRename = { shelfEdit = ShelfPageEdit.RENAME },
@@ -379,6 +382,7 @@ internal fun ShelfPageContent(state: ShelfPageUiState, onBack: (() -> Unit)?, ac
     val shownState = if (favorites) state.copy(items = shown) else state
     // Select mode chooses folders as well as books on a folder's page.
     val keys = state.subfolders.map { it.selectionId } + shown.map { item -> item.book.id }
+    val size = PageSize(state.size, booksPerRow(), actions.onSize)
     val header: @Composable () -> Unit = {
         if (favorites) {
             FavoritesHeader(
@@ -399,6 +403,7 @@ internal fun ShelfPageContent(state: ShelfPageUiState, onBack: (() -> Unit)?, ac
         } else {
             ShelfPageHeader(
                 state = state,
+                size = size,
                 view = view,
                 onView = { view = it },
                 onBack = onBack,
@@ -419,10 +424,12 @@ internal fun ShelfPageContent(state: ShelfPageUiState, onBack: (() -> Unit)?, ac
     // Books can be dragged into a new order when Custom sort is active and not in select mode.
     val canReorder =
         actions.onReorder != null && actions.selection?.active != true && state.sort == ShelfSort.CUSTOM
-    if (view == 0) {
-        ShelfTiles(shownState, padding, header, actions, canReorder)
-    } else {
-        ShelfList(shownState, padding, header, actions, canReorder)
+    Box(Modifier.pinchToResize(size, list = view == 1, lists = true) { view = if (it) 1 else 0 }) {
+        if (view == 0) {
+            ShelfTiles(shownState, padding, header, actions, canReorder, size.per)
+        } else {
+            ShelfList(shownState, padding, header, actions, canReorder)
+        }
     }
 }
 
@@ -523,6 +530,7 @@ private fun AddBooksButton(onClick: () -> Unit) {
 @Composable
 private fun ShelfPageHeader(
     state: ShelfPageUiState,
+    size: PageSize,
     view: Int,
     onView: (Int) -> Unit,
     onBack: (() -> Unit)?,
@@ -552,7 +560,7 @@ private fun ShelfPageHeader(
             }
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ShelfSortViewMenu(state.canSort, state.sort, onSort, view, onView)
+                ShelfSortViewMenu(state.canSort, state.sort, onSort, view, onView, size)
                 select()
                 shelfMenu?.let { ShelfPageMoreMenu(it) }
             }
@@ -633,7 +641,8 @@ private fun ShelfSortViewMenu(
     current: ShelfSort,
     onSort: (ShelfSort) -> Unit,
     view: Int,
-    onView: (Int) -> Unit
+    onView: (Int) -> Unit,
+    size: PageSize
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -665,6 +674,10 @@ private fun ShelfSortViewMenu(
                     onView(i)
                 }, glyph = glyph, checked = view == i)
             }
+            if (view == 0) {
+                FlowFolioMenuDivider()
+                PageSizeRow(size, MENU_ROW)
+            }
         }
     }
 }
@@ -682,13 +695,6 @@ internal const val SHELF_PAGE_ORIGIN = "shelfpage"
 
 /** How far the search field rises from when it opens (the same drop as the other pages, owner 2026-11-07). */
 private const val SEARCH_SLIDE = 3
-
-/** 30% bigger than the shelf page's first tiles (96 x 136 dp; owner, 2026-10-26). */
-internal val TILE_BOOK_WIDTH = 125.dp
-internal val TILE_BOOK_HEIGHT = 177.dp
-
-/** A cell just holds a book and its spine, so a row takes as many books as fit (five on the open Fold). */
-internal val TILE_CELL = TILE_BOOK_WIDTH + BOOK_SPINE_ROOM
 
 internal val TILE_COLUMN_GAP = 12.dp
 internal val TILE_ROW_GAP = 28.dp

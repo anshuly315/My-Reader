@@ -133,6 +133,7 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
         com.flowfolio.core.designsystem.LocalLibraryColumns provides Options.columns(options),
         LocalCoverScale provides Options.coverSizes[Options.coverSizeIndex(options)],
         com.flowfolio.core.designsystem.LocalShelfMaterial provides Options.shelfMaterial(options),
+        com.flowfolio.core.designsystem.LocalShelfSpines provides Options.on(options, Options.SHELF_SPINES, false),
         LocalHiddenTabs provides Options.hiddenTabs(options),
         LocalTabOrder provides Options.tabOrder(options),
         LocalToolPrefs provides ToolPrefs(
@@ -218,8 +219,7 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
                             ScreenEntrance {
                                 ExploreScreen(
                                     onOtherCatalogs = { nav.navigate(Routes.DISCOVER) },
-                                    onRead = { id -> nav.navigate(Routes.reader(id)) },
-                                    onLeave = { nav.switchTo(TopLevel.Home) }
+                                    onRead = { id -> nav.navigate(Routes.reader(id)) }
                                 )
                             }
                         }

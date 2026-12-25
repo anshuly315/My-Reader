@@ -111,7 +111,7 @@ class LibrivoxSource(private val http: Http = UrlHttp) : CatalogSource {
             return t.trim().trimEnd(',').ifEmpty { title }
         }
 
-        /** A chapter's name. A few recordings give a file's name instead ("wonderland_ch_01"): only its number is kept. */
+        /** A chapter's name. Where a recording gives a file's name ("wonderland_ch_01"), only its number is kept. */
         internal fun chapterName(title: String, place: Int): String = when {
             title.isBlank() -> "Part $place"
             '_' !in title || title.any { it.isWhitespace() } -> title

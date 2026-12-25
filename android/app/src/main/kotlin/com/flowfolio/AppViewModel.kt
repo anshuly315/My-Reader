@@ -157,37 +157,25 @@ class AppViewModel @Inject constructor(
     /** The automatic check's fetch and install, so returning to the app mid-download does not start another. */
     private var installing: kotlinx.coroutines.Job? = null
 
-    /** The build the app was just updated to, for the "updated" banner; null otherwise or once dismissed. */
-    private val _updatedTo = MutableStateFlow<String?>(null)
-    val updatedTo: StateFlow<String?> = _updatedTo.asStateFlow()
-
-    fun dismissUpdated() {
-        _updatedTo.value = null
-    }
-
     /** The reader dismissed the banner; it stays down until the next check finds a build again. */
     fun dismissUpdate() {
         _updateAvailable.value = null
     }
 
-    /** The release whose "what's new" notes are owed after an update; null once shown, or on a first install. */
-    private val _whatsNew = MutableStateFlow<Release?>(null)
-    val whatsNew: StateFlow<Release?> = _whatsNew.asStateFlow()
+    /** Whether "What's new" is owed after an update; the notes themselves are in the app, so it needs no connection. */
+    private val _whatsNew = MutableStateFlow(false)
+    val whatsNew: StateFlow<Boolean> = _whatsNew.asStateFlow()
 
-    /** Whether the app was just updated, and if so holds the new release's notes for the "what's new" popup. */
+    /** Whether the app was just updated. */
     fun checkWhatsNew() {
         viewModelScope.launch {
             val current = updates.installedCode()
             val seen = settings.settings.first().lastSeenVersionCode
             if (seen == 0L) {
-                // First install: the "what's new" is owed too, but it waits for the tour (the dialog gates on
-                // [tutorialSeen]); dismissing it remembers this build. Nothing is marked here.
-                _whatsNew.value = updates.latestRelease()
-                return@launch
-            }
-            if (current > seen) {
-                _updatedTo.value = updates.installedName()
-                updates.latestRelease()?.let { _whatsNew.value = it }
+                // A first install: everything is new, and the tour shows it. The next update has news.
+                settings.setLastSeenVersionCode(current)
+            } else if (current > seen) {
+                _whatsNew.value = true
             }
         }
     }
@@ -213,7 +201,7 @@ class AppViewModel @Inject constructor(
     fun dismissWhatsNew() {
         viewModelScope.launch {
             settings.setLastSeenVersionCode(updates.installedCode())
-            _whatsNew.value = null
+            _whatsNew.value = false
         }
     }
 

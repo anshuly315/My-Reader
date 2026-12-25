@@ -1,6 +1,6 @@
 # ADR-0050: Renumber the release channels
 
-- **Status:** Accepted (product owner, 2026-11-07, with the Phase 5 sign-off)
+- **Status:** Superseded by ADR-0065 for Pagewell's builds (2026-12-25). Accepted before that (product owner, 2026-11-07, with the Phase 5 sign-off)
 - **Date:** 2026-11-06
 - **Deciders:** product owner, lead engineer
 - **Phase:** 4 (proposed), accepted with the Phase 5 sign-off

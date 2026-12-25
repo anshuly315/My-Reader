@@ -27,6 +27,7 @@ class HomeRowsTest {
         )
             .mapIndexed { i, author -> book("b$i", "Book $i").copy(author = author) }
         val top = topAuthors(books, 2)
-        assertEquals(listOf(AuthorCount("Jane Austen", 3), AuthorCount("H. G. Wells", 2)), top)
+        val austen = AuthorCount("Jane Austen", 3, listOf("Book 0", "Book 2", "Book 7"))
+        assertEquals(listOf(austen, AuthorCount("H. G. Wells", 2, listOf("Book 1", "Book 6"))), top)
     }
 }

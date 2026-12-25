@@ -17,10 +17,13 @@ import androidx.compose.ui.unit.dp
 /**
  * One shelf of the bookcase, drawn behind its books: the case's back, lit from the front and shaded under the shelf
  * above; the board, seen a little from over it, so that the books have something to stand on; and the posts at its
- * sides. The books stand [SHELF_FOOT] from the bottom and keep [SHELF_SIDE] from the sides. [bay] is which shelf it
- * is, so that no two show the same piece of the material.
+ * sides. The books stand [SHELF_FOOT] from the bottom and keep [ShelfLook.side] from the sides. [bay] is which shelf
+ * it is, so that no two show the same piece of the material.
  */
-fun Modifier.shelfBay(look: ShelfLook, bay: Int): Modifier = drawWithCache {
+fun Modifier.shelfBay(look: ShelfLook, bay: Int): Modifier =
+    if (look.cabinet) cabinetBay(look, bay) else openBay(look, bay)
+
+private fun Modifier.openBay(look: ShelfLook, bay: Int): Modifier = drawWithCache {
     val front = size.height - SHELF_BOARD.toPx()
     val ledge = SHELF_LEDGE.toPx()
     val post = SHELF_POST.toPx()
@@ -75,6 +78,7 @@ private fun sideShade(width: Float, post: Float, reach: Float): Brush {
 
 /** A board's front edge: light along its top, darker as it turns under, and its lip of metal where it has one. */
 internal fun DrawScope.boardFront(look: ShelfLook, brush: Brush, at: Rect) {
+    if (look.cabinet) return cabinetEdge(look, brush, at)
     val line = 1.dp.toPx()
     drawRect(brush, at.topLeft, at.size, colorFilter = look.boards.filter)
     val turn = Brush.verticalGradient(
@@ -113,19 +117,19 @@ private fun DrawScope.post(look: ShelfLook, brush: Brush, at: Rect) {
 /** The shadows of a book in the case: on the back behind it, and where it meets the board it stands on. */
 fun Modifier.standsOnShelf(): Modifier = drawBehind {
     val reach = CONTACT.toPx()
-    val inset = 1.dp.toPx()
+    val gap = 1.dp.toPx()
     // The book's shadow on the case behind it, falling to the right; its pages stand out over the first of it.
     val cast = CAST.toPx()
     val drop = CAST_DROP.toPx()
-    drawRect(
-        Brush.horizontalGradient(listOf(shade(CAST_SHADE), Color.Transparent), size.width, size.width + cast),
-        Offset(size.width, drop),
-        Size(cast, size.height - drop)
-    )
+    val fall = Brush.horizontalGradient(listOf(shade(CAST_SHADE), Color.Transparent), size.width, size.width + cast)
+    val soft = Rect(Offset(size.width, drop), Size(cast, minOf(cast, size.height - drop)))
+    fadeDown(fall, soft) { it }
+    drawRect(fall, soft.bottomLeft, Size(cast, size.height - soft.bottom))
+    // As wide as the gap to the next book too, so that a row of spines stands in one shadow.
     drawRect(
         Brush.verticalGradient(listOf(shade(CONTACT_SHADE), Color.Transparent), size.height, size.height + reach),
-        Offset(inset, size.height),
-        Size(size.width - inset * 2, reach)
+        Offset(0f, size.height),
+        Size(size.width + gap, reach)
     )
 }
 
@@ -136,9 +140,6 @@ internal fun DrawScope.looseBoard(look: ShelfLook, brush: Brush) = boardFront(lo
 
 /** How far a book stands from the bottom of its [shelfBay]: the board's edge, and part of its top. */
 val SHELF_FOOT = 33.dp
-
-/** How far the books keep from the sides of the case. */
-val SHELF_SIDE = 22.dp
 
 /** The front edge of a board, which the tickets are pinned to. */
 val SHELF_BOARD = 28.dp

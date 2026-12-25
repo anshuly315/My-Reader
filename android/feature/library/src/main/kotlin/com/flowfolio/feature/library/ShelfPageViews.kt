@@ -10,14 +10,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -37,6 +40,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -71,6 +77,7 @@ import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
 import com.flowfolio.core.designsystem.Selection
+import com.flowfolio.core.designsystem.WholeWords
 import com.flowfolio.core.designsystem.rememberSelection
 import com.flowfolio.core.designsystem.reveal
 import com.flowfolio.core.model.Availability
@@ -87,8 +94,9 @@ internal fun ShelfTiles(
     padding: PaddingValues,
     header: @Composable () -> Unit,
     actions: BookRowActions,
-    canReorder: Boolean
-) {
+    canReorder: Boolean,
+    per: Int
+) = BoxWithConstraints {
     val folders = state.subfolders.size
     val bookKeys = state.items.map { it.book.id }
     val byId = state.items.associateBy { it.book.id }
@@ -98,36 +106,41 @@ internal fun ShelfTiles(
     val reorder = actions.onReorder?.let { rememberGridReorder(bookKeys, grid, it) }?.takeIf { canReorder }
     val rowActions = actions.copy(reorder = reorder)
     val shown = reorder?.order?.mapNotNull(byId::get) ?: state.items
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(TILE_CELL),
-        state = grid,
-        modifier = Modifier.fillMaxSize().testTag(LibraryTestTags.SHELF_TILES),
-        contentPadding = padding,
-        // Rows well apart, so each title clearly belongs to the book above it (owner, 2026-10-23).
-        horizontalArrangement = Arrangement.spacedBy(TILE_COLUMN_GAP),
-        verticalArrangement = Arrangement.spacedBy(TILE_ROW_GAP)
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.reveal(0)) { header() } }
-        state.toFill(actions)?.let { add ->
-            item(key = EMPTY_KEY, span = { GridItemSpan(maxLineSpan) }) {
-                Box(Modifier.reveal(1)) { EmptyShelf(state.allBooks.isNotEmpty(), add) }
+    val morph = rememberPageMorph(grid, per, TILE_COLUMN_GAP)
+    val sides = padding.calculateStartPadding(LocalLayoutDirection.current) * 2
+    val width = (maxWidth - sides - TILE_COLUMN_GAP * (per - 1)) / per - BOOK_SPINE_ROOM
+    val lines = titleLines(per, libraryWide())
+    CompositionLocalProvider(LocalGridMorph provides morph.grid) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(per),
+            state = grid,
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag(LibraryTestTags.SHELF_TILES)
+                .measuresRows(grid, morph.grid, per, TILE_COLUMN_GAP),
+            contentPadding = padding,
+            // Rows well apart, so each title clearly belongs to the book above it (owner, 2026-10-23).
+            horizontalArrangement = Arrangement.spacedBy(TILE_COLUMN_GAP),
+            verticalArrangement = Arrangement.spacedBy(TILE_ROW_GAP)
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.reveal(0)) { header() } }
+            state.toFill(actions)?.let { add ->
+                item(key = EMPTY_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                    Box(Modifier.reveal(1)) { EmptyShelf(state.allBooks.isNotEmpty(), add) }
+                }
             }
-        }
-        itemsIndexed(state.subfolders, key = { _, f -> f.selectionId }) { i, folder ->
-            Box(Modifier.animateItem().reveal(1 + i).fillMaxWidth(), Alignment.TopCenter) {
-                FolderTile(folder, actions.folders)
+            itemsIndexed(state.subfolders, key = { _, f -> f.selectionId }) { i, folder ->
+                Box(pageTile(morph, i).reveal(1 + i)) { FolderTile(folder, actions.folders, width) }
             }
-        }
-        itemsIndexed(shown, key = { _, entry -> entry.book.id }) { i, item ->
-            val dragged = reorder?.dragging == item.book.id
-            Box(
-                Modifier.zIndex(if (dragged) 1f else 0f)
-                    .then(if (dragged) Modifier else Modifier.animateItem())
-                    .reveal(1 + folders + i)
-                    .fillMaxWidth(),
-                Alignment.TopCenter
-            ) {
-                BookTile(item, rowActions)
+            itemsIndexed(shown, key = { _, entry -> entry.book.id }) { i, item ->
+                val dragged = reorder?.dragging == item.book.id
+                Box(
+                    Modifier.zIndex(if (dragged) 1f else 0f)
+                        .then(pageTile(morph, folders + i, held = dragged))
+                        .reveal(1 + folders + i)
+                ) {
+                    BookTile(item, rowActions, width, lines)
+                }
             }
         }
     }
@@ -179,11 +192,11 @@ internal fun ShelfList(
  * than the book (owner, 2026-10-26); press and hold for the book's menu.
  */
 @Composable
-internal fun BookTile(item: LibraryItem, actions: BookRowActions, origin: String = SHELF_PAGE_ORIGIN) {
-    Column(Modifier.width(TILE_BOOK_WIDTH + BOOK_SPINE_ROOM)) {
+private fun BookTile(item: LibraryItem, actions: BookRowActions, width: Dp, lines: Int) {
+    Column(Modifier.width(width + BOOK_SPINE_ROOM)) {
         ShelfBook(
             item,
-            origin,
+            SHELF_PAGE_ORIGIN,
             LibraryActions(
                 onOpen = { tapped, _ -> actions.onOpen(tapped) },
                 onDelete = actions.onDelete,
@@ -196,24 +209,33 @@ internal fun BookTile(item: LibraryItem, actions: BookRowActions, origin: String
                 onBookmarks = actions.onBookmarks,
                 selection = actions.selection
             ),
-            width = TILE_BOOK_WIDTH,
+            width = width,
             reorder = actions.reorder
         )
+        if (lines > 0) TileWords(item.book, lines, Modifier.width(width))
+    }
+}
+
+/** A tile's title and author. They take the same room whatever they hold, so that the rows stand evenly apart. */
+@Composable
+private fun TileWords(book: Book, lines: Int, modifier: Modifier) {
+    val room = with(LocalDensity.current) { (TILE_TITLE_LINE * lines).toDp() + TILE_AUTHOR_LINE.toDp() }
+    Column(modifier.padding(top = TILE_TITLE_GAP).heightIn(min = room)) {
         Text(
-            item.book.title,
+            book.title,
             style = FlowFolioType.sectionTitle.copy(fontSize = TILE_TITLE_SP, lineHeight = TILE_TITLE_LINE)
                 .merge(FlowFolio.title),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(TILE_BOOK_WIDTH).padding(top = TILE_TITLE_GAP)
+            autoSize = WholeWords(TILE_TITLE_SP),
+            maxLines = lines,
+            overflow = TextOverflow.Ellipsis
         )
-        item.book.author?.let {
+        book.author?.let {
             Text(
                 it,
                 style = FlowFolioType.rowDetail.merge(FlowFolio.hint),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(TILE_BOOK_WIDTH).padding(top = 2.dp)
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
     }
@@ -316,12 +338,14 @@ private fun BookRowCard(item: LibraryItem, actions: BookRowActions) {
                     Text(it, style = FlowFolioType.rowDetail.merge(FlowFolio.hint), maxLines = 1)
                 }
                 FlowFolioProgressBar(book.progress, Modifier.padding(top = 8.dp, bottom = 4.dp))
-                val where = if (book.lastPage != null) {
-                    stringResource(R.string.page_of, book.pageLabel(book.lastPage!!), book.printedPages())
-                } else if (book.pageCount > 0) {
-                    pluralStringResource(R.plurals.page_count, book.pageCount, book.pageCount)
-                } else {
-                    stringResource(book.formatLabel())
+                val at = book.lastPage
+                val where = when {
+                    // An EPUB's pages are counted while it is open, so one can have a place in it and no count yet.
+                    book.pageCount <= 0 -> stringResource(book.formatLabel())
+
+                    at != null -> stringResource(R.string.page_of, book.pageLabel(at), book.printedPages())
+
+                    else -> pluralStringResource(R.plurals.page_count, book.pageCount, book.pageCount)
                 }
                 val status = when {
                     item.availability == Availability.MISSING -> " · " + stringResource(R.string.badge_missing)
@@ -424,6 +448,9 @@ private val ROW_COVER_WIDTH = 48.dp
 private val ROW_COVER_HEIGHT = 66.dp
 private val TILE_TITLE_SP = 13.sp
 private val TILE_TITLE_LINE = 16.sp
+
+/** A line of the author under it, with the room above. */
+private val TILE_AUTHOR_LINE = 20.sp
 private val TILE_TITLE_GAP = 10.dp
 
 private const val EMPTY_KEY = "empty"

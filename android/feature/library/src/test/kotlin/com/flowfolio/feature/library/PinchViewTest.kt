@@ -128,11 +128,43 @@ class PinchViewTest {
         assertEquals(
             "past the smallest covers comes the list",
             PinchResult.View(LibraryView.LIST),
-            pinch(LibraryView.SHELF, 0, 0, -1)
+            pinch(LibraryView.GRID, 0, 0, -1)
         )
         assertEquals(PinchResult.View(LibraryView.CONDENSED), pinch(LibraryView.LIST, 1, 0, -1))
         assertEquals("the biggest covers are the end", PinchResult.None, pinch(LibraryView.GRID, biggest, 0, 1))
         assertEquals(PinchResult.None, pinch(LibraryView.GRID, 1, 0, 0))
+    }
+
+    @Test
+    fun aPinchNeverTakesTheShelvesAway() {
+        val biggest = Options.coverSizes.lastIndex
+        for (view in listOf(LibraryView.SHELF, LibraryView.BOOKCASE)) {
+            assertEquals(size(0), pinch(view, 1, 0, -1))
+            assertEquals("$view at its smallest", PinchResult.None, pinch(view, 0, 0, -1))
+            assertEquals("$view with the most columns", PinchResult.None, pinch(view, 1, 6, -1))
+            assertEquals(size(1), pinch(view, 0, 0, 1))
+            assertEquals("$view at its biggest", PinchResult.None, pinch(view, biggest, 0, 1))
+        }
+    }
+
+    @Test
+    fun aPageWithoutTheCondensedListEndsAtItsList() {
+        fun onPage(view: LibraryView, size: Int, direction: Int, lists: List<LibraryView>) =
+            pinchTo(view, size, 0, direction, LibraryView.COVERS, across, lists)
+        val list = listOf(LibraryView.LIST)
+        assertEquals(PinchResult.View(LibraryView.LIST), onPage(LibraryView.GRID, 0, -1, list))
+        assertEquals(PinchResult.None, onPage(LibraryView.LIST, 0, -1, list))
+        assertEquals(PinchResult.View(LibraryView.COVERS, size(0)), onPage(LibraryView.LIST, 0, 1, list))
+        assertEquals("a page with no list", PinchResult.None, onPage(LibraryView.GRID, 0, -1, emptyList()))
+    }
+
+    @Test
+    fun aPageStartsAtTheSizeItAlwaysHad() {
+        assertEquals("a shelf's books on a phone", 2, PageSize(ShelfPageUiState().size, 3) {}.per)
+        assertEquals("and on an open Fold", 5, PageSize(ShelfPageUiState().size, 6) {}.per)
+        assertEquals("the shelves on a phone", 2, PageSize(ShelvesUiState().size, 2) {}.per)
+        assertEquals("and on an open Fold", 3, PageSize(ShelvesUiState().size, 3) {}.per)
+        assertEquals(listOf(3, 2, 1, 1, 1), Options.coverSizes.indices.map(PageSize(1, 2) {}::across))
     }
 
     @Test

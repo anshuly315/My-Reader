@@ -22,7 +22,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,30 +49,17 @@ internal fun UpdateBanner(release: Release, onOpen: () -> Unit, onDismiss: () ->
     onDismiss
 )
 
-/** The app updated itself (owner, 2026-11-11): the same banner, saying so; a tap just puts it away. */
-@Composable
-internal fun UpdatedBanner(versionName: String, onDismiss: () -> Unit) = UpdateBanner(
-    stringResource(R.string.updated_banner_title),
-    stringResource(R.string.updated_banner_text, versionName),
-    onDismiss,
-    onDismiss,
-    said = true
-)
-
 /**
- * After [SHOWN_MS] the banner slides away by itself, so it never sits over a screen's title for good. One that has
- * [said] all it has to say (the app was updated) is then done; an update on offer comes back with the next start.
+ * After [SHOWN_MS] the banner slides away by itself, so it never sits over a screen's title for good. The update on
+ * offer comes back with the next start.
  */
 @Composable
-private fun UpdateBanner(
-    title: String,
-    text: String,
-    onOpen: () -> Unit,
-    onDismiss: () -> Unit,
-    said: Boolean = false
-) {
+private fun UpdateBanner(title: String, text: String, onOpen: () -> Unit, onDismiss: () -> Unit) {
     var visible by remember { mutableStateOf(true) }
-    PutAway(said, onHide = { visible = false }, onDismiss)
+    LaunchedEffect(Unit) {
+        delay(SHOWN_MS)
+        visible = false
+    }
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 10.dp), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
             visible,
@@ -123,21 +109,6 @@ private fun UpdateBanner(
                         }
                 )
             }
-        }
-    }
-}
-
-/** Hides the banner after [SHOWN_MS], and dismisses it for good once it has slid away if it has [said] its piece. */
-@Composable
-private fun PutAway(said: Boolean, onHide: () -> Unit, onDismiss: () -> Unit) {
-    val hide by rememberUpdatedState(onHide)
-    val done by rememberUpdatedState(onDismiss)
-    LaunchedEffect(Unit) {
-        delay(SHOWN_MS)
-        hide()
-        if (said) {
-            delay(Motion.MEDIUM_MS.toLong())
-            done()
         }
     }
 }

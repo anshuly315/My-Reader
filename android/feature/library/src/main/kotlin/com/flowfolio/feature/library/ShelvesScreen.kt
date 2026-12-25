@@ -39,6 +39,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -167,6 +168,7 @@ fun ShelvesScreen(
                 },
                 onColour = { edit = ShelfEdit.Colour(it) },
                 onOrder = viewModel::setOrder,
+                onSize = viewModel::setSize,
                 onBooks = onOpenBooks
             )
         }
@@ -367,6 +369,7 @@ internal fun ShelvesContent(
     onToggleFlow: (ShelfCard) -> Unit = {},
     onColour: (Shelf) -> Unit = {},
     onOrder: (ShelvesOrder) -> Unit = {},
+    onSize: (Int) -> Unit = {},
     onBooks: () -> Unit = {}
 ) {
     val insets = WindowInsets.safeDrawing.asPaddingValues()
@@ -392,101 +395,121 @@ internal fun ShelvesContent(
     val gutter = libraryGutter()
     // Tapping the tab shows this page from the top (owner, M4c).
     ScrollToTopOnTab("shelves", grid)
-    LazyVerticalGrid(
-        state = grid,
-        columns = GridCells.Fixed(if (wide) WIDE_COLUMNS else NARROW_COLUMNS),
-        modifier = Modifier.fillMaxSize().chromeStart().testTag(LibraryTestTags.SHELVES),
-        contentPadding = PaddingValues(
-            start = gutter,
-            end = gutter,
-            top = insets.calculateTopPadding(),
-            bottom = insets.calculateBottomPadding() + chrome.calculateBottomPadding() + 24.dp
-        ),
-        horizontalArrangement = Arrangement.spacedBy(if (wide) 18.dp else 14.dp),
-        verticalArrangement = Arrangement.spacedBy(if (wide) 18.dp else 14.dp)
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            val keys = filteredCards.map { it.shelf.id.toString() }
-            Column(Modifier.reveal(0).padding(bottom = 6.dp)) {
-                ScreenHeader(
-                    title = stringResource(R.string.shelves_title),
-                    slogan = stringResource(R.string.shelves_sub),
-                    actions = {
-                        // Search, Sort and New shelf step aside for Select's controls while choosing.
-                        SelectControls(selection, keys) {
-                            FlowFolioIconButton(
-                                onClick = {
-                                    searchOpen = !searchOpen
-                                    if (!searchOpen) query = ""
-                                },
-                                glowing = searchOpen,
-                                tooltip = stringResource(R.string.action_search),
-                                modifier = Modifier.testTag(LibraryTestTags.SEARCH)
-                            ) {
-                                FlowFolioGlyph(Glyph.Search, null, size = 20.dp)
+    val size = PageSize(state.size, if (wide) WIDE_COLUMNS else NARROW_COLUMNS, onSize)
+    val gap = if (wide) 18.dp else 14.dp
+    val morph = rememberPageMorph(grid, size.per, gap)
+    BoxWithConstraints(Modifier.fillMaxSize().chromeStart().pinchToResize(size)) {
+        val card = (maxWidth - gutter * 2 - gap * (size.per - 1)) / size.per
+        val look = CardLook(small = size.crowded && card < SMALL_CARD, tall = wide || card >= TALL_CARD)
+        CompositionLocalProvider(LocalGridMorph provides morph.grid) {
+            LazyVerticalGrid(
+                state = grid,
+                columns = GridCells.Fixed(size.per),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag(LibraryTestTags.SHELVES)
+                    .measuresRows(grid, morph.grid, size.per, gap),
+                contentPadding = PaddingValues(
+                    start = gutter,
+                    end = gutter,
+                    top = insets.calculateTopPadding(),
+                    bottom = insets.calculateBottomPadding() + chrome.calculateBottomPadding() + 24.dp
+                ),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalArrangement = Arrangement.spacedBy(gap)
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    val keys = filteredCards.map { it.shelf.id.toString() }
+                    Column(Modifier.reveal(0).padding(bottom = 6.dp)) {
+                        ScreenHeader(
+                            title = stringResource(R.string.shelves_title),
+                            slogan = stringResource(R.string.shelves_sub),
+                            actions = {
+                                // Search, Sort and New shelf step aside for Select's controls while choosing.
+                                SelectControls(selection, keys) {
+                                    FlowFolioIconButton(
+                                        onClick = {
+                                            searchOpen = !searchOpen
+                                            if (!searchOpen) query = ""
+                                        },
+                                        glowing = searchOpen,
+                                        tooltip = stringResource(R.string.action_search),
+                                        modifier = Modifier.testTag(LibraryTestTags.SEARCH)
+                                    ) {
+                                        FlowFolioGlyph(Glyph.Search, null, size = 20.dp)
+                                    }
+                                    ShelvesOrderMenu(state.order, onOrder, size)
+                                    FlowFolioIconButton(
+                                        onClick = onNew,
+                                        tooltip = stringResource(R.string.shelf_new),
+                                        modifier = Modifier.testTag(LibraryTestTags.ADD_SHELF)
+                                    ) {
+                                        FlowFolioGlyph(Glyph.Add, null, size = 20.dp)
+                                    }
+                                }
                             }
-                            ShelvesOrderMenu(state.order, onOrder)
-                            FlowFolioIconButton(
-                                onClick = onNew,
-                                tooltip = stringResource(R.string.shelf_new),
-                                modifier = Modifier.testTag(LibraryTestTags.ADD_SHELF)
-                            ) {
-                                FlowFolioGlyph(Glyph.Add, null, size = 20.dp)
+                        )
+                        LibraryParts(LibraryPart.SHELVES, onBooks, Modifier.padding(top = 8.dp, bottom = 6.dp))
+                        if (searchOpen) {
+                            SearchField(query = query, onQuery = {
+                                query = it
+                            }, hintRes = R.string.search_shelves_hint, autoFocus = true)
+                        }
+                        SelectionRow(selection, keys, onDeleteChosen)
+                    }
+                }
+                if (!state.loading) {
+                    itemsIndexed(filteredCards, key = { _, entry -> entry.shelf.id }) { i, card ->
+                        val key = card.shelf.id.toString()
+                        // The shelf's page zooms out of its card (owner, M3T1).
+                        val zoom = rememberZoomSource()
+                        val open: (Long) -> Unit = {
+                            if (selection.active) {
+                                selection.toggle(key)
+                            } else {
+                                zoom.mark()
+                                onOpen(it)
                             }
                         }
+                        Box(pageTile(morph, i).reveal(1 + i).jiggle(selection.active, key)) {
+                            ShelfCardView(
+                                card = card,
+                                onOpen = open,
+                                actions = ShelfMenu(
+                                    onRename = onRename,
+                                    onDelete = onDelete,
+                                    onAddBooks = onAddBooks,
+                                    onBatchFlow = onBatchFlow,
+                                    onToggleFlow = { onToggleFlow(card) },
+                                    onSelect = { selection.startWith(key) },
+                                    onColour = onColour,
+                                    onOpen = { onOpen(card.shelf.id) }
+                                ),
+                                look = look,
+                                modifier = zoom.modifier,
+                                menuEnabled = !selection.active
+                            )
+                            SelectionMark(selection, key)
+                        }
                     }
-                )
-                LibraryParts(LibraryPart.SHELVES, onBooks, Modifier.padding(top = 8.dp, bottom = 6.dp))
-                if (searchOpen) {
-                    SearchField(query = query, onQuery = {
-                        query = it
-                    }, hintRes = R.string.search_shelves_hint, autoFocus = true)
-                }
-                SelectionRow(selection, keys, onDeleteChosen)
-            }
-        }
-        if (!state.loading) {
-            itemsIndexed(filteredCards, key = { _, entry -> entry.shelf.id }) { i, card ->
-                val key = card.shelf.id.toString()
-                // The shelf's page zooms out of its card (owner, M3T1).
-                val zoom = rememberZoomSource()
-                val open: (Long) -> Unit = {
-                    if (selection.active) {
-                        selection.toggle(key)
-                    } else {
-                        zoom.mark()
-                        onOpen(it)
+                    if (!selection.active) {
+                        item(key = "new") {
+                            val place = pageTile(morph, filteredCards.size).reveal(1 + filteredCards.size)
+                            NewShelfCard(onNew, place.heightIn(min = if (look.small) NEW_CARD_SMALL else NEW_CARD_MIN))
+                        }
                     }
-                }
-                Box(Modifier.animateItem().reveal(1 + i).jiggle(selection.active, key)) {
-                    ShelfCardView(
-                        card = card,
-                        onOpen = open,
-                        actions = ShelfMenu(
-                            onRename = onRename,
-                            onDelete = onDelete,
-                            onAddBooks = onAddBooks,
-                            onBatchFlow = onBatchFlow,
-                            onToggleFlow = { onToggleFlow(card) },
-                            onSelect = { selection.startWith(key) },
-                            onColour = onColour,
-                            onOpen = { onOpen(card.shelf.id) }
-                        ),
-                        wide = wide,
-                        modifier = zoom.modifier,
-                        menuEnabled = !selection.active
-                    )
-                    SelectionMark(selection, key)
                 }
             }
-            if (!selection.active) item(key = "new") { NewShelfCard(onNew, Modifier.reveal(1 + filteredCards.size)) }
         }
     }
 }
 
-/** Sort shelves (ADR-0052): their own order, by name, most books, most read or most marks. */
+/** How a shelf's card is drawn at its size: [small] has room for a name, its covers and a count; [tall] big covers. */
+private class CardLook(val small: Boolean, val tall: Boolean)
+
+/** Sort shelves (ADR-0052): their own order, by name, most books, most read or most marks; and the cards' size. */
 @Composable
-private fun ShelvesOrderMenu(order: ShelvesOrder, onOrder: (ShelvesOrder) -> Unit) {
+private fun ShelvesOrderMenu(order: ShelvesOrder, onOrder: (ShelvesOrder) -> Unit, size: PageSize) {
     var open by remember { mutableStateOf(false) }
     Box {
         FlowFolioIconButton(
@@ -504,6 +527,8 @@ private fun ShelvesOrderMenu(order: ShelvesOrder, onOrder: (ShelvesOrder) -> Uni
                     onOrder(o)
                 }, checked = o == order)
             }
+            FlowFolioMenuDivider()
+            PageSizeRow(size, MENU_ROW)
         }
     }
 }
@@ -541,7 +566,7 @@ private fun ShelfCardView(
     card: ShelfCard,
     onOpen: (Long) -> Unit,
     actions: ShelfMenu,
-    wide: Boolean,
+    look: CardLook,
     modifier: Modifier,
     menuEnabled: Boolean = true
 ) {
@@ -562,34 +587,43 @@ private fun ShelfCardView(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Text(
                     card.shelf.name,
-                    style = FlowFolioType.rowLabel.copy(fontSize = 15.sp, lineHeight = 18.sp, color = p.ink),
+                    style = FlowFolioType.rowLabel.copy(
+                        fontSize = if (look.small) 13.sp else 15.sp,
+                        lineHeight = if (look.small) 16.sp else 18.sp,
+                        color = p.ink
+                    ),
                     maxLines = 2,
                     minLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(top = 8.dp, end = 4.dp)
                 )
                 Box {
-                    FlowFolioIconButton(
-                        onClick = { if (menuEnabled) menu = true },
-                        size = 36.dp,
-                        ghost = true,
-                        tooltip = stringResource(R.string.shelf_options)
-                    ) {
-                        FlowFolioGlyph(Glyph.More, null, color = p.ink2, size = 18.dp)
+                    // On a small card the name needs the button's room; press and hold opens the same menu.
+                    // While shelves are being chosen it does nothing, and the tick takes its corner.
+                    if (!look.small && !menuEnabled) Spacer(Modifier.size(MORE_SIZE))
+                    if (!look.small && menuEnabled) {
+                        FlowFolioIconButton(
+                            onClick = { menu = true },
+                            size = MORE_SIZE,
+                            ghost = true,
+                            tooltip = stringResource(R.string.shelf_options)
+                        ) {
+                            FlowFolioGlyph(Glyph.More, null, color = p.ink2, size = 18.dp)
+                        }
                     }
                     ShelfCardMenu(card, menu, actions) { menu = false }
                 }
             }
             Fan(
                 card.books.take(FAN_SIZE),
-                if (wide) FAN_HEIGHT_WIDE else FAN_HEIGHT,
+                if (look.tall) FAN_HEIGHT_WIDE else FAN_HEIGHT,
                 onAddBooks = { actions.onAddBooks(card.shelf) }.takeIf { menuEnabled }
             )
             // The Dynamic Flow toggle sits beside the stats: in the title row it left the name a few letters wide
             // on the folded screen ("Comp / uter...", owner 2026-11-12).
             Row(verticalAlignment = Alignment.Bottom) {
-                ShelfStatsRow(card, Modifier.weight(1f))
-                if (card.hasPdf) {
+                ShelfStatsRow(card, Modifier.weight(1f), booksOnly = look.small)
+                if (card.hasPdf && !look.small) {
                     ShelfFlowToggle(card.shelf.id, card.flowActive, card.flowConverting, actions.onToggleFlow)
                 }
             }
@@ -672,15 +706,16 @@ private fun ShelfFlowToggle(shelfId: Long, active: Boolean, converting: Boolean,
 /** `.fs`: the shelf's totals, each a glyph and a figure, read out with their names. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ShelfStatsRow(card: ShelfCard, modifier: Modifier = Modifier) {
+private fun ShelfStatsRow(card: ShelfCard, modifier: Modifier = Modifier, booksOnly: Boolean = false) {
     FlowRow(
         modifier = modifier.fillMaxWidth().padding(end = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         // Only what there is: a row of noughts says nothing about a shelf.
-        shelfCounts(card).forEach { (glyph, count, label) -> ShelfStatItem(glyph, count.toString(), label) }
-        if (card.readTimeMillis >= MINUTE_MS) {
+        shelfCounts(card).take(if (booksOnly) 1 else Int.MAX_VALUE)
+            .forEach { (glyph, count, label) -> ShelfStatItem(glyph, count.toString(), label) }
+        if (!booksOnly && card.readTimeMillis >= MINUTE_MS) {
             ShelfStatItem(Glyph.Clock, formatCompactReadTime(card.readTimeMillis), R.string.stats_reading_time)
         }
     }
@@ -761,8 +796,12 @@ private fun FanCovers(books: List<Book>, height: androidx.compose.ui.unit.Dp, on
             return@BoxWithConstraints
         }
         val coverWidth = minOf(maxWidth * FAN_COVER_SHARE, height * COVER_ASPECT)
-        val spread = maxWidth - coverWidth
         val middle = (n - 1) / 2f
+        // The outer covers lean out over their foot: big ones were cut off by the card's edge.
+        val lean =
+            coverWidth / COVER_ASPECT * kotlin.math.sin(Math.toRadians((middle * FAN_STEP_DEG).toDouble())).toFloat()
+        val inset = (lean - FAN_ROOM).coerceAtLeast(0.dp)
+        val spread = maxWidth - coverWidth - inset * 2
         books.indices.sortedByDescending { kotlin.math.abs(it - middle) }.forEach { i ->
             val book = books[i]
             val cover by rememberCover(book)
@@ -771,13 +810,7 @@ private fun FanCovers(books: List<Book>, height: androidx.compose.ui.unit.Dp, on
                 Modifier
                     .align(Alignment.BottomStart)
                     .padding(
-                        start = if (n >
-                            1
-                        ) {
-                            spread * (i / (n - 1f))
-                        } else {
-                            spread / 2
-                        },
+                        start = inset + spread * (if (n > 1) i / (n - 1f) else HALF),
                         bottom = (kotlin.math.abs(tilt) * 0.6f).dp
                     )
                     .width(coverWidth)
@@ -798,7 +831,6 @@ private fun NewShelfCard(onNew: () -> Unit, modifier: Modifier) {
     val p = FlowFolio.palette
     Box(
         modifier
-            .heightIn(min = NEW_CARD_MIN)
             .clip(RoundedCornerShape(22.dp))
             .drawBehind {
                 drawRoundRect(
@@ -824,7 +856,17 @@ private const val WIDE_COLUMNS = 3
 private const val NARROW_COLUMNS = 2
 private const val FAN_COVER_SHARE = 0.44f
 private const val FAN_STEP_DEG = 5f
+private const val HALF = 0.5f
+
+/** How far a cover may lean out of the fan: the card's own margin. */
+private val FAN_ROOM = 8.dp
 private val NEW_CARD_MIN = 200.dp
+private val NEW_CARD_SMALL = 130.dp
+private val MORE_SIZE = 36.dp
+
+/** A card pinched narrower than this keeps only what fits; one at least as wide as the next has room for big covers. */
+private val SMALL_CARD = 140.dp
+private val TALL_CARD = 240.dp
 private val FAN_HEIGHT = 132.dp
 
 /** Room above the covers for the outer ones, lifted as they tilt. */

@@ -65,12 +65,13 @@ fun ShelfTicket(title: String, progress: Float, finished: Boolean, modifier: Mod
 
 /** The top of the bookcase: a wider board with a moulding under it. */
 @Composable
-fun BookcaseTop(look: ShelfLook, modifier: Modifier = Modifier) = Moulding(look, TOP_BOARD, TOP_REED, true, modifier)
+fun BookcaseTop(look: ShelfLook, modifier: Modifier = Modifier) =
+    if (look.cabinet) CabinetTop(look, modifier) else Moulding(look, TOP_BOARD, TOP_REED, true, modifier)
 
-/** What the bookcase stands on. */
+/** What the bookcase stands on. The cabinet's drawer has a card saying which books these are ([label]). */
 @Composable
-fun BookcaseFoot(look: ShelfLook, modifier: Modifier = Modifier) =
-    Moulding(look, FOOT_BOARD, FOOT_REED, false, modifier)
+fun BookcaseFoot(look: ShelfLook, label: String, modifier: Modifier = Modifier) =
+    if (look.cabinet) CabinetFoot(look, label, modifier) else Moulding(look, FOOT_BOARD, FOOT_REED, false, modifier)
 
 @Composable
 private fun Moulding(look: ShelfLook, height: Dp, reed: Dp, boardFirst: Boolean, modifier: Modifier) {
@@ -90,7 +91,9 @@ private fun Moulding(look: ShelfLook, height: Dp, reed: Dp, boardFirst: Boolean,
 }
 
 /** A small piece of a bookcase, for choosing between materials: its back with a board across it. */
-fun Modifier.shelfSample(look: ShelfLook): Modifier = drawWithCache {
+fun Modifier.shelfSample(look: ShelfLook): Modifier = if (look.cabinet) cabinetSample(look) else openSample(look)
+
+private fun Modifier.openSample(look: ShelfLook): Modifier = drawWithCache {
     val board = size.height * SAMPLE_BOARD
     val front = size.height * SAMPLE_FRONT
     val back = look.back.brush(SAMPLE_TILE.toPx())
@@ -109,9 +112,9 @@ fun Modifier.shelfSample(look: ShelfLook): Modifier = drawWithCache {
 }
 
 private val TICKET_HEIGHT = 19.dp
-private val TICKET = Color(0xFFFAF4E6)
-private val TICKET_DARK = lerp(TICKET, Color.Black, 0.16f)
-private val TICKET_INK = Color(0xFF33281E)
+internal val TICKET = Color(0xFFFAF4E6)
+internal val TICKET_DARK = lerp(TICKET, Color.Black, 0.16f)
+internal val TICKET_INK = Color(0xFF33281E)
 private val TICKET_READ = Color(0xFF9A5530)
 private val TICKET_DONE = Color(0xFF4C7F5F)
 private val SAMPLE_TILE = 96.dp

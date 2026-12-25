@@ -77,6 +77,28 @@ class ShelfPageUiTest {
     }
 
     @Test
+    fun aBookWhosePagesAreNotCountedYetIsNotOnPageSoManyOfNone() {
+        val book = book("a", "Optics").copy(pageCount = 0, lastPage = 40)
+        compose.setContent {
+            FlowFolioTheme {
+                ShelfPageContent(
+                    ShelfPageUiState(
+                        loading = false,
+                        shelf = Shelf(1, "Fall Term", listOf("a")),
+                        items = listOf(LibraryItem(book))
+                    ),
+                    onBack = {},
+                    actions = BookRowActions({}, {}, {}, {}, {})
+                )
+            }
+        }
+        compose.onNodeWithTag(LibraryTestTags.SHELF_SORT).performClick()
+        compose.onNodeWithText(res.getString(R.string.view_list)).performClick()
+        compose.onNodeWithText("Optics").assertIsDisplayed()
+        compose.onNodeWithText("of 0", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun anEmptyShelfOffersToAddBooks() {
         var asked = 0
         compose.setContent {

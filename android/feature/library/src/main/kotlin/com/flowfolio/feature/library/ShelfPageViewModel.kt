@@ -15,6 +15,7 @@ import com.flowfolio.core.model.Book
 import com.flowfolio.core.model.BookStorage
 import com.flowfolio.core.model.FlowCarry
 import com.flowfolio.core.model.LibrarySort
+import com.flowfolio.core.model.Options
 import com.flowfolio.core.model.Shelf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -49,7 +51,9 @@ data class ShelfPageUiState(
     val allBooks: List<Book> = emptyList(),
     /** [ShelfPageViewModel.FINISHED] or [ShelfPageViewModel.FAVORITES]: one of the library's own pages. */
     val special: Long? = null,
-    val sort: ShelfSort = ShelfSort.CUSTOM
+    val sort: ShelfSort = ShelfSort.CUSTOM,
+    /** How big its books are: an index into [Options.coverSizes]. */
+    val size: Int = USUAL_SIZE
 ) {
     /** The top-level tab this page is, when it is one: only Favourites is (owner, M4c). */
     val tabRoute: String? get() = if (special == ShelfPageViewModel.FAVORITES) "favorites" else null
@@ -135,6 +139,15 @@ class ShelfPageViewModel @Inject constructor(
         looseCustomOrder.value = ids
     }
 
+    /** Keeps the size a pinch gave the books on these pages. */
+    fun setSize(size: Int) {
+        viewModelScope.launch { settingsRepo.setOption(Options.SHELF_PAGE_SIZE, size.toString()) }
+    }
+
+    private val size =
+        settingsRepo.settings.map { Options.sizeIndex(it.options, Options.SHELF_PAGE_SIZE, USUAL_SIZE) }
+            .distinctUntilChanged()
+
     private data class SortInputs(val sort: ShelfSort, val looseOrder: List<String>, val inputs: ShelfSortInputs)
 
     private val sortInputs = combine(
@@ -192,6 +205,8 @@ class ShelfPageViewModel @Inject constructor(
                 allBooks = books,
                 sort = sInputs.sort
             )
+        }.combine(size) { state, chosen ->
+            state.copy(size = chosen)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ShelfPageUiState())
 
     private fun sortBooks(books: List<Book>, inputs: SortInputs): List<Book> =
@@ -272,3 +287,6 @@ class ShelfPageViewModel @Inject constructor(
         private const val STOP_TIMEOUT_MS = 5_000L
     }
 }
+
+/** The size that shows what these pages always showed: two books across a phone, five on an open Fold. */
+private const val USUAL_SIZE = 2

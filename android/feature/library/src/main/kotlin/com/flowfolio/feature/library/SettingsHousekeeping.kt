@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.flowfolio.core.data.UpdateFailure
@@ -48,6 +46,8 @@ internal fun UpdatesGroup(settings: UserSettings, version: String, state: Update
             Text(stringResource(R.string.settings_version), style = FlowFolioType.rowLabel.merge(FlowFolio.item))
             Text(version, style = FlowFolioType.rowDetail.merge(FlowFolio.hint))
         }
+        Divider()
+        WhatsNewRow(version)
         Divider()
         UpdateRow(state, actions)
         Divider()
@@ -80,34 +80,12 @@ private fun UpdateRow(state: UpdateState, actions: SettingsActions) {
         UpdateButtons(state, actions) { showingNotes = true }
     }
     if (showingNotes && state is UpdateState.Available) {
-        ReleaseNotes(state.release.notes, onDismiss = { showingNotes = false })
-    }
-}
-
-/** What a newer build changed, from its own release notes (Phase 4 M5). */
-@Composable
-private fun ReleaseNotes(notes: String, onDismiss: () -> Unit) {
-    val p = FlowFolio.palette
-    val shape = RoundedCornerShape(24.dp)
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(p.background, shape)
-                .border(1.dp, p.edge, shape)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                stringResource(R.string.settings_update_whats_new),
-                style = FlowFolioType.sectionTitle.merge(FlowFolio.title)
-            )
-            Text(notes, style = FlowFolioType.rowDetail.merge(FlowFolio.item))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                FlowFolioGhostButton(text = stringResource(R.string.action_close), onClick = onDismiss)
-            }
-        }
+        val release = state.release
+        NewsDialog(
+            stringResource(R.string.settings_version_line, release.versionName),
+            remember(release) { Changelog.published(release.versionName, release.notes) },
+            stringResource(R.string.action_close)
+        ) { showingNotes = false }
     }
 }
 

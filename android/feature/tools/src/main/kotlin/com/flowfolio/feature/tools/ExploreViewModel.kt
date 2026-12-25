@@ -16,7 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,17 +50,14 @@ data class ExploreState(
     val busy: Map<String, Int?> = emptyMap(),
     /** Books now in the library, by their key, with the library's id for each when it is known. */
     val added: Map<String, String?> = emptyMap(),
-    val message: String? = null,
-    /** The first page open was sent here from another part of the app, and Back from it leads there again. */
-    val visiting: Boolean = false
+    val message: String? = null
 )
 
 /** Explore: Project Gutenberg's shelves as rows of covers, a search, and a page for each book. */
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val adder: BookAdder,
-    private val door: ExploreDoor
+    private val adder: BookAdder
 ) : ViewModel() {
     private val pages = CachedHttp(File(context.cacheDir, "explore"))
     private val source = GutenbergSource(pages)
@@ -77,13 +73,6 @@ class ExploreViewModel @Inject constructor(
             adder.tidy()
             pages.tidy(KEPT_PAGES)
             coverStore(context.cacheDir).tidy(KEPT_COVERS)
-        }
-        viewModelScope.launch {
-            door.book.filterNotNull().collect { book ->
-                _state.update { it.copy(pages = emptyList(), visiting = true) }
-                open(book)
-                door.taken()
-            }
         }
     }
 
@@ -108,15 +97,11 @@ class ExploreViewModel @Inject constructor(
     private fun push(page: ExplorePage) =
         _state.update { if (it.pages.lastOrNull() == page) it else it.copy(pages = it.pages + page) }
 
-    /** Closes the page on top; true when it was one sent from elsewhere, where Back now leads. */
-    fun back(): Boolean {
-        val left = _state.value.let { it.visiting && it.pages.size == 1 }
-        _state.update { it.copy(pages = it.pages.dropLast(1), visiting = it.visiting && it.pages.size > 1) }
-        return left
-    }
+    /** Closes the page on top. */
+    fun back() = _state.update { it.copy(pages = it.pages.dropLast(1)) }
 
     /** Back to the first page, when the tab is tapped again. */
-    fun home() = _state.update { it.copy(pages = emptyList(), visiting = false) }
+    fun home() = _state.update { it.copy(pages = emptyList()) }
 
     fun add(book: CatalogBook) {
         val key = book.key
@@ -148,14 +133,13 @@ class ExploreViewModel @Inject constructor(
 internal class ExploreActions(
     private val model: ExploreViewModel,
     val onOther: () -> Unit,
-    val onRead: (String) -> Unit,
-    private val onLeave: () -> Unit
+    val onRead: (String) -> Unit
 ) : ShelfActions {
     override val onLoad: (Listing) -> Unit = { model.load(it) }
     override val onRetry: (Listing) -> Unit = { model.load(it, again = true) }
     override val onMore: (Listing) -> Unit = model::more
     override val onListing: (Listing) -> Unit = model::open
     override val onBook: (CatalogBook) -> Unit = model::open
-    override val onBack: () -> Unit = { if (model.back()) onLeave() }
+    override val onBack: () -> Unit = model::back
     val onAdd: (CatalogBook) -> Unit = model::add
 }

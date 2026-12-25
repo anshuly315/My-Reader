@@ -1,6 +1,6 @@
 # ADR-0042: Release channels, version names and build numbers
 
-- **Status:** Accepted (product owner, 2026-10-27: "from this phase on, commit each phase to the GitHub repo and create
+- **Status:** Superseded by ADR-0065 for Pagewell's builds (2026-12-25). Accepted before that (product owner, 2026-10-27: "from this phase on, commit each phase to the GitHub repo and create
   a release. Phase 3-5 releases are alpha, phases 6-8 are canary and phase 9 are beta. Follow the best practices on
   naming the releases with their versions and build numbers.")
 - **Date:** 2026-10-27

@@ -18,8 +18,17 @@ import kotlin.math.hypot
 import kotlin.math.sign
 
 /** The views that show covers, where a pinch resizes them before it changes the view. */
-private val COVER_VIEWS =
+internal val COVER_VIEWS =
     setOf(LibraryView.SHELF, LibraryView.GRID, LibraryView.COVERS, LibraryView.CARDS, LibraryView.BOOKCASE)
+
+/**
+ * The views made of shelves. A pinch resizes their books and leaves it at that: closed past the smallest size into the
+ * list, the shelves were gone, and opening the fingers again gave Covers (owner, 2026-12-25).
+ */
+internal val SHELVED = setOf(LibraryView.BOOKCASE, LibraryView.SHELF)
+
+/** The lists the library's covers close into past their smallest size, the nearest first. */
+private val LISTS = listOf(LibraryView.LIST, LibraryView.CONDENSED)
 
 /**
  * One step of a pinch: the fingers 18% further apart (or as much closer). Small enough that the page answers the hand
@@ -32,8 +41,8 @@ private const val PINCH_STEP = 1.18f
  * step too, whatever the rounding.
  */
 private const val STEP_NEAR = 0.995f
-private const val MIN_COLUMNS = 2
-private const val MAX_COLUMNS = 6
+internal const val MIN_COLUMNS = 2
+internal const val MAX_COLUMNS = 6
 private const val MAX_ACROSS = 8
 
 /**
@@ -87,8 +96,9 @@ internal class PinchSteps(start: Float) {
  * sizes run in one line, as in Strata (owner, 2026-12-23): the condensed list, the list, then the covers from their
  * smallest to their biggest. So closing the fingers always undoes what parting them did. Past the smallest covers
  * comes the list; out of the list come the covers ([cover]: the cover view this pinch left, or Covers) at their
- * smallest. At either end nothing happens. [across] is how many books a size index shows in a row: sizes that look the
- * same are passed over, so every step shows.
+ * smallest. At either end nothing happens, and a view made of shelves ([SHELVED]) has no list at its end. [across] is
+ * how many books a size index shows in a row: sizes that look the same are passed over, so every step shows. [lists]
+ * are the lists the page has, the nearest to the covers first.
  */
 @Suppress("LongParameterList")
 internal fun pinchTo(
@@ -97,19 +107,20 @@ internal fun pinchTo(
     columns: Int,
     direction: Int,
     cover: LibraryView = LibraryView.COVERS,
-    across: (Int) -> Int
-): PinchResult = when {
-    direction == 0 -> PinchResult.None
-
-    view in COVER_VIEWS ->
-        resize(sizeIndex, columns, direction.sign, across)
-            ?: if (direction < 0) PinchResult.View(LibraryView.LIST) else PinchResult.None
-
-    direction < 0 -> if (view == LibraryView.LIST) PinchResult.View(LibraryView.CONDENSED) else PinchResult.None
-
-    view == LibraryView.CONDENSED -> PinchResult.View(LibraryView.LIST)
-
-    else -> PinchResult.View(cover, smallest(columns))
+    across: (Int) -> Int,
+    lists: List<LibraryView> = LISTS
+): PinchResult {
+    // Past the covers comes the first list (they stand at -1), and past a list the next.
+    val at = lists.indexOf(view)
+    val smaller = lists.getOrNull(at + 1).takeIf { direction < 0 && view !in SHELVED }
+    val closed = smaller?.let { PinchResult.View(it) } ?: PinchResult.None
+    return when {
+        direction == 0 -> PinchResult.None
+        view in COVER_VIEWS -> resize(sizeIndex, columns, direction.sign, across) ?: closed
+        direction < 0 -> closed
+        at > 0 -> PinchResult.View(lists[at - 1])
+        else -> PinchResult.View(cover, smallest(columns))
+    }
 }
 
 /** The smallest covers: the most columns where Settings fixes them, else the first cover size. */
@@ -145,7 +156,8 @@ internal fun Modifier.pinchToResize(
     columns: Int,
     across: (Int) -> Int,
     onView: (LibraryView) -> Unit,
-    onOption: (String, String) -> Unit
+    onOption: (String, String) -> Unit,
+    lists: List<LibraryView> = LISTS
 ): Modifier = composed {
     val current = rememberUpdatedState(Triple(view, sizeIndex, columns))
     val fit = rememberUpdatedState(across)
@@ -155,7 +167,7 @@ internal fun Modifier.pinchToResize(
     pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val pinch = LivePinch(current.value, fit.value) { result ->
+            val pinch = LivePinch(current.value, fit.value, lists) { result ->
                 if (result is PinchResult.View) {
                     changeView.value(result.view)
                     result.sized?.let { changeOption.value(it.key, it.value) }
@@ -182,6 +194,7 @@ internal fun Modifier.pinchToResize(
 private class LivePinch(
     private var stands: Triple<LibraryView, Int, Int>,
     private val across: (Int) -> Int,
+    private val lists: List<LibraryView>,
     private val change: (PinchResult) -> Unit
 ) {
     private var steps: PinchSteps? = null
@@ -196,7 +209,7 @@ private class LivePinch(
         val counting = steps ?: PinchSteps(apart).also { steps = it }
         val direction = counting.due(apart)
         val (view, size, columns) = stands
-        val result = pinchTo(view, size, columns, direction, left ?: LibraryView.COVERS, across)
+        val result = pinchTo(view, size, columns, direction, left ?: LibraryView.COVERS, across, lists)
         if (result != PinchResult.None) {
             if (view in COVER_VIEWS && result is PinchResult.View) left = view
             stands = stands.after(result)

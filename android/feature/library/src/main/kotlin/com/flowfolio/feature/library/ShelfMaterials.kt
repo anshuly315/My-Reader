@@ -94,6 +94,7 @@ private fun Sample(material: ShelfMaterial, on: Boolean, onClick: () -> Unit) {
 @get:StringRes
 private val ShelfMaterial.label: Int
     get() = when (this) {
+        ShelfMaterial.CABINET -> R.string.shelf_cabinet
         ShelfMaterial.AUTO -> R.string.shelf_auto
         ShelfMaterial.OAK -> R.string.shelf_oak
         ShelfMaterial.WALNUT -> R.string.shelf_walnut

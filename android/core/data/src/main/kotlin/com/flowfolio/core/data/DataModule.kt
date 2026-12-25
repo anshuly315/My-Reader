@@ -59,6 +59,12 @@ abstract class DataBindings {
     abstract fun http(impl: UrlConnectionGet): HttpGet
 
     @Binds
+    abstract fun pictures(impl: UrlPictures): PictureGet
+
+    @Binds
+    abstract fun portraits(impl: OpenLibraryPortraits): AuthorPortraits
+
+    @Binds
     abstract fun mediaProbe(impl: UrlConnectionProbe): MediaProbe
 
     @Binds

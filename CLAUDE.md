@@ -25,6 +25,10 @@ Unreleased): the tabs are Home, Library, Notebook, Tools and Settings; Shelves i
 - `LivelyGlyph` draws an icon whose pieces move when it is chosen (`LivelyShapes.kt`); a glyph without pieces swells.
 - `LibraryView.BOOKCASE` is `BookcaseView.kt` over `Bookcase.kt` and `ShelfLook.kt` (`ShelfMaterial`, six materials
   stained from five pictures, `docs/brand/pagewell-art/make_shelves.py`). `ShelfPlank` uses the same material.
+- `ShelfMaterial.CABINET` (1.0, the usual one) is drawn by `Cabinet.kt`, not by the `openBay` the other materials share.
+  `Spines.kt` packs books on their side into shelves (`SHELF_SPINES`), and `PlaceMorph` moves them when the size changes.
+- `PageSize` is the pinch and the size buttons of a page beside the Library (a shelf's page, the list of shelves). A
+  view made of shelves (`SHELVED`) never pinches into a list.
 
 **The Paper look built 2026-12-23, seen in laptop renders, untested on a device**: `AppStyle.FLOWFOLIO` is called Paper
 (new tokens, `LaidPaper` texture, Literata as `UiFamily`); a stored Material You opens as Paper until a theme is picked
@@ -34,6 +38,10 @@ sheets. Settings has twelve pages in four `SettingsSection`s; a new page must jo
 **Pagewell's artwork added 2026-12-22, implemented but untested on a device**: `SceneArt` (six scenes, light and dark)
 and `BookmarkDesign` (the `bookmark_design` option, drawn by the reader's `Ribbon`) in `:core:designsystem`, and the
 Free books categories (`Category`) in `:feature:tools`.
+
+**Version numbers are Pagewell's own since 2026-12-25 (ADR-0065):** 1.0, then one step up for each published update. Give
+each its own `## [x]` heading with a "For readers" part in `CHANGELOG.md` before building; What's new shows exactly that
+part. Write its bullets as "**A title.** What it means.", and repairs as "**Fixed: ...**".
 
 **PROJECT COMPLETE: signed off by the owner 2026-11-12** (`docs/plans/project-signoff.md`). Phases 0–7, the UX
 overhaul and both tightening milestones are signed off; the release at sign-off is **0.7.0-beta.5 (build 700005)**,

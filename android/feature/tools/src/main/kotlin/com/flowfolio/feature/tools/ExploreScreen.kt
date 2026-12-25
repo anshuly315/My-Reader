@@ -38,7 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,16 +77,11 @@ import com.flowfolio.core.model.shortTitle
 fun ExploreScreen(
     onOtherCatalogs: () -> Unit,
     onRead: (String) -> Unit,
-    /** Back to the page a book was sent from ([ExploreDoor]). */
-    onLeave: () -> Unit = {},
     viewModel: ExploreViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lists by viewModel.lists.collectAsStateWithLifecycle()
-    val leave by rememberUpdatedState(onLeave)
-    val actions = remember(viewModel, onOtherCatalogs, onRead) {
-        ExploreActions(viewModel, onOtherCatalogs, onRead, onLeave = { leave() })
-    }
+    val actions = remember(viewModel, onOtherCatalogs, onRead) { ExploreActions(viewModel, onOtherCatalogs, onRead) }
     BackHandler(state.pages.isNotEmpty(), actions.onBack)
     val first = rememberLazyListState()
     if (state.pages.isEmpty()) ScrollToTopOnTab(ROUTE, first)
@@ -180,10 +174,11 @@ private fun ExploreFirst(
                 CategoryRow("", GUTTER) { actions.onListing(it.listing(names.getValue(it))) }
             }
         }
+        item(key = "recommended") { RecommendedRow(GUTTER, actions.onBook, Modifier.reveal(2)) }
         items(ExploreShelf.rows, key = { it.name }) { shelf ->
             val listing = shelf.listing()
             LaunchedEffect(listing.key) { actions.onLoad(listing) }
-            CoverRow(listing, lists[listing.key], actions, Modifier.reveal(2 + shelf.ordinal))
+            CoverRow(listing, lists[listing.key], actions, Modifier.reveal(3 + shelf.ordinal))
         }
         item(key = "shelves") { ShelfNames(actions.onListing) }
         item(key = "other") {

@@ -1,31 +1,9 @@
 package com.flowfolio.feature.library
 
 import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import com.flowfolio.core.designsystem.FlowFolio
-import com.flowfolio.core.designsystem.FlowFolioGlyph
-import com.flowfolio.core.designsystem.FlowFolioType
-import com.flowfolio.core.designsystem.Glyph
 
 /** One version's notes from `CHANGELOG.md`: its name ("0.6.0-canary.1", or "Unreleased"), date and sections. */
 data class VersionNotes(val version: String, val date: String?, val sections: List<NotesSection>)
@@ -45,8 +23,18 @@ object Changelog {
     const val ASSET = "CHANGELOG.md"
 
     fun read(context: Context): List<VersionNotes> = runCatching {
-        context.assets.open(ASSET).bufferedReader().use { parse(it.readText()) }
+        context.assets.open(ASSET).bufferedReader().use { parse(it.readText()) }.filter(::ours)
     }.getOrDefault(emptyList())
+
+    /**
+     * Whether [notes] are about Pagewell (ADR-0065). The file goes on into the versions of FlowFolio, the app this one
+     * grew out of; its readers never had those.
+     */
+    internal fun ours(notes: VersionNotes): Boolean = notes.date == null || notes.date >= PAGEWELL_SINCE
+
+    /** The notes of a build on the releases page, which are the bullets alone. */
+    fun published(version: String, notes: String): VersionNotes? =
+        parse("## [$version]\n### $FOR_READERS\n$notes").firstOrNull()
 
     fun parse(markdown: String): List<VersionNotes> {
         val builder = Builder()
@@ -120,7 +108,7 @@ object Changelog {
      * running (M4: such a build was headed "Unreleased" or with an older version). An empty "Unreleased" is skipped.
      *
      * A version with a `### For readers` section shows only that section: the rest of the changelog is written for
-     * the people building FlowFolio (corpus numbers, module names), not for someone who just updated the app.
+     * the people building the app (corpus numbers, module names), not for someone who just updated the app.
      */
     fun current(all: List<VersionNotes>, versionName: String): VersionNotes? {
         val installed = versionName.removeSuffix("-dev")
@@ -128,11 +116,19 @@ object Changelog {
             ?: all.firstOrNull { it.sections.isNotEmpty() }
                 ?.let { if (it.version.equals(UNRELEASED, ignoreCase = true)) it.copy(version = installed) else it }
             ?: return null
-        val forReaders = notes.sections.filter { it.heading.equals(FOR_READERS, ignoreCase = true) }
-        return if (forReaders.isEmpty()) notes else notes.copy(sections = forReaders)
+        return forReaders(notes)
+    }
+
+    /** [notes] without what is written for the people building the app, when there is a part for readers. */
+    fun forReaders(notes: VersionNotes): VersionNotes {
+        val own = notes.sections.filter { it.heading.equals(FOR_READERS, ignoreCase = true) }
+        return if (own.isEmpty()) notes else notes.copy(sections = own)
     }
 
     private const val UNRELEASED = "Unreleased"
+
+    /** The day the app took its name (ADR-0062). */
+    private const val PAGEWELL_SINCE = "2026-12-22"
 
     /** The changelog section What's new shows on its own when a version has one. */
     const val FOR_READERS = "For readers"
@@ -148,62 +144,3 @@ object Changelog {
     private val BULLET = Regex("""^\s*[-*] .*""")
     private val LINK = Regex("""\[([^\]]+)\]\([^)]*\)""")
 }
-
-/** One version's notes, section by section, `**bold**` kept. */
-@Composable
-fun VersionNotesView(notes: VersionNotes) {
-    val p = FlowFolio.palette
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        notes.sections.forEach { section ->
-            Text(
-                section.heading.uppercase(),
-                style = FlowFolioType.eyebrow.copy(color = p.accent),
-                modifier = Modifier.padding(top = 8.dp)
-            )
-            section.lines.forEach { line ->
-                Row(Modifier.padding(start = (line.depth * INDENT).dp)) {
-                    Text(if (line.depth == 0) "•  " else "–  ", style = FlowFolioType.body.copy(color = p.ink3))
-                    Text(bold(line.text), style = FlowFolioType.body.copy(color = p.ink))
-                }
-            }
-        }
-    }
-}
-
-/** Every version: the first open, the rest one tap away (ADR-0052: "earlier versions collapsible"). */
-@Composable
-fun ChangelogView(all: List<VersionNotes>, first: VersionNotes?) {
-    val p = FlowFolio.palette
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        first?.let { VersionNotesView(it) }
-        all.filter { it != first }.forEach { v ->
-            var open by rememberSaveable(v.version) { mutableStateOf(false) }
-            Column {
-                Row(
-                    Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        listOfNotNull(v.version, v.date).joinToString(" · "),
-                        style = FlowFolioType.rowLabel.copy(color = p.ink),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        stringResource(if (open) R.string.changelog_hide else R.string.changelog_show),
-                        style = FlowFolioType.rowDetail.copy(color = p.accent)
-                    )
-                    FlowFolioGlyph(Glyph.More, null, color = p.ink3, size = 16.dp, glow = false)
-                }
-                AnimatedVisibility(open) { VersionNotesView(v) }
-            }
-        }
-    }
-}
-
-private fun bold(text: String) = buildAnnotatedString {
-    text.split("**").forEachIndexed { i, part ->
-        if (i % 2 == 1) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(part) } else append(part)
-    }
-}
-
-private const val INDENT = 14

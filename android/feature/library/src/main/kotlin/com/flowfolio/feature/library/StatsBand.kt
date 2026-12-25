@@ -1,6 +1,5 @@
 package com.flowfolio.feature.library
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -12,7 +11,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -264,9 +261,7 @@ internal class GoalStatus(val goal: ReadingGoal?, val readMillis: Long) {
 internal fun GoalCard(
     status: GoalStatus,
     onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-    /** A picture at the card's end, in place of the arrow. */
-    @DrawableRes art: Int? = null
+    modifier: Modifier = Modifier
 ) {
     val p = FlowFolio.palette
     val shape = RoundedCornerShape(22.dp)
@@ -333,18 +328,14 @@ internal fun GoalCard(
                 }
             }
         }
-        if (art != null) {
-            Image(painterResource(art), null, Modifier.height(ART_HEIGHT))
-        } else {
-            FlowFolioGlyph(
-                Glyph.Back,
-                null,
-                color = p.ink3,
-                size = 20.dp,
-                glow = false,
-                modifier = Modifier.rotate(HALF_TURN)
-            )
-        }
+        FlowFolioGlyph(
+            Glyph.Back,
+            null,
+            color = p.ink3,
+            size = 20.dp,
+            glow = false,
+            modifier = Modifier.rotate(HALF_TURN)
+        )
     }
 }
 
@@ -418,7 +409,7 @@ private const val BAND_STIFFNESS = 500f
 
 /** The folded goal ring's centre: the reading glasses, or 🎉 popping in once the goal is reached. */
 @Composable
-private fun GoalRingCentre(reached: Boolean) {
+internal fun GoalRingCentre(reached: Boolean) {
     AnimatedContent(
         reached,
         transitionSpec = {
@@ -436,5 +427,3 @@ private fun GoalRingCentre(reached: Boolean) {
 }
 
 private const val POP_FROM = 0.4f
-
-private val ART_HEIGHT = 66.dp

@@ -50,6 +50,7 @@ import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalCoverFlights
 import com.flowfolio.core.designsystem.Selection
 import com.flowfolio.core.designsystem.SelectionCheck
+import com.flowfolio.core.designsystem.WholeWords
 import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.conversionBar
 import com.flowfolio.core.designsystem.coverLanding
@@ -146,6 +147,7 @@ internal fun BookCard(item: LibraryItem, origin: String, actions: LibraryActions
             Text(
                 shortTitle(book.title),
                 style = FlowFolioType.tileTitle.copy(color = p.ink),
+                autoSize = WholeWords(FlowFolioType.tileTitle.fontSize),
                 minLines = 2,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis

@@ -745,5 +745,5 @@ class LibraryViewModel @Inject constructor(
     }
 }
 
-/** An author and how many of their books are in the library. */
-data class AuthorCount(val name: String, val books: Int)
+/** An author, how many of their books are in the library, and a few of them, by which the author can be told apart. */
+data class AuthorCount(val name: String, val books: Int, val titles: List<String> = emptyList())
