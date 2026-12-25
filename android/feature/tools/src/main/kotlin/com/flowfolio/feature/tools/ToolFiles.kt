@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -40,34 +41,48 @@ internal fun ContentResolver.replace(target: Uri, file: File) {
 internal fun ChosenFiles(tool: PdfTool, files: List<PickedFile>, vm: ToolsViewModel) =
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         files.forEachIndexed { i, f ->
-            FlowFolioCard(
-                Modifier.fillMaxWidth(),
-                padding = PaddingValues(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SoftTile(if (tool.input == ToolInput.IMAGES) Glyph.Picture else tool.glyph, size = 36.dp)
-                    FileName(f, Modifier.weight(1f).padding(start = 12.dp))
-                    if (tool.usesOrder && files.size > 1) {
-                        Small(Glyph.Back, stringResource(R.string.tools_up), UP) { vm.moveFile(i, -1) }
-                        Small(Glyph.Back, stringResource(R.string.tools_down), DOWN) { vm.moveFile(i, 1) }
-                    }
-                    Small(Glyph.Close, stringResource(R.string.tools_remove)) { vm.removeFile(i) }
+            val glyph = if (tool.input == ToolInput.IMAGES) Glyph.Picture else tool.glyph
+            FileCard(glyph, f.name, sizeOf(f.file.length())) {
+                if (tool.usesOrder && files.size > 1) {
+                    Small(Glyph.Back, stringResource(R.string.tools_up), UP) { vm.moveFile(i, -1) }
+                    Small(Glyph.Back, stringResource(R.string.tools_down), DOWN) { vm.moveFile(i, 1) }
                 }
+                Small(Glyph.Close, stringResource(R.string.tools_remove)) { vm.removeFile(i) }
             }
         }
     }
 
+/** A file on a card: its mark, its name, its size and perhaps a [note], and what can be done with it at the end. */
 @Composable
-private fun FileName(f: PickedFile, modifier: Modifier) {
+internal fun FileCard(
+    glyph: Glyph,
+    name: String,
+    size: String,
+    note: String? = null,
+    actions: @Composable RowScope.() -> Unit
+) = FlowFolioCard(
+    Modifier.fillMaxWidth(),
+    padding = PaddingValues(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp)
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SoftTile(glyph, size = 36.dp)
+        FileName(name, listOfNotNull(size, note), Modifier.weight(1f).padding(horizontal = 12.dp))
+        actions()
+    }
+}
+
+@Composable
+private fun FileName(name: String, facts: List<String>, modifier: Modifier) {
     val p = FlowFolio.palette
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(
-            f.name,
+            name,
             style = FlowFolioType.rowLabel.copy(color = p.ink),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            // The end stays in sight: it tells two results, or two volumes, apart.
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis
         )
-        Text(sizeOf(f.file.length()), style = FlowFolioType.rowDetail.copy(color = p.ink2))
+        facts.forEach { Text(it, style = FlowFolioType.rowDetail.copy(color = p.ink2)) }
     }
 }
 

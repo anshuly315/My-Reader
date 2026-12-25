@@ -12,6 +12,10 @@
     <string name="tools_save">Save</string>
     <string name="tools_save_all">Save all to a folder</string>
     <string name="tools_result">Done</string>
+    <plurals name="tools_more">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
     <string name="tools_pages_hint">For example 1-3, 5, 8-</string>
     <string name="tools_label_file">File</string>
     <string name="tools_label_files">Files</string>

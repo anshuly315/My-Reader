@@ -68,7 +68,7 @@ class LibrivoxSource(private val http: Http = UrlHttp) : CatalogSource {
             .mapIndexed { i, f ->
                 val file = (light[f.text("name")] ?: f).text("name")
                 AudioTrack(
-                    title = f.text("title").ifBlank { "Part ${i + 1}" },
+                    title = chapterName(f.text("title"), i + 1),
                     url = "$SITE/download/${enc(book.id)}/${path(file)}",
                     seconds = seconds(f.text("length"))
                 )
@@ -111,6 +111,13 @@ class LibrivoxSource(private val http: Http = UrlHttp) : CatalogSource {
             return t.trim().trimEnd(',').ifEmpty { title }
         }
 
+        /** A chapter's name. A few recordings give a file's name instead ("wonderland_ch_01"): only its number is kept. */
+        internal fun chapterName(title: String, place: Int): String = when {
+            title.isBlank() -> "Part $place"
+            '_' !in title || title.any { it.isWhitespace() } -> title
+            else -> FILE_CHAPTER.find(title)?.let { "Chapter ${it.groupValues[1]}" } ?: "Part $place"
+        }
+
         /** A length as the catalog writes it: seconds ("507.1") or a clock ("08:26", "1:02:03"). */
         internal fun seconds(length: String): Int {
             if (':' !in length) return length.toDoubleOrNull()?.toInt() ?: 0
@@ -136,6 +143,7 @@ class LibrivoxSource(private val http: Http = UrlHttp) : CatalogSource {
         private val COVER_BYTES = 1L..600_000L
         private val PAGE = Regex("&page=(\\d+)$")
         private val VERSION = Regex("\\s*\\((?:[Vv]ersion|[Vv]er\\.?) ?\\d+[^)]*\\)")
+        private val FILE_CHAPTER = Regex("_ch(?:apter)?_?0*(\\d+)", RegexOption.IGNORE_CASE)
         private val BREAK = Regex("(?i)<br\\s*/?>|</p>|</div>")
         private val TAG = Regex("<[^>]+>")
         private val SYNTAX = Regex("[^\\p{L}\\p{M}\\p{N}'’.]+")

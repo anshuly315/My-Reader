@@ -10,12 +10,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -24,8 +21,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.flowfolio.core.designsystem.DialogAction
 import com.flowfolio.core.designsystem.FlowFolio
-import com.flowfolio.core.designsystem.FlowFolioAlertDialog
+import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.Motion
 import com.flowfolio.core.designsystem.SelectButton
 import com.flowfolio.core.designsystem.Selection
@@ -139,24 +137,14 @@ internal fun BulkDeleteDialog(
     /** Also offers to erase the files from the phone; null where that does not apply. */
     onConfirmFiles: (() -> Unit)? = null
 ) {
-    FlowFolioAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(body) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag(LibraryTestTags.CONFIRM_BULK_DELETE)) {
-                Text(stringResource(R.string.action_remove), style = FlowFolio.subItem)
-            }
-        },
-        dismissButton = {
-            androidx.compose.foundation.layout.Row {
-                onConfirmFiles?.let {
-                    TextButton(onClick = it) {
-                        Text(stringResource(R.string.delete_files_too), style = FlowFolio.subItem)
-                    }
-                }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), style = FlowFolio.hint) }
-            }
-        }
+    AskDialog(
+        title = title,
+        body = body,
+        glyph = Glyph.Trash,
+        confirm = stringResource(R.string.action_remove),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        deletes = true,
+        more = onConfirmFiles?.let { DialogAction(stringResource(R.string.delete_files_too), onClick = it) }
     )
 }

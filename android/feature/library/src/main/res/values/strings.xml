@@ -79,6 +79,10 @@
     <string name="msg_relink_different">That\'s a different file. Choose the same book you imported.</string>
     <string name="msg_relink_failed">That file couldn\'t be used</string>
     <string name="msg_deleted">Removed “%1$s”</string>
+    <plurals name="msg_not_erased">
+        <item quantity="one">%d file could not be deleted, so its book is still here</item>
+        <item quantity="other">%d files could not be deleted, so their books are still here</item>
+    </plurals>
 
     <string name="settings_title">Settings</string>
     <string name="settings_import_section">When importing books</string>
@@ -140,7 +144,7 @@
     <string name="shelf_new">New shelf</string>
     <string name="shelf_rename">Rename shelf</string>
     <string name="shelf_name_hint">Shelf name</string>
-    <string name="shelf_picker_title">Shelves for “%1$s”</string>
+    <string name="shelf_picker_title">Put on shelves</string>
     <string name="shelf_picker_empty">No shelves yet. Make one below.</string>
     <string name="shelf_delete_title">Remove the shelf “%1$s”?</string>
     <string name="shelf_delete_body">The books on it stay in your library.</string>
@@ -226,7 +230,6 @@
     <string name="hero_open_shelf">Open shelf</string>
     <string name="action_edit">Edit</string>
     <string name="shelf_edit">Edit shelf</string>
-    <string name="shelf_colour_theme">Theme colour</string>
     <string name="settings_text_font">Font</string>
     <string name="settings_text_font_detail">For EPUBs; PDFs keep their own type. “Book’s font” uses the fonts a book ships, or Literata</string>
     <string name="settings_text_sample">The wind had dropped by evening, and the lamps along the harbour came on one by one, each throwing a long, unsteady line across the water.</string>
@@ -748,6 +751,9 @@
     <string name="shelf_delete">Delete shelf</string>
     <string name="shelf_flow_converting">Fitting the text to your screen</string>
     <string name="shelf_empty">Empty shelf</string>
+    <string name="shelf_empty_body">Nothing on this shelf yet. Pick the books that belong here.</string>
+    <string name="shelf_no_books">Your library has no books yet. Add some there first, then put them on this shelf.</string>
+    <string name="add_books_search">Search your books</string>
     <string name="notebook_search_hint">Search your highlights, notes and words</string>
     <string name="notebook_empty">Nothing marked yet. Highlights, notes, bookmarks, voice notes and saved words gather here, book by book.</string>
     <string name="notebook_sort_recent">Recently marked</string>

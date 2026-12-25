@@ -196,6 +196,28 @@ class DefaultLibraryRepositoryTest {
     }
 
     @Test
+    fun aBookWhoseFileCannotBeDeletedStays() = runTest {
+        val uri = pdf("l.pdf")
+        val linked = (repo.import(uri, StorageMode.LINK) as ImportResult.Imported).book
+        source.undeletable += uri
+        assertFalse(repo.deleteFromStorage(linked.id))
+        assertTrue(uri in source.persisted)
+        repo.observeBooks(LibrarySort.TITLE).test { assertEquals(listOf(linked.id), awaitItem().map { it.id }) }
+        source.undeletable -= uri
+        assertTrue(repo.deleteFromStorage(linked.id))
+        repo.observeBooks(LibrarySort.TITLE).test { assertEquals(0, awaitItem().size) }
+    }
+
+    @Test
+    fun aBookWhoseFileIsAlreadyGoneCanStillBeRemoved() = runTest {
+        val uri = pdf("l.pdf")
+        val linked = (repo.import(uri, StorageMode.LINK) as ImportResult.Imported).book
+        source.remove(uri)
+        assertTrue(repo.deleteFromStorage(linked.id))
+        repo.observeBooks(LibrarySort.TITLE).test { assertEquals(0, awaitItem().size) }
+    }
+
+    @Test
     fun recentSortFollowsOpening() = runTest {
         val a = (repo.import(pdf("a.pdf"), StorageMode.COPY) as ImportResult.Imported).book
         val b = (repo.import(pdf("b.pdf"), StorageMode.COPY) as ImportResult.Imported).book
@@ -218,6 +240,11 @@ internal class FakeDocumentSource : DocumentSource {
     fun remove(uri: String) {
         docs.remove(uri)
     }
+
+    /** Files whose app refuses to delete them. */
+    val undeletable = mutableSetOf<String>()
+
+    override fun deleteFile(uri: String): Boolean = uri !in undeletable && docs.remove(uri) != null
 
     override fun open(uri: String): ParcelFileDescriptor? =
         docs[uri]?.takeIf { it.exists() }?.let { ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }

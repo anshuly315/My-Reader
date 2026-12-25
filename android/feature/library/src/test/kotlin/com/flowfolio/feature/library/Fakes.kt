@@ -90,6 +90,15 @@ class FakeLibrary : LibraryRepository {
         books.update { list -> list.filterNot { it.id == bookId } }
     }
 
+    /** Books whose files the phone will not delete. */
+    val undeletable = mutableSetOf<String>()
+
+    override suspend fun deleteFromStorage(bookId: String): Boolean {
+        if (bookId in undeletable) return false
+        delete(bookId)
+        return true
+    }
+
     override suspend fun rename(bookId: String, title: String) =
         books.update { list -> list.map { if (it.id == bookId) it.copy(title = title.trim()) else it } }
 

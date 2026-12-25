@@ -198,6 +198,23 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun aFileThatWillNotGoKeepsItsBookAndSaysSo() = runTest(dispatcher) {
+        val stuck = book("a")
+        val free = book("b")
+        library.books.value = listOf(stuck, free)
+        library.undeletable += "a"
+        val vm = vm(seen())
+        backgroundScope.launch { vm.uiState.collect {} }
+        vm.messages.test {
+            vm.onConfirmDeleteFile(stuck)
+            assertEquals(LibraryMessage.NotErased(1), awaitItem())
+            vm.onConfirmDeleteFile(free)
+            assertEquals(LibraryMessage.Deleted(free.title), awaitItem())
+        }
+        assertEquals(listOf("a"), vm.uiState.value.items.map { it.book.id })
+    }
+
+    @Test
     fun sortIsPersisted() = runTest(dispatcher) {
         val settings = seen()
         library.books.value = listOf(book("1", "Zeta"), book("2", "Alpha"))

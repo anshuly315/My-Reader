@@ -64,6 +64,7 @@ import com.flowfolio.core.model.Book
 import com.flowfolio.core.model.LibrarySort
 import com.flowfolio.core.model.LibraryView
 import com.flowfolio.core.model.StatsBand
+import kotlinx.coroutines.flow.Flow
 
 /** What the file picker offers: PDFs and EPUBs (Phase 2). */
 private val PDF_TYPES = arrayOf("application/pdf", "application/epub+zip")
@@ -197,7 +198,7 @@ fun LibraryScreen(
     ) {
         LibraryContent(
             state,
-            rememberMessages(viewModel),
+            rememberMessages(viewModel.messages),
             stats,
             LibraryActions(
                 onImport = { importPicker.launch(PDF_TYPES) },
@@ -319,11 +320,11 @@ private fun LibrarySelectionDialogs(
 
 /** The snackbar the library's messages show in. */
 @Composable
-internal fun rememberMessages(viewModel: LibraryViewModel): SnackbarHostState {
+internal fun rememberMessages(messages: Flow<LibraryMessage>): SnackbarHostState {
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
-    LaunchedEffect(viewModel) {
-        viewModel.messages.collect { snackbar.showSnackbar(it.text(context)) }
+    LaunchedEffect(messages) {
+        messages.collect { snackbar.showSnackbar(it.text(context)) }
     }
     return snackbar
 }
@@ -640,6 +641,8 @@ internal fun LibraryMessage.text(context: android.content.Context): String = whe
     LibraryMessage.RelinkFailed -> context.getString(R.string.msg_relink_failed)
 
     is LibraryMessage.Deleted -> context.getString(R.string.msg_deleted, title)
+
+    is LibraryMessage.NotErased -> context.resources.getQuantityString(R.plurals.msg_not_erased, books, books)
 
     is LibraryMessage.ShelvesMade ->
         context.resources.getQuantityString(R.plurals.msg_shelves_made, shelves, shelves)

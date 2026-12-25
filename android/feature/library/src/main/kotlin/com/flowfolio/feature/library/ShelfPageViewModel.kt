@@ -18,6 +18,7 @@ import com.flowfolio.core.model.LibrarySort
 import com.flowfolio.core.model.Shelf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -121,6 +123,8 @@ class ShelfPageViewModel @Inject constructor(
     private val folder: String? = saved.get<String>(ARG_FOLDER)?.let(android.net.Uri::decode)
     private val availability = MutableStateFlow<Map<String, Availability>>(emptyMap())
     private val sortFlow = MutableStateFlow(ShelfSort.CUSTOM)
+    private val messageChannel = Channel<LibraryMessage>(Channel.BUFFERED)
+    internal val messages: Flow<LibraryMessage> = messageChannel.receiveAsFlow()
     private val looseCustomOrder = MutableStateFlow<List<String>>(emptyList())
 
     fun setSort(sort: ShelfSort) {
@@ -206,7 +210,11 @@ class ShelfPageViewModel @Inject constructor(
     fun delete(bookId: String) = viewModelScope.launch { library.delete(bookId) }
 
     /** Removes the book and erases its file from the phone. */
-    fun deleteFile(bookId: String) = viewModelScope.launch { library.deleteFromStorage(bookId) }
+    fun deleteFile(bookId: String) = viewModelScope.launch { erase(listOf(bookId)) }
+
+    private suspend fun erase(ids: Collection<String>) {
+        library.erase(ids)?.let { messageChannel.send(it) }
+    }
 
     /**
      * Removes what select mode chose: books by id, and for a chosen folder every book in it and in the folders inside
@@ -218,11 +226,8 @@ class ShelfPageViewModel @Inject constructor(
         }.map { it.removePrefix(FolderEntry.FOLDER_PREFIX) }
         val inFolders = library.observeBooks(LibrarySort.RECENT).first()
             .filter { b -> paths.any { b.isUnder(it) } }.map { it.id }
-        (
-            keys.filterNot {
-                it.startsWith(FolderEntry.FOLDER_PREFIX)
-            } + inFolders
-            ).distinct().forEach { if (eraseFiles) library.deleteFromStorage(it) else library.delete(it) }
+        val ids = (keys.filterNot { it.startsWith(FolderEntry.FOLDER_PREFIX) } + inFolders).distinct()
+        if (eraseFiles) erase(ids) else ids.forEach { library.delete(it) }
     }
 
     /** Removes every book in the folder [path] and the folders inside it. */

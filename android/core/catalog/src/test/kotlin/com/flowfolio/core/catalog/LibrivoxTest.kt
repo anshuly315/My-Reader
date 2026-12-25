@@ -80,6 +80,17 @@ class LibrivoxTest {
     }
 
     @Test
+    fun aChapterNamedAfterItsFileIsCalledByItsNumber() {
+        val name = { title: String -> LibrivoxSource.chapterName(title, 4) }
+        assertEquals("Chapter 1", name("wonderland_ch_01"))
+        assertEquals("Chapter 12", name("dracula_chapter12"))
+        assertEquals("Part 4", name("artofwar_64kb"))
+        assertEquals("Part 4", name(" "))
+        assertEquals("Bk1 Ch01 - The Period", name("Bk1 Ch01 - The Period"))
+        assertEquals("Ch._01 of 9", name("Ch._01 of 9"))
+    }
+
+    @Test
     fun lengthsAreReadAsSecondsOrAsAClock() {
         assertEquals(507, LibrivoxSource.seconds("507.1"))
         assertEquals(506, LibrivoxSource.seconds("08:26"))

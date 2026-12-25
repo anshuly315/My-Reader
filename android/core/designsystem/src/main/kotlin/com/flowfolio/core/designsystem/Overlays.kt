@@ -187,14 +187,19 @@ fun FlowFolioDialog(
         Column(
             modifier
                 .widthIn(max = 340.dp)
-                .padding(horizontal = 28.dp)
+                .padding(horizontal = DIALOG_ROOM, vertical = DIALOG_ROOM + DIALOG_DROP)
                 .graphicsLayer {
                     val s = DIALOG_FROM + (1f - DIALOG_FROM) * enter.value
                     scaleX = s
                     scaleY = s
                     alpha = enter.value
                 }
-                .softShadow(RoundedCornerShape(26.dp), Color.Black.copy(alpha = 0.3f), blur = 60.dp, offsetY = 24.dp)
+                .softShadow(
+                    RoundedCornerShape(26.dp),
+                    Color.Black.copy(alpha = 0.3f),
+                    blur = DIALOG_ROOM,
+                    offsetY = DIALOG_DROP
+                )
                 .clip(RoundedCornerShape(26.dp))
                 .background(p.surface)
                 .padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 16.dp)
@@ -363,4 +368,8 @@ fun FlowFolioSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
 val SheetContentPadding = PaddingValues(horizontal = 20.dp)
 
 private const val DIALOG_FROM = 0.96f
+
+/** Space around a dialog's card inside its window, which cuts off whatever is outside it: as far as the shadow goes. */
+private val DIALOG_ROOM = 28.dp
+private val DIALOG_DROP = 8.dp
 private val TOAST_RISE = 14.dp

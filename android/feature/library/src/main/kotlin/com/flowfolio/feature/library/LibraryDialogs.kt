@@ -1,19 +1,13 @@
 package com.flowfolio.feature.library
 
 import android.text.format.Formatter
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -22,12 +16,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -36,13 +28,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioAlertDialog
-import com.flowfolio.core.designsystem.FlowFolioGlyph
-import com.flowfolio.core.designsystem.FlowFolioIconButton
-import com.flowfolio.core.designsystem.FlowFolioMenu
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.flowFolioRadioColors
-import com.flowfolio.core.model.BookStorage
 import com.flowfolio.core.model.StorageMode
 
 @Composable
@@ -67,22 +55,23 @@ internal fun LibraryDialogs(dialog: LibraryDialog?, viewModel: LibraryViewModel)
             onNo = { never -> viewModel.onFoldersToShelvesDeclined(never) }
         )
 
-        is LibraryDialog.AskLookup -> FlowFolioAlertDialog(
-            onDismissRequest = { viewModel.onLookupAnswer(dialog, allow = false) },
-            title = { Text(stringResource(R.string.lookup_ask_title)) },
-            text = { Text(stringResource(R.string.lookup_ask_body)) },
-            confirmButton = {
-                DialogButton(R.string.lookup_ask_yes) { viewModel.onLookupAnswer(dialog, allow = true) }
-            },
-            dismissButton = { DialogButton(R.string.lookup_ask_no) { viewModel.onLookupAnswer(dialog, allow = false) } }
+        is LibraryDialog.AskLookup -> AskDialog(
+            title = stringResource(R.string.lookup_ask_title),
+            body = stringResource(R.string.lookup_ask_body),
+            glyph = Glyph.Search,
+            confirm = stringResource(R.string.lookup_ask_yes),
+            onConfirm = { viewModel.onLookupAnswer(dialog, allow = true) },
+            onDismiss = { viewModel.onLookupAnswer(dialog, allow = false) },
+            cancel = stringResource(R.string.lookup_ask_no)
         )
 
-        is LibraryDialog.LinkNotPossible -> FlowFolioAlertDialog(
-            onDismissRequest = viewModel::dismissDialog,
-            title = { Text(stringResource(R.string.link_not_possible_title)) },
-            text = { Text(stringResource(R.string.link_not_possible_body)) },
-            confirmButton = { DialogButton(R.string.action_copy_instead) { viewModel.onCopyInstead(dialog.request) } },
-            dismissButton = { DialogButton(R.string.action_cancel, viewModel::dismissDialog) }
+        is LibraryDialog.LinkNotPossible -> AskDialog(
+            title = stringResource(R.string.link_not_possible_title),
+            body = stringResource(R.string.link_not_possible_body),
+            glyph = Glyph.Copy,
+            confirm = stringResource(R.string.action_copy_instead),
+            onConfirm = { viewModel.onCopyInstead(dialog.request) },
+            onDismiss = viewModel::dismissDialog
         )
 
         is LibraryDialog.FindCover -> FindCoverDialog(
@@ -92,32 +81,16 @@ internal fun LibraryDialogs(dialog: LibraryDialog?, viewModel: LibraryViewModel)
             onDismiss = viewModel::dismissDialog
         )
 
-        is LibraryDialog.ConfirmDeleteFile -> FlowFolioAlertDialog(
-            onDismissRequest = viewModel::dismissDialog,
-            title = { Text(stringResource(R.string.delete_file_title, dialog.book.title)) },
-            text = { Text(stringResource(R.string.delete_file_body)) },
-            confirmButton = {
-                DialogButton(R.string.delete_file_confirm) { viewModel.onConfirmDeleteFile(dialog.book) }
-            },
-            dismissButton = { DialogButton(R.string.action_cancel, viewModel::dismissDialog) }
+        is LibraryDialog.ConfirmDeleteFile -> DeleteFileDialog(
+            dialog.book,
+            onDelete = { viewModel.onConfirmDeleteFile(dialog.book) },
+            onDismiss = viewModel::dismissDialog
         )
 
-        is LibraryDialog.ConfirmDelete -> FlowFolioAlertDialog(
-            onDismissRequest = viewModel::dismissDialog,
-            title = { Text(stringResource(R.string.delete_title, dialog.book.title)) },
-            text = {
-                Text(
-                    stringResource(
-                        if (dialog.book.storage is BookStorage.Copied) {
-                            R.string.delete_body_copy
-                        } else {
-                            R.string.delete_body_link
-                        }
-                    )
-                )
-            },
-            confirmButton = { DialogButton(R.string.action_delete) { viewModel.onConfirmDelete(dialog.book) } },
-            dismissButton = { DialogButton(R.string.action_cancel, viewModel::dismissDialog) }
+        is LibraryDialog.ConfirmDelete -> RemoveBookDialog(
+            dialog.book,
+            onRemove = { viewModel.onConfirmDelete(dialog.book) },
+            onDismiss = viewModel::dismissDialog
         )
     }
 }

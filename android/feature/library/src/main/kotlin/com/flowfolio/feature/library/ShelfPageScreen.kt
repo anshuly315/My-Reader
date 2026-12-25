@@ -2,7 +2,6 @@
 
 package com.flowfolio.feature.library
 
-import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,10 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,28 +21,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,26 +39,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowfolio.core.designsystem.ButtonStyle
 import com.flowfolio.core.designsystem.DialogAction
-import com.flowfolio.core.designsystem.FlatCover
 import com.flowfolio.core.designsystem.FlowFolio
-import com.flowfolio.core.designsystem.FlowFolioAlertDialog
-import com.flowfolio.core.designsystem.FlowFolioCard
 import com.flowfolio.core.designsystem.FlowFolioDialog
 import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioIconButton
@@ -83,21 +57,22 @@ import com.flowfolio.core.designsystem.FlowFolioMenu
 import com.flowfolio.core.designsystem.FlowFolioMenuDivider
 import com.flowfolio.core.designsystem.FlowFolioMenuHeader
 import com.flowfolio.core.designsystem.FlowFolioMenuItem
-import com.flowfolio.core.designsystem.FlowFolioProgressBar
 import com.flowfolio.core.designsystem.FlowFolioSegmented
+import com.flowfolio.core.designsystem.FlowFolioSnackbarHost
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
+import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.Motion
 import com.flowfolio.core.designsystem.Selection
 import com.flowfolio.core.designsystem.color
 import com.flowfolio.core.designsystem.rememberSelection
-import com.flowfolio.core.designsystem.reveal
 import com.flowfolio.core.model.Availability
 import com.flowfolio.core.model.Book
-import com.flowfolio.core.model.BookStorage
 import com.flowfolio.core.model.Shelf
-import com.flowfolio.core.model.pageLabel
-import com.flowfolio.core.model.printedPages
+
+/** What fills an empty shelf: null while it loads, when it holds something, or on a page that is not a shelf. */
+internal fun ShelfPageUiState.toFill(actions: BookRowActions): (() -> Unit)? =
+    actions.onAddBooks.takeIf { !loading && items.isEmpty() && subfolders.isEmpty() }
 
 /** What is being asked about a book on the shelf page. */
 private sealed interface BookPrompt {
@@ -224,10 +199,16 @@ fun ShelfPageScreen(
             )
         }
     )
-    ShelfPageContent(state, onBack, actions)
+    Box(Modifier.fillMaxSize()) {
+        ShelfPageContent(state, onBack, actions)
+        FlowFolioSnackbarHost(
+            rememberMessages(viewModel.messages),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = LocalChromePadding.current.calculateBottomPadding())
+        )
+    }
     val shelf = state.shelf
     if (adding && shelf != null) {
-        AddBooksDialog(shelf, state.allBooks, onConfirm = {
+        AddBooksSheet(shelf, state.allBooks, onConfirm = {
             shelvesVm.addBooks(shelf.id, it)
             adding = false
         }, onDismiss = { adding = false })
@@ -301,32 +282,21 @@ private fun ConfirmShelfBooksDelete(
 @Composable
 private fun ConfirmFavoritesDelete(selection: Selection, viewModel: ShelfPageViewModel, onClose: () -> Unit) {
     val n = selection.chosen.size
-    FlowFolioAlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(pluralStringResource(R.plurals.delete_books_title, n, n)) },
-        text = { Text(stringResource(R.string.favorites_remove_body)) },
-        confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = {
-                    viewModel.unfavoriteChosen(selection.chosen.toSet())
-                    selection.done()
-                    onClose()
-                }) {
-                    Text(stringResource(R.string.action_favorite_remove), style = FlowFolio.subItem)
-                }
-                TextButton(onClick = {
-                    viewModel.deleteChosen(selection.chosen.toSet())
-                    selection.done()
-                    onClose()
-                }) {
-                    Text(stringResource(R.string.action_remove_from_library), style = FlowFolio.subItem)
-                }
-            }
+    AskDialog(
+        title = pluralStringResource(R.plurals.delete_books_title, n, n),
+        body = stringResource(R.string.favorites_remove_body),
+        glyph = Glyph.Star,
+        confirm = stringResource(R.string.action_favorite_remove),
+        onConfirm = {
+            viewModel.unfavoriteChosen(selection.chosen.toSet())
+            selection.done()
+            onClose()
         },
-        dismissButton = {
-            TextButton(onClick = onClose) {
-                Text(stringResource(R.string.action_cancel), style = FlowFolio.hint)
-            }
+        onDismiss = onClose,
+        more = DialogAction(stringResource(R.string.action_remove_from_library)) {
+            viewModel.deleteChosen(selection.chosen.toSet())
+            selection.done()
+            onClose()
         }
     )
 }
@@ -354,42 +324,22 @@ private fun BookPromptDialogs(
             onDismiss = { onDone() }
         )
 
-        is BookPrompt.DeleteFile -> FlowFolioAlertDialog(
-            onDismissRequest = { onDone() },
-            title = { Text(stringResource(R.string.delete_file_title, prompt.book.title)) },
-            text = { Text(stringResource(R.string.delete_file_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteFile(prompt.book.id)
-                    onDone()
-                }) { Text(stringResource(R.string.delete_file_confirm), style = FlowFolio.subItem) }
+        is BookPrompt.DeleteFile -> DeleteFileDialog(
+            prompt.book,
+            onDelete = {
+                viewModel.deleteFile(prompt.book.id)
+                onDone()
             },
-            dismissButton = {
-                TextButton(onClick = { onDone() }) {
-                    Text(stringResource(R.string.action_cancel), style = FlowFolio.hint)
-                }
-            }
+            onDismiss = onDone
         )
 
-        is BookPrompt.Delete -> FlowFolioAlertDialog(
-            onDismissRequest = { onDone() },
-            title = { Text(stringResource(R.string.delete_title, prompt.book.title)) },
-            text = {
-                val copied = prompt.book.storage is BookStorage.Copied
-                val body = if (copied) R.string.delete_body_copy else R.string.delete_body_link
-                Text(stringResource(body))
+        is BookPrompt.Delete -> RemoveBookDialog(
+            prompt.book,
+            onRemove = {
+                viewModel.delete(prompt.book.id)
+                onDone()
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.delete(prompt.book.id)
-                    onDone()
-                }) { Text(stringResource(R.string.action_delete), style = FlowFolio.subItem) }
-            },
-            dismissButton = {
-                TextButton(onClick = { onDone() }) {
-                    Text(stringResource(R.string.action_cancel), style = FlowFolio.hint)
-                }
-            }
+            onDismiss = onDone
         )
 
         is BookPrompt.Shelves -> ShelveBookFlow(prompt.book, state.shelves, shelvesVm) { onDone() }

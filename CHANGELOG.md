@@ -6,6 +6,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### For readers
+- **Putting a book on shelves.** The window behind a book's Shelf button now looks like the rest of the app: each shelf
+  in its colour, with how many books it holds and a clear tick. Adding books to a shelf has the same look.
+- **Empty shelves say what to do.** A shelf with nothing on it has an Add books button, on its card and on its page.
+- **What a PDF tool made is on a card,** like the file you chose, with its size, what it saved and a View button.
+- **Questions you can read at a glance.** Removing a book, deleting its file and the like ask in the app's own window,
+  with real buttons and red for what cannot be undone.
+- **Tidier details.** The shadow under menus and small windows fades out instead of stopping at a line, a long file name
+  keeps its ending in sight, and audiobook chapters named after a file are called Chapter 1, Chapter 2.
+- **Sound comes back after a call.** An audiobook, or a book being read aloud, goes on by itself when a call or a spoken
+  direction ends. It stays quiet if you paused it, if another app took over, or if the headphones came out.
+- **Fixed: a file the phone will not delete** no longer takes its book out of the library. The book stays and you are
+  told.
+- **Fixed in Free books:** a cover that failed to arrive is asked for again the next day, not after a month.
 - **A bookcase for your library.** A new view, Bookcase, stands your books on real-looking shelves, each over a paper
   ticket with its title and a line for how far you are. Choose what the shelves are made of: oak, walnut, painted wood,
   brushed aluminium, marble with brass, or slate with iron. "To match" is oak by day and walnut by night. The Shelf view

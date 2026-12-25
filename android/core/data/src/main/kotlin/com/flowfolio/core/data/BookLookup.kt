@@ -59,7 +59,7 @@ class UrlConnectionGet @Inject constructor() : HttpGet {
             val code = connection.responseCode
             when {
                 code == HttpURLConnection.HTTP_OK ->
-                    connection.inputStream.bufferedReader().use { it.readText().take(MAX_BYTES) }
+                    connection.inputStream.bufferedReader().use { it.readUpTo(MAX_CHARS) }
 
                 code == TOO_MANY_REQUESTS || code >= HttpURLConnection.HTTP_INTERNAL_ERROR ->
                     throw IOException("HTTP $code")
@@ -73,7 +73,7 @@ class UrlConnectionGet @Inject constructor() : HttpGet {
 
     private companion object {
         const val TIMEOUT_MS = 10_000
-        const val MAX_BYTES = 2_000_000
+        const val MAX_CHARS = 2_000_000
         const val ATTEMPTS = 2
         const val RETRY_PAUSE_MS = 800L
         const val TOO_MANY_REQUESTS = 429

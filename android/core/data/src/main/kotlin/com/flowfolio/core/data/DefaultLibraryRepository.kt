@@ -282,11 +282,15 @@ class DefaultLibraryRepository @Inject constructor(
 
     override fun finishedEpub(bookId: String): File? = flow.finishedEpub(bookId)
 
-    override suspend fun deleteFromStorage(bookId: String) {
+    override suspend fun deleteFromStorage(bookId: String): Boolean {
         val book = withContext(io) { dao.get(bookId) }
-        if (book?.storageMode == StorageMode.LINK.name) withContext(io) { source.deleteFile(book.location) }
-        delete(bookId)
+        val gone = book?.storageMode != StorageMode.LINK.name || withContext(io) { erase(book.location) }
+        if (gone) delete(bookId)
+        return gone
     }
+
+    /** Deletes the file at [uri]; true as well when there is none left to delete. */
+    private fun erase(uri: String): Boolean = source.deleteFile(uri) || source.open(uri)?.use { true } != true
 
     override suspend fun rename(bookId: String, title: String) = withContext(io) {
         require(title.isNotBlank()) { "title is blank" }

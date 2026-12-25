@@ -323,25 +323,7 @@ private fun ToolDetail(tool: PdfTool, state: ToolsState, vm: ToolsViewModel, mod
 
         if (state.results.isNotEmpty()) {
             SectionLabel(stringResource(R.string.tools_result))
-            var previewing by remember { mutableStateOf<java.io.File?>(null) }
-            state.results.take(MAX_LISTED).forEach { f ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-                    val size = sizeOf(f.length())
-                    val was = state.before[f]?.let {
-                        "\n" + stringResource(R.string.tools_was, sizeOf(it), saved(it, f.length()))
-                    }
-                    Text(
-                        "${f.name}  ·  $size${was.orEmpty()}",
-                        style = FlowFolioType.body.copy(color = p.ink),
-                        modifier = Modifier.weight(1f)
-                    )
-                    FlowFolioChip(stringResource(R.string.tools_preview), false, { previewing = f })
-                }
-            }
-            previewing?.let { ResultPreview(it) { previewing = null } }
-            if (state.results.size > MAX_LISTED) {
-                Text("+ ${state.results.size - MAX_LISTED}", style = FlowFolioType.rowDetail.copy(color = p.ink2))
-            }
+            ResultFiles(tool, state.results, state.before)
             Spacer(Modifier.height(10.dp))
             if (state.results.size == 1) {
                 val f = state.results.first()
@@ -505,5 +487,3 @@ internal fun sizeOf(bytes: Long): String = when {
     bytes >= 1 shl 10 -> "%.0f KB".format(bytes / 1024.0)
     else -> "$bytes B"
 }
-
-private const val MAX_LISTED = 6

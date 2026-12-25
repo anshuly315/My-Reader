@@ -73,6 +73,7 @@ import com.flowfolio.core.designsystem.DialogField
 import com.flowfolio.core.designsystem.DialogSwatches
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioAlertDialog
+import com.flowfolio.core.designsystem.FlowFolioButton
 import com.flowfolio.core.designsystem.FlowFolioCard
 import com.flowfolio.core.designsystem.FlowFolioDialog
 import com.flowfolio.core.designsystem.FlowFolioGlyph
@@ -216,7 +217,7 @@ private fun ShelfEditDialogs(
     when (val e = edit) {
         null -> Unit
 
-        is ShelfEdit.AddBooks -> AddBooksDialog(e.shelf, state.books, onConfirm = {
+        is ShelfEdit.AddBooks -> AddBooksSheet(e.shelf, state.books, onConfirm = {
             viewModel.addBooks(e.shelf.id, it)
             onDone()
         }, onDismiss = onDone)
@@ -296,14 +297,14 @@ internal fun ShelfNameColourDialog(
     onConfirm: (String, ShelfColor?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var colour by remember { mutableStateOf(initialColour) }
+    var name by rememberSaveable { mutableStateOf(initialName) }
+    var colour by rememberSaveable { mutableStateOf(initialColour) }
     val dark = FlowFolio.palette.dark
     FlowFolioDialog(
         onDismissRequest = onDismiss,
         title = title,
         glyph = Glyph.Shelves,
-        field = DialogField(name, { name = it }, stringResource(R.string.shelf_name_hint)),
+        field = DialogField(name, { name = it.take(MAX_NAME) }, stringResource(R.string.shelf_name_hint)),
         swatches = initialColour?.let {
             DialogSwatches(
                 ShelfColor.entries.map { it.tint(dark) },
@@ -579,7 +580,11 @@ private fun ShelfCardView(
                     ShelfCardMenu(card, menu, actions) { menu = false }
                 }
             }
-            Fan(card.books.take(FAN_SIZE), if (wide) FAN_HEIGHT_WIDE else FAN_HEIGHT)
+            Fan(
+                card.books.take(FAN_SIZE),
+                if (wide) FAN_HEIGHT_WIDE else FAN_HEIGHT,
+                onAddBooks = { actions.onAddBooks(card.shelf) }.takeIf { menuEnabled }
+            )
             // The Dynamic Flow toggle sits beside the stats: in the title row it left the name a few letters wide
             // on the folded screen ("Comp / uter...", owner 2026-11-12).
             Row(verticalAlignment = Alignment.Bottom) {
@@ -720,27 +725,38 @@ private fun formatCompactReadTime(millis: Long): String {
  * the middle, the outer ones lifted a little; the middle one in front.
  */
 @Composable
-private fun Fan(books: List<Book>, height: androidx.compose.ui.unit.Dp) {
+private fun Fan(books: List<Book>, height: androidx.compose.ui.unit.Dp, onAddBooks: (() -> Unit)?) {
     // As tall as its covers, not a fixed height: on the folded screen the covers came out about 100 dp tall in a
     // 132 dp fan, leaving an empty band in every card (owner, 2026-11-12). [height] is now the most it may take.
     BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 4.dp, end = 10.dp, top = 10.dp, bottom = 12.dp)) {
         val fitted = minOf(maxWidth * FAN_COVER_SHARE, height * COVER_ASPECT) / COVER_ASPECT + FAN_LIFT
-        FanCovers(books, minOf(height, fitted))
+        FanCovers(books, minOf(height, fitted), onAddBooks)
     }
 }
 
 @Composable
-private fun FanCovers(books: List<Book>, height: androidx.compose.ui.unit.Dp) {
+private fun FanCovers(books: List<Book>, height: androidx.compose.ui.unit.Dp, onAddBooks: (() -> Unit)?) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
         val n = books.size
         if (n == 0) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 ShelfPlank()
-                Text(
-                    stringResource(R.string.shelf_empty),
-                    style = FlowFolioType.rowDetail.copy(color = FlowFolio.palette.ink2),
-                    modifier = Modifier.padding(top = 14.dp)
-                )
+                if (onAddBooks != null) {
+                    FlowFolioButton(
+                        stringResource(R.string.action_add_books),
+                        onAddBooks,
+                        Modifier.padding(top = 14.dp),
+                        style = ButtonStyle.SOFT,
+                        small = true,
+                        icon = Glyph.Add
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.shelf_empty),
+                        style = FlowFolioType.rowDetail.copy(color = FlowFolio.palette.ink2),
+                        modifier = Modifier.padding(top = 14.dp)
+                    )
+                }
             }
             return@BoxWithConstraints
         }

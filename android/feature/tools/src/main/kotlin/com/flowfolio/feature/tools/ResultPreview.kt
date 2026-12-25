@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
 
 private const val PAGE_PX = 1000
 private val TEXT_TYPES = setOf("txt", "md", "json", "csv", "html", "xml")
-private val PICTURE_TYPES = setOf("png", "jpg", "jpeg", "webp")
+internal val PICTURE_TYPES = setOf("png", "jpg", "jpeg", "webp")
 
 /** A tool's result shown before it is saved: PDF pages, a picture or plain text, scrolling. */
 @Composable

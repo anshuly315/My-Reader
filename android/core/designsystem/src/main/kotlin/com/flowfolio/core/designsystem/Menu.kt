@@ -127,4 +127,6 @@ fun FlowFolioMenuDivider() {
 }
 
 private val MENU_MIN_WIDTH = 220.dp
-private val MENU_SHADOW = 18.dp
+
+/** The most a popup has room for: Android cuts a deeper shadow off along a straight line. */
+private val MENU_SHADOW = 8.dp

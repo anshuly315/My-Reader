@@ -1,10 +1,12 @@
 package com.flowfolio.feature.library
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,14 +35,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.flowfolio.core.designsystem.FlatCover
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioAlertDialog
+import com.flowfolio.core.designsystem.FlowFolioButton
 import com.flowfolio.core.designsystem.FlowFolioGlyph
+import com.flowfolio.core.designsystem.FlowFolioSheet
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
+import com.flowfolio.core.designsystem.Scene
+import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.rememberSearchKeyboard
 import com.flowfolio.core.model.Book
 import com.flowfolio.core.model.Shelf
@@ -68,45 +75,70 @@ internal fun HoldEntry(label: Int, warn: Boolean = false, glyph: Glyph? = null, 
 
 /**
  * "Add books" to [shelf] (owner, 2026-10-26): every book in the library, searchable, each with a tick; the books
- * already on the shelf are ticked and stay. Done puts the newly ticked ones on the shelf, first.
+ * already on the shelf are ticked and stay. The button puts the newly ticked ones on the shelf, first.
  */
 @Composable
-internal fun AddBooksDialog(shelf: Shelf, books: List<Book>, onConfirm: (List<String>) -> Unit, onDismiss: () -> Unit) {
+internal fun AddBooksSheet(shelf: Shelf, books: List<Book>, onConfirm: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    val p = FlowFolio.palette
     var chosen by rememberSaveable(shelf.id) { mutableStateOf(emptyList<String>()) }
     var query by rememberSaveable { mutableStateOf("") }
     val shown = books.filter { it.matches(query) }
-    FlowFolioAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_books_title, shelf.name)) },
-        text = {
-            Column {
-                if (books.size > SEARCH_FROM) BookSearch(query) { query = it }
-                LazyColumn(Modifier.heightIn(max = LIST_MAX).testTag(LibraryTestTags.ADD_BOOKS_LIST)) {
-                    items(shown, key = { it.id }) { book ->
-                        val already = book.id in shelf.bookIds
-                        PickRow(book, ticked = already || book.id in chosen, enabled = !already) { on ->
-                            chosen = if (on) chosen + book.id else chosen - book.id
-                        }
-                    }
+    val searchable = books.size > SEARCH_FROM
+    FlowFolioSheet(onDismissRequest = onDismiss, title = stringResource(R.string.add_books_title, shelf.name)) {
+        if (searchable) BookSearch(query) { query = it }
+        if (shown.isEmpty()) {
+            Text(
+                stringResource(if (books.isEmpty()) R.string.shelf_no_books else R.string.library_no_match),
+                style = FlowFolioType.body.copy(color = p.ink2),
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
+        }
+        LazyColumn(
+            Modifier
+                .weight(1f, fill = false)
+                // One height while a search narrows the list, so the sheet does not jump under the fingers.
+                .then(if (searchable) Modifier.height(LIST_HEIGHT) else Modifier)
+                .testTag(LibraryTestTags.ADD_BOOKS_LIST)
+        ) {
+            items(shown, key = { it.id }) { book ->
+                val already = book.id in shelf.bookIds
+                PickRow(book, ticked = already || book.id in chosen, enabled = !already) { on ->
+                    chosen = if (on) chosen + book.id else chosen - book.id
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(chosen) }, modifier = Modifier.testTag(LibraryTestTags.ADD_BOOKS_DONE)) {
-                Text(
-                    if (chosen.isEmpty()) {
-                        stringResource(R.string.action_done)
-                    } else {
-                        pluralStringResource(R.plurals.add_books_confirm, chosen.size, chosen.size)
-                    },
-                    style = FlowFolio.title
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), style = FlowFolio.hint) }
         }
+        FlowFolioButton(
+            if (chosen.isEmpty()) {
+                stringResource(R.string.action_done)
+            } else {
+                pluralStringResource(R.plurals.add_books_confirm, chosen.size, chosen.size)
+            },
+            { onConfirm(chosen) },
+            Modifier.fillMaxWidth().padding(top = 14.dp).testTag(LibraryTestTags.ADD_BOOKS_DONE)
+        )
+    }
+}
+
+/** A shelf with nothing on it: a picture, what it is waiting for, and the button that fills it. */
+@Composable
+internal fun EmptyShelf(hasBooks: Boolean, onAddBooks: () -> Unit) = Column(
+    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
+    horizontalAlignment = Alignment.CenterHorizontally
+) {
+    SceneArt(Scene.EMPTY_LIBRARY)
+    Text(
+        stringResource(if (hasBooks) R.string.shelf_empty_body else R.string.shelf_no_books),
+        style = FlowFolioType.prose.copy(color = FlowFolio.palette.ink2),
+        textAlign = TextAlign.Center
     )
+    if (hasBooks) {
+        FlowFolioButton(
+            stringResource(R.string.action_add_books),
+            onAddBooks,
+            Modifier.padding(top = 18.dp).testTag(LibraryTestTags.EMPTY_ADD_BOOKS),
+            icon = Glyph.Add
+        )
+    }
 }
 
 @Composable
@@ -119,12 +151,12 @@ private fun BookSearch(query: String, onQuery: (String) -> Unit) {
         singleLine = true,
         keyboardOptions = searchKeyboard.options,
         keyboardActions = searchKeyboard.actions,
-        placeholder = { Text(stringResource(R.string.search_hint), style = FlowFolio.hint) },
+        placeholder = { Text(stringResource(R.string.add_books_search), style = FlowFolio.hint) },
         shape = RoundedCornerShape(50),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = p.ink,
+            focusedBorderColor = p.accent,
             unfocusedBorderColor = p.edge,
-            cursorColor = p.ink,
+            cursorColor = p.accent,
             focusedTextColor = p.text,
             unfocusedTextColor = p.text
         ),
@@ -135,124 +167,38 @@ private fun BookSearch(query: String, onQuery: (String) -> Unit) {
 /** A book with its little cover, title and author, and a tick. */
 @Composable
 private fun PickRow(book: Book, ticked: Boolean, enabled: Boolean, onToggle: (Boolean) -> Unit) {
+    val p = FlowFolio.palette
     val cover by rememberCover(book)
     Row(
         Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
             .toggleable(ticked, enabled = enabled, role = Role.Checkbox, onValueChange = onToggle)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Checkbox(checked = ticked, onCheckedChange = null, enabled = enabled, colors = tickColors())
-        Box(
-            Modifier
-                .padding(start = 8.dp)
-                .size(PICK_COVER_WIDTH, PICK_COVER_HEIGHT)
-                .clip(RoundedCornerShape(3.dp))
-                .background(FlowFolio.palette.surface2)
-        ) { FlatCover(book.face(cover), Modifier.size(PICK_COVER_WIDTH, PICK_COVER_HEIGHT)) }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        PickCover(book, cover)
+        Column(Modifier.weight(1f)) {
             Text(
                 book.title,
-                style = FlowFolioType.rowLabel.merge(FlowFolio.item),
+                style = FlowFolioType.rowLabel.copy(color = p.ink),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             book.author?.let {
                 Text(
                     it,
-                    style = FlowFolioType.rowDetail.merge(FlowFolio.hint),
+                    style = FlowFolioType.rowDetail.copy(color = p.ink2),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
+        TickMark(ticked, enabled = enabled)
     }
 }
-
-/**
- * "Add to shelf" for the books chosen in select mode (owner, 2026-10-26): tick shelves to put all [count] books on;
- * nothing is taken off any shelf. "New shelf" names one and puts them on it.
- */
-@Composable
-internal fun ShelveBooksDialog(
-    count: Int,
-    shelves: List<Shelf>,
-    onConfirm: (Set<Long>) -> Unit,
-    onNewShelf: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    var chosen by rememberSaveable { mutableStateOf(emptyList<Long>()) }
-    FlowFolioAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(pluralStringResource(R.plurals.shelve_books_title, count, count)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (shelves.isEmpty()) Text(stringResource(R.string.shelf_picker_empty), style = FlowFolio.hint)
-                shelves.forEach { shelf ->
-                    val on = shelf.id in chosen
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .toggleable(on, role = Role.Checkbox) {
-                                chosen =
-                                    if (it) chosen + shelf.id else chosen - shelf.id
-                            }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(checked = on, onCheckedChange = null, colors = tickColors())
-                        Text(shelf.name, style = FlowFolio.item, modifier = Modifier.padding(start = 12.dp))
-                    }
-                }
-                TextButton(onClick = onNewShelf) { Text(stringResource(R.string.shelf_new), style = FlowFolio.title) }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onConfirm(chosen.toSet())
-            }, modifier = Modifier.testTag(LibraryTestTags.SHELVE_BOOKS_DONE)) {
-                Text(stringResource(R.string.action_done), style = FlowFolio.title)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), style = FlowFolio.hint) }
-        }
-    )
-}
-
-/** [ShelveBooksDialog], and naming a new shelf from it; calls [onDone] when either closes. */
-@Composable
-internal fun ShelveBooksFlow(
-    bookIds: List<String>,
-    shelves: List<Shelf>,
-    viewModel: ShelvesViewModel,
-    onDone: () -> Unit
-) {
-    var naming by rememberSaveable { mutableStateOf(false) }
-    if (naming) {
-        ShelfDialog(stringResource(R.string.shelf_new), "", null, onConfirm = { name, color ->
-            viewModel.createWith(name, color, bookIds)
-            onDone()
-        }, onDismiss = onDone)
-    } else {
-        ShelveBooksDialog(bookIds.size, shelves, onConfirm = {
-            viewModel.addToShelves(bookIds, it)
-            onDone()
-        }, onNewShelf = { naming = true }, onDismiss = onDone)
-    }
-}
-
-@Composable
-private fun tickColors() = CheckboxDefaults.colors(
-    checkedColor = FlowFolio.palette.ink,
-    uncheckedColor = FlowFolio.palette.ink2,
-    checkmarkColor = FlowFolio.palette.background,
-    disabledCheckedColor = FlowFolio.palette.ink2
-)
 
 /** With more books than this, the picker offers a search field. */
 private const val SEARCH_FROM = 8
-private val LIST_MAX = 440.dp
-private val PICK_COVER_WIDTH = 30.dp
-private val PICK_COVER_HEIGHT = 42.dp
+private val LIST_HEIGHT = 440.dp

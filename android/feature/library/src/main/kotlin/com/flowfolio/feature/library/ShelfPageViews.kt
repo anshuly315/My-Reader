@@ -108,6 +108,11 @@ internal fun ShelfTiles(
         verticalArrangement = Arrangement.spacedBy(TILE_ROW_GAP)
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.reveal(0)) { header() } }
+        state.toFill(actions)?.let { add ->
+            item(key = EMPTY_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                Box(Modifier.reveal(1)) { EmptyShelf(state.allBooks.isNotEmpty(), add) }
+            }
+        }
         itemsIndexed(state.subfolders, key = { _, f -> f.selectionId }) { i, folder ->
             Box(Modifier.animateItem().reveal(1 + i).fillMaxWidth(), Alignment.TopCenter) {
                 FolderTile(folder, actions.folders)
@@ -152,6 +157,9 @@ internal fun ShelfList(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item { Box(Modifier.reveal(0)) { header() } }
+        state.toFill(actions)?.let { add ->
+            item(key = EMPTY_KEY) { Box(Modifier.reveal(1)) { EmptyShelf(state.allBooks.isNotEmpty(), add) } }
+        }
         itemsIndexed(state.subfolders, key = { _, f -> f.selectionId }) { i, folder ->
             Box(Modifier.animateItem().reveal(1 + i)) { FolderRow(folder, actions.folders) }
         }
@@ -417,3 +425,5 @@ private val ROW_COVER_HEIGHT = 66.dp
 private val TILE_TITLE_SP = 13.sp
 private val TILE_TITLE_LINE = 16.sp
 private val TILE_TITLE_GAP = 10.dp
+
+private const val EMPTY_KEY = "empty"

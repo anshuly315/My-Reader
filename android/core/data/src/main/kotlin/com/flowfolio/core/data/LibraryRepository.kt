@@ -80,8 +80,14 @@ interface LibraryRepository {
     /** The e-book (EPUB) made from a PDF by Dynamic Flow, when it is finished. */
     fun finishedEpub(bookId: String): java.io.File? = null
 
-    /** Removes the book and also deletes its file from the phone for good (the original, when it is read in place). */
-    suspend fun deleteFromStorage(bookId: String) = delete(bookId)
+    /**
+     * Removes the book and also deletes its file from the phone for good (the original, when it is read in place).
+     * False when the file could not be deleted: the book then stays, so the reader knows it is still there.
+     */
+    suspend fun deleteFromStorage(bookId: String): Boolean {
+        delete(bookId)
+        return true
+    }
 
     suspend fun markOpened(bookId: String)
 

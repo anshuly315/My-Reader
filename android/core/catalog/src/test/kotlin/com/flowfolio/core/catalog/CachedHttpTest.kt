@@ -41,6 +41,22 @@ class CachedHttpTest {
     }
 
     @Test
+    fun aBadAnswerIsAskedForAgainTheNextDayAndAGoodOneIsKept() {
+        val month = CachedHttp.DAY * 30
+        val http = CachedHttp(folder.root, month, { clock }, good = { it.decodeToString() == "picture" }) {
+            if (++asked == 1) "error page".toByteArray() else "picture".toByteArray()
+        }
+        assertEquals("error page", http.get("a"))
+        clock += CachedHttp.DAY / 2
+        assertEquals("not asked for twice on one day", "error page", http.get("a"))
+        clock += CachedHttp.DAY
+        assertEquals("picture", http.get("a"))
+        clock += CachedHttp.DAY * 20
+        assertEquals("picture", http.get("a"))
+        assertEquals(2, asked)
+    }
+
+    @Test
     fun onlyTheNewestFilesAreKept() {
         val http = http()
         listOf("a", "b", "c").forEach {

@@ -261,7 +261,14 @@ sealed interface LibraryMessage {
     data object RelinkFailed : LibraryMessage
 
     data class Deleted(val title: String) : LibraryMessage
+
+    /** The files of this many books could not be deleted, so the books stay. */
+    data class NotErased(val books: Int) : LibraryMessage
 }
+
+/** Deletes the books [ids] and their files; the message to show when some files would not go. */
+internal suspend fun LibraryRepository.erase(ids: Collection<String>): LibraryMessage.NotErased? =
+    ids.count { !deleteFromStorage(it) }.takeIf { it > 0 }?.let { LibraryMessage.NotErased(it) }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("TooManyFunctions", "LongParameterList") // one handler per library action
@@ -626,19 +633,21 @@ class LibraryViewModel @Inject constructor(
 
     fun onConfirmDeleteFile(book: Book) = viewModelScope.launch {
         dismissDialog()
-        library.deleteFromStorage(book.id)
-        messageChannel.send(LibraryMessage.Deleted(book.title))
+        messageChannel.send(library.erase(listOf(book.id)) ?: LibraryMessage.Deleted(book.title))
     }
 
     /** Removes every book in the folder [path] and the folders inside it (asked first). */
     fun onRemoveFolder(path: String, eraseFiles: Boolean = false) = viewModelScope.launch {
-        uiState.value.items.map { it.book }.filter { it.isUnder(path) }
-            .forEach { if (eraseFiles) library.deleteFromStorage(it.id) else library.delete(it.id) }
+        remove(uiState.value.items.map { it.book }.filter { it.isUnder(path) }.map { it.id }, eraseFiles)
+    }
+
+    private suspend fun remove(ids: Collection<String>, eraseFiles: Boolean) {
+        if (eraseFiles) library.erase(ids)?.let { messageChannel.send(it) } else ids.forEach { library.delete(it) }
     }
 
     /** Select mode's delete (owner, 2026-12-12): removes the chosen books, or also erases their files. */
     fun deleteChosen(ids: Set<String>, eraseFiles: Boolean = false) = viewModelScope.launch {
-        ids.forEach { if (eraseFiles) library.deleteFromStorage(it) else library.delete(it) }
+        remove(ids, eraseFiles)
     }
 
     /** Pinch on the library's covers saves their size, or the fixed number of columns (owner, 2026-12-12). */

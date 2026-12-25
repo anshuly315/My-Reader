@@ -52,10 +52,15 @@ private val covers = object : LruCache<String, ImageBitmap>(COVER_MEMORY_KB) {
 /** The catalog's server is shared with everyone: a few covers at a time are plenty. */
 private val coverGate = Semaphore(COVERS_AT_ONCE)
 
+/** The size of the picture in [bytes], without drawing it; its sides are -1 when there is none. */
+private fun pictureSize(bytes: ByteArray) = BitmapFactory.Options().apply {
+    inJustDecodeBounds = true
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, this)
+}
+
 /** [bytes] as a picture no bigger than a cover is ever shown: some catalogs send scans of many megapixels. */
 internal fun decodeCover(bytes: ByteArray): Bitmap? {
-    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    val options = pictureSize(bytes)
     options.inSampleSize = coverSample(minOf(options.outWidth, options.outHeight))
     options.inJustDecodeBounds = false
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
@@ -68,8 +73,12 @@ internal fun coverSample(side: Int): Int {
     return sample
 }
 
-/** Covers seldom change, so they stay on the phone for a month. */
-internal fun coverStore(cacheDir: File) = CachedHttp(File(cacheDir, "covers-online"), maxAge = CachedHttp.DAY * MONTH)
+/** Covers seldom change, so they stay on the phone for a month; what is no picture is asked for again the next day. */
+internal fun coverStore(cacheDir: File) = CachedHttp(
+    File(cacheDir, "covers-online"),
+    maxAge = CachedHttp.DAY * MONTH,
+    good = { pictureSize(it).outWidth > 0 }
+)
 
 /**
  * A book from a catalog, drawn like the ones in the library: with a spine and pages. A recording ([square]) is a

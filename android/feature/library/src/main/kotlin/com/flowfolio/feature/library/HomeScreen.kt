@@ -120,7 +120,7 @@ fun HomeScreen(
         state,
         stats,
         reading,
-        rememberMessages(viewModel),
+        rememberMessages(viewModel.messages),
         links,
         LibraryActions(
             onOpen = { item, origin ->

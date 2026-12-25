@@ -45,7 +45,7 @@ class UrlConnectionProbe @Inject constructor() : MediaProbe {
 
     override fun text(address: String): String? = open(address, head = false) { connection ->
         if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-            connection.inputStream.bufferedReader().use { it.readText().take(MAX_BYTES) }
+            connection.inputStream.bufferedReader().use { it.readUpTo(MAX_CHARS) }
         } else {
             null
         }
@@ -68,7 +68,7 @@ class UrlConnectionProbe @Inject constructor() : MediaProbe {
 
     private companion object {
         const val TIMEOUT_MS = 12_000
-        const val MAX_BYTES = 1_500_000
+        const val MAX_CHARS = 1_500_000
 
         /** A browser's name, because a page that only serves its player to browsers has nothing to give us. */
         const val USER_AGENT = "Mozilla/5.0 (Android 15; Mobile) Pagewell"

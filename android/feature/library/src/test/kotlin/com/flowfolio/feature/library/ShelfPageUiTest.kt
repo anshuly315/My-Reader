@@ -2,6 +2,8 @@ package com.flowfolio.feature.library
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -72,6 +74,63 @@ class ShelfPageUiTest {
         compose.onNodeWithTag(LibraryTestTags.row("a")).performTouchInput { swipeLeft() }
         compose.onNodeWithText(res.getString(R.string.action_delete)).performClick()
         assertEquals(item.book, deleted)
+    }
+
+    @Test
+    fun anEmptyShelfOffersToAddBooks() {
+        var asked = 0
+        compose.setContent {
+            FlowFolioTheme {
+                ShelfPageContent(
+                    state = ShelfPageUiState(
+                        loading = false,
+                        shelf = Shelf(1, "Fall Term", emptyList()),
+                        allBooks = listOf(book("a", "Optics"))
+                    ),
+                    onBack = {},
+                    actions = BookRowActions({}, {}, {}, {}, {}, onAddBooks = { asked++ })
+                )
+            }
+        }
+        compose.onNodeWithTag(LibraryTestTags.EMPTY_ADD_BOOKS).performClick()
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun onlyAnEmptyShelfAsksToBeFilled() {
+        val add = {}
+        val shelf = BookRowActions({}, {}, {}, {}, {}, onAddBooks = add)
+        val elsewhere = BookRowActions({}, {}, {}, {}, {})
+        val empty = ShelfPageUiState(loading = false)
+        assertEquals(add, empty.toFill(shelf))
+        assertEquals("a folder or Favourites", null, empty.toFill(elsewhere))
+        assertEquals("while it loads", null, empty.copy(loading = true).toFill(shelf))
+        assertEquals("with a book on it", null, empty.copy(items = listOf(LibraryItem(book("a")))).toFill(shelf))
+    }
+
+    @Test
+    fun theShelfWindowTicksShelvesAndWaitsForDone() {
+        val chosen = androidx.compose.runtime.mutableStateOf(setOf(1L))
+        var done = 0
+        compose.setContent {
+            FlowFolioTheme {
+                ShelfPickerSheet(
+                    title = "Put on shelves",
+                    shelves = listOf(Shelf(1, "Fall Term", listOf("a")), Shelf(2, "Spring Term", emptyList())),
+                    chosen = chosen.value,
+                    onChosen = { chosen.value = it },
+                    onNewShelf = {},
+                    onDone = { done++ },
+                    onDismiss = {}
+                )
+            }
+        }
+        compose.onNodeWithText("Fall Term").assertIsOn().performClick()
+        compose.onNodeWithText("Spring Term").assertIsOff().performClick()
+        assertEquals(setOf(2L), chosen.value)
+        assertEquals(0, done)
+        compose.onNodeWithTag(LibraryTestTags.SHELVES_DONE).performClick()
+        assertEquals(1, done)
     }
 
     @Test
