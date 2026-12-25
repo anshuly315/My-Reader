@@ -53,6 +53,7 @@ import com.flowfolio.feature.reader.layout.ReaderLayout
 import com.flowfolio.feature.reader.layout.Spreads
 import com.flowfolio.feature.reader.layout.chooseLayout
 import com.flowfolio.feature.reader.layout.scrollPlan
+import com.flowfolio.feature.tools.SoundFocus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -890,10 +891,17 @@ class ReaderViewModel @Inject constructor(
 
     private val narratorMutex = kotlinx.coroutines.sync.Mutex()
 
-    /** Audio focus and the headphones: losing either stops the narrator (it never talks over a call). */
-    private val narratorFocus = NarratorAudioFocus(context) {
-        if (_narrating.value) stopNarration()
-    }
+    /**
+     * Audio focus and the headphones: losing either stops the narrator (it never talks over a call). After a call
+     * it reads on from the sentence it was at.
+     */
+    private val narratorFocus = SoundFocus(
+        context,
+        android.media.AudioAttributes.CONTENT_TYPE_MUSIC,
+        going = { _narrating.value },
+        onPause = { if (_narrating.value) hushNarration() },
+        onBack = { startNarration(afterCall = true) }
+    )
     private var voiceLoadJob: Job? = null
     private var pageReadJob: Job? = null
     private var nextPrefetchJob: Job? = null
@@ -908,8 +916,9 @@ class ReaderViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
-        // Every way narration ends (stopped, the book's end, a failure) gives the audio focus back.
-        viewModelScope.launch { _narrating.collect { on -> if (!on) narratorFocus.release() } }
+        // Every way narration ends (stopped, the book's end, a failure) gives the audio focus back; a call only
+        // interrupts it.
+        viewModelScope.launch { _narrating.collect { on -> if (!on && !narratorFocus.away) narratorFocus.release() } }
     }
 
     /** Each page's speech as it was prepared for reading, for the previous and next buttons. */
@@ -922,7 +931,7 @@ class ReaderViewModel @Inject constructor(
         }
 
         override fun pause() {
-            if (_narrating.value) stopNarration()
+            if (_narrating.value || narratorFocus.away) stopNarration()
         }
 
         override fun next() = skipNarration(forward = true)
@@ -1053,7 +1062,7 @@ class ReaderViewModel @Inject constructor(
                     delay(Sleep.untilNextMinute(left))
                 }
                 _sleepTimer.value = SleepTimer()
-                if (_narrating.value) stopNarration()
+                if (_narrating.value || narratorFocus.away) stopNarration()
             }
         }
         // The next page may already be waiting to be read, or held back, for the timer chosen before.
@@ -1116,7 +1125,8 @@ class ReaderViewModel @Inject constructor(
         runCatching { context.startActivity(Narrator.settingsIntent()) }
     }
 
-    private fun startNarration() {
+    /** [afterCall]: going on where a call interrupted, with the service still there from before it. */
+    private fun startNarration(afterCall: Boolean = false) {
         _narratorError.value = null
         if (!narratorFocus.acquire()) {
             _narratorError.value = context.getString(R.string.reader_narrator_no_focus)
@@ -1125,7 +1135,8 @@ class ReaderViewModel @Inject constructor(
         _narrating.value = true
         // Keeps narration going with the app in the background or the phone locked, and shows its players.
         nowPlaying()?.let { NarrationHub.attach(narrationCommands, it) }
-        NarratorService.start(context)
+        // Android may refuse a service started from the background, which is where a call often leaves the app.
+        if (!afterCall) NarratorService.start(context)
         voiceLoadJob?.cancel()
         voiceLoadJob = viewModelScope.launch {
             if (ensureNarratorReady() && _narrating.value) readPage(anchorPage, resumeSegment = true)
@@ -1207,6 +1218,11 @@ class ReaderViewModel @Inject constructor(
         )
 
     private fun stopNarration() {
+        narratorFocus.release()
+        hushNarration()
+    }
+
+    private fun hushNarration() {
         _narrating.value = false
         spokenJob?.cancel()
         spokenMarks.value = emptyList()

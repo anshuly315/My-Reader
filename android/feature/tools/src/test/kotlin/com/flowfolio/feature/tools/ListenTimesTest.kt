@@ -53,6 +53,13 @@ class ListenTimesTest {
     }
 
     @Test
+    fun aCallThatEndsAfterTheSleepTimerLeavesTheBookAsleep() {
+        assertEquals(true, Listening(book, 0, sleepAt = 1_000).sleptBy(1_000))
+        assertEquals(false, Listening(book, 0, sleepAt = 1_000).sleptBy(999))
+        assertEquals(false, Listening(book, 0).sleptBy(5))
+    }
+
+    @Test
     fun aSleepTimerThatRanOutWhilePausedIsOver() {
         val paused = Listening(book, 0, sleepAt = 1_000)
         assertEquals(null, paused.awakeAt(1_000).sleepAt)

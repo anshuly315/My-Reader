@@ -2,16 +2,10 @@
 
 package com.flowfolio.feature.tools
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.PowerManager
-import androidx.core.content.ContextCompat
 import com.flowfolio.core.catalog.AudioBook
 import com.flowfolio.core.catalog.AudioTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -47,8 +41,11 @@ data class Listening(
     val track: AudioTrack get() = book.tracks[index]
     val key: String get() = book.book.key
 
+    /** Whether the sleep timer has run out: a call that ends then does not start the book again. */
+    fun sleptBy(now: Long): Boolean = sleepAt != null && sleepAt <= now
+
     /** Without a sleep timer that ran out while the book was paused: it has nothing left to stop. */
-    fun awakeAt(now: Long): Listening = if (sleepAt != null && sleepAt <= now) copy(sleepAt = null) else this
+    fun awakeAt(now: Long): Listening = if (sleptBy(now)) copy(sleepAt = null) else this
 }
 
 /**
@@ -78,7 +75,16 @@ class ListenPlayer @Inject constructor(
         .apply { setReferenceCounted(false) }
     private var ticking: Job? = null
     private var sinceSaved = 0
-    private val focus = ListenFocus(context) { pause() }
+    private val focus = SoundFocus(
+        context,
+        AudioAttributes.CONTENT_TYPE_SPEECH,
+        going = { going },
+        onPause = ::hush,
+        onBack = { if (_state.value?.sleptBy(now()) == false) resume() }
+    )
+
+    /** Playing, or about to as soon as the chapter has opened. */
+    private val going: Boolean get() = _state.value?.playing == true || (!ready && wanted)
 
     /** Loads [book] at chapter [index], [position] milliseconds in, and plays. */
     fun play(book: AudioBook, index: Int = 0, position: Int = 0) {
@@ -166,7 +172,7 @@ class ListenPlayer @Inject constructor(
     }
 
     fun toggle() {
-        if (_state.value?.playing == true || (!ready && wanted)) pause() else resume()
+        if (going) pause() else resume()
     }
 
     fun resume() {
@@ -193,7 +199,13 @@ class ListenPlayer @Inject constructor(
         failed()
     }
 
+    /** The listener's own pause, which a call that ends does not undo. */
     fun pause() {
+        focus.stay()
+        hush()
+    }
+
+    private fun hush() {
         wanted = false
         if (awake.isHeld) awake.release()
         val p = player ?: return
@@ -316,61 +328,5 @@ class ListenPlayer @Inject constructor(
         /** Nine tenths of a second in milliseconds: the lengths the catalog gives are not exact. */
         private const val MOST_OF_A_SECOND = 900
         private const val CUT_SLACK = 5_000
-    }
-}
-
-/**
- * Good manners with the phone's sound: other players pause for the book, and the book pauses when a call or another
- * player takes over, or when the headphones come out.
- */
-private class ListenFocus(private val context: Context, private val onLost: () -> Unit) {
-    private val audio = context.getSystemService(AudioManager::class.java)
-    private var request: AudioFocusRequest? = null
-    private var listening = false
-
-    private val unplugged = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) onLost()
-        }
-    }
-
-    fun acquire(): Boolean = request != null || take()
-
-    private fun take(): Boolean {
-        val wanted = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            )
-            .setOnAudioFocusChangeListener { change ->
-                if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                    release()
-                    onLost()
-                }
-            }
-            .build()
-        if (audio?.requestAudioFocus(wanted) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return false
-        request = wanted
-        if (!listening) {
-            ContextCompat.registerReceiver(
-                context,
-                unplugged,
-                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-            listening = true
-        }
-        return true
-    }
-
-    fun release() {
-        request?.let { audio?.abandonAudioFocusRequest(it) }
-        request = null
-        if (listening) {
-            runCatching { context.unregisterReceiver(unplugged) }
-            listening = false
-        }
     }
 }
