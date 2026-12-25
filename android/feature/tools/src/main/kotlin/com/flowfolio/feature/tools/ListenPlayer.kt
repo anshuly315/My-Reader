@@ -46,6 +46,9 @@ data class Listening(
 ) {
     val track: AudioTrack get() = book.tracks[index]
     val key: String get() = book.book.key
+
+    /** Without a sleep timer that ran out while the book was paused: it has nothing left to stop. */
+    fun awakeAt(now: Long): Listening = if (sleepAt != null && sleepAt <= now) copy(sleepAt = null) else this
 }
 
 /**
@@ -138,6 +141,7 @@ class ListenPlayer @Inject constructor(
     private fun failed() {
         release()
         focus.release()
+        if (awake.isHeld) awake.release()
         _state.update { it?.copy(playing = false, waiting = false, failed = true) }
     }
 
@@ -180,7 +184,9 @@ class ListenPlayer @Inject constructor(
         p.start()
         // Setting a speed starts a still player, so it is set only once it plays.
         p.playbackParams = p.playbackParams.setSpeed(now.rate)
-        _state.update { it?.copy(playing = true, position = p.currentPosition, jumps = now.jumps + 1) }
+        _state.update {
+            it?.awakeAt(now())?.copy(playing = true, position = p.currentPosition, jumps = now.jumps + 1)
+        }
         if (awake.isHeld) awake.release()
         tick()
     } catch (e: Exception) {
@@ -189,6 +195,7 @@ class ListenPlayer @Inject constructor(
 
     fun pause() {
         wanted = false
+        if (awake.isHeld) awake.release()
         val p = player ?: return
         if (ready && p.isPlaying) p.pause()
         ticking?.cancel()

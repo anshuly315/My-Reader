@@ -12,8 +12,12 @@
     <string name="tools_save">Save</string>
     <string name="tools_save_all">Save all to a folder</string>
     <string name="tools_result">Done</string>
-    <string name="tools_pages_hint">Pages, for example 1-3, 5, 8-</string>
-    <string name="tools_no_files">Nothing chosen yet.</string>
+    <string name="tools_pages_hint">For example 1-3, 5, 8-</string>
+    <string name="tools_label_file">File</string>
+    <string name="tools_label_files">Files</string>
+    <string name="tools_label_pictures">Pictures</string>
+    <string name="tools_label_pages">Pages</string>
+    <string name="tools_choose_other">Choose another PDF</string>
     <string name="tools_remove">Remove</string>
     <string name="tools_up">Move up</string>
     <string name="tools_down">Move down</string>
@@ -163,6 +167,10 @@
     <string name="tools_no_preview">This kind of file has no preview here. Save it to open it in another app.</string>
     <string name="tools_recent">Recently used</string>
     <string name="tools_all">All tools</string>
+    <string name="tools_kind_pages">Pages</string>
+    <string name="tools_kind_shape">Layout</string>
+    <string name="tools_kind_file">Size, password and details</string>
+    <string name="tools_kind_check">Pictures and comparing</string>
     <string name="opt_if_needed">If the target is still too big</string>
     <string name="opt_keep_text">Keep text selectable</string>
     <string name="opt_allow_pictures">Pictures if needed</string>

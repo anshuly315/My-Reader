@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -36,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,7 +76,7 @@ fun PdfToolsScreen(onOpenAi: () -> Unit, viewModel: ToolsViewModel = hiltViewMod
     val chrome = LocalChromePadding.current
     Box(Modifier.fillMaxSize().chromeStart().pinchToResize(prefs.view, prefs.onView)) {
         Column(
-            Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()).padding(horizontal = 18.dp)
+            Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()).padding(horizontal = 22.dp)
         ) {
             ToolsHeader(
                 title = if (tool == null) stringResource(R.string.tools_title) else stringResource(tool.title),
@@ -112,19 +110,23 @@ fun PdfToolsScreen(onOpenAi: () -> Unit, viewModel: ToolsViewModel = hiltViewMod
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        bottom =
-                            chrome.calculateBottomPadding() + 24.dp
+                        top = 8.dp,
+                        bottom = chrome.calculateBottomPadding() + 24.dp
                     )
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) { AiCard(ai.preset.label, ai.ready, onOpenAi) }
                     val shown = recent.filter { it.name !in prefs.hidden }
                     if (shown.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) { RecentTools(shown) { viewModel.open(it) } }
-                        item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel(stringResource(R.string.tools_all)) }
                     }
-                    items(
-                        prefs.ordered.filter { it.name !in prefs.hidden }
-                    ) { t -> ToolCard(t, prefs.view) { viewModel.open(t) } }
+                    prefs.groups.forEach { (kind, tools) ->
+                        if (kind != null || shown.isNotEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                SectionLabel(stringResource(kind?.title ?: R.string.tools_all))
+                            }
+                        }
+                        items(tools) { t -> ToolCard(t, prefs.view) { viewModel.open(t) } }
+                    }
                 }
             } else {
                 ToolDetail(tool, state, viewModel, Modifier.weight(1f))
@@ -260,65 +262,31 @@ private fun ToolDetail(tool: PdfTool, state: ToolsState, vm: ToolsViewModel, mod
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = chrome.calculateBottomPadding() + 32.dp)) {
         SectionLabel(
-            if (tool.input ==
-                ToolInput.IMAGES
-            ) {
-                stringResource(R.string.tools_choose_images)
-            } else {
-                stringResource(R.string.tools_choose_pdf)
-            }
+            stringResource(
+                when (tool.input) {
+                    ToolInput.IMAGES -> R.string.tools_label_pictures
+                    ToolInput.MANY_PDF, ToolInput.PDF_AND_IMAGE -> R.string.tools_label_files
+                    else -> R.string.tools_label_file
+                }
+            )
         )
-        if (state.files.isEmpty() && tool.input != ToolInput.NONE) {
-            Text(stringResource(R.string.tools_no_files), style = FlowFolioType.body.copy(color = p.ink2))
-        }
-        state.files.forEachIndexed { i, f ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    f.name,
-                    style = FlowFolioType.body.copy(color = p.ink),
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                if (tool.usesOrder && state.files.size > 1) {
-                    FlowFolioIconButton(onClick = {
-                        vm.moveFile(i, -1)
-                    }, size = 32.dp, ghost = true, tooltip = stringResource(R.string.tools_up)) {
-                        FlowFolioGlyph(
-                            Glyph.Back,
-                            null,
-                            color = p.ink2,
-                            size = 18.dp,
-                            modifier = Modifier.size(18.dp).rotateUp()
-                        )
-                    }
-                    FlowFolioIconButton(onClick = {
-                        vm.moveFile(i, 1)
-                    }, size = 32.dp, ghost = true, tooltip = stringResource(R.string.tools_down)) {
-                        FlowFolioGlyph(
-                            Glyph.Back,
-                            null,
-                            color = p.ink2,
-                            size = 18.dp,
-                            modifier = Modifier.size(18.dp).rotateDown()
-                        )
-                    }
-                }
-                FlowFolioIconButton(onClick = {
-                    vm.removeFile(i)
-                }, size = 32.dp, ghost = true, tooltip = stringResource(R.string.tools_remove)) {
-                    FlowFolioGlyph(Glyph.Close, null, color = p.ink2, size = 18.dp)
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
+        ChosenFiles(tool, state.files, vm)
+        if (state.files.isNotEmpty()) Spacer(Modifier.height(10.dp))
         if (tool.input != ToolInput.NONE) {
             FlowFolioButton(
                 text = when (tool.input) {
-                    ToolInput.ONE_PDF -> stringResource(R.string.tools_choose_pdf)
+                    ToolInput.ONE_PDF -> stringResource(
+                        if (state.files.isEmpty()) R.string.tools_choose_pdf else R.string.tools_choose_other
+                    )
+
                     ToolInput.MANY_PDF -> stringResource(R.string.tools_choose_pdfs)
+
                     ToolInput.IMAGES -> stringResource(R.string.tools_choose_images)
+
                     ToolInput.BOOK -> stringResource(R.string.tools_choose_book)
+
                     ToolInput.PDF_AND_IMAGE -> stringResource(R.string.tools_choose_pdf_image)
+
                     ToolInput.NONE -> ""
                 },
                 onClick = {
@@ -343,7 +311,9 @@ private fun ToolDetail(tool: PdfTool, state: ToolsState, vm: ToolsViewModel, mod
             text = if (state.running) stringResource(R.string.tools_running) else stringResource(R.string.tools_run),
             onClick = vm::run,
             enabled = (state.files.isNotEmpty() || tool.input == ToolInput.NONE) && !state.running,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            // Once there is a result, saving it is what comes next.
+            style = if (state.results.isEmpty()) ButtonStyle.PRIMARY else ButtonStyle.SOFT
         )
 
         state.message?.let {
@@ -402,7 +372,7 @@ private fun ToolDetail(tool: PdfTool, state: ToolsState, vm: ToolsViewModel, mod
 @Composable
 private fun Options(tool: PdfTool, o: ToolOptions, vm: ToolsViewModel) {
     if (tool.usesPages) {
-        SectionLabel(stringResource(R.string.tools_pages_hint))
+        SectionLabel(stringResource(R.string.tools_label_pages))
         ToolField(stringResource(R.string.tools_pages_hint), o.pages, { v ->
             vm.options { it.copy(pages = v) }
         }, supporting = stringResource(R.string.opt_all_pages))
@@ -530,12 +500,7 @@ private val CompressMode.help: Int
         CompressMode.CUSTOM -> R.string.compress_custom_help
     }
 
-/** The back chevron turned to point up or down. */
-private fun Modifier.rotateUp(): Modifier = rotate(90f)
-
-private fun Modifier.rotateDown(): Modifier = rotate(-90f)
-
-private fun sizeOf(bytes: Long): String = when {
+internal fun sizeOf(bytes: Long): String = when {
     bytes >= 1 shl 20 -> "%.1f MB".format(bytes / 1048576.0)
     bytes >= 1 shl 10 -> "%.0f KB".format(bytes / 1024.0)
     else -> "$bytes B"

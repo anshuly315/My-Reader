@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaSession
@@ -99,7 +98,7 @@ class ListenService : Service() {
             val bitmap = withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = coverStore(cacheDir).bytes(now.book.book.coverUrl ?: error("no cover"))
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    decodeCover(bytes)
                 }.getOrNull()
             } ?: return@launch
             if (player.state.value?.key != now.key) return@launch

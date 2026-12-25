@@ -6,6 +6,14 @@ import com.flowfolio.core.designsystem.Glyph
 /** What a tool takes in. */
 enum class ToolInput { ONE_PDF, MANY_PDF, IMAGES, BOOK, NONE, PDF_AND_IMAGE }
 
+/** What a tool is for: the headings its page groups the tools under. */
+enum class ToolKind(@StringRes val title: Int) {
+    PAGES(R.string.tools_kind_pages),
+    FILE(R.string.tools_kind_file),
+    SHAPE(R.string.tools_kind_shape),
+    CHECK(R.string.tools_kind_check)
+}
+
 /** The PDF tools, after Stirling-PDF's, that run on the phone. */
 enum class PdfTool(
     @StringRes val title: Int,
@@ -33,6 +41,15 @@ enum class PdfTool(
     SPLIT_BOOKMARKS(R.string.tool_split_bookmarks, R.string.tool_split_bookmarks_sub, Glyph.CutLine),
     REMOVE_ANNOTATIONS(R.string.tool_remove_annotations, R.string.tool_remove_annotations_sub, Glyph.Eraser),
     COMPARE(R.string.tool_compare, R.string.tool_compare_sub, Glyph.Compare, ToolInput.MANY_PDF);
+
+    /** The heading it is found under. */
+    val kind: ToolKind
+        get() = when (this) {
+            MERGE, SPLIT, EXTRACT, REMOVE, ROTATE, REORDER, BLANK_PAGES, SPLIT_BOOKMARKS -> ToolKind.PAGES
+            COMPRESS, PROTECT, UNLOCK, METADATA, FLATTEN, REMOVE_ANNOTATIONS -> ToolKind.FILE
+            CROP, SCALE_A4, N_UP, BOOKLET -> ToolKind.SHAPE
+            PDF_TO_IMAGES, COMPARE -> ToolKind.CHECK
+        }
 
     /** Whether the order of the chosen files changes the result. */
     val usesOrder: Boolean get() = this == MERGE || this == COMPARE

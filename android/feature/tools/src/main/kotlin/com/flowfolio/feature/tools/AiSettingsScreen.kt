@@ -61,7 +61,7 @@ fun AiSettingsScreen(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltVi
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(top = insets.calculateTopPadding())
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = 22.dp)
                 .padding(bottom = chrome.calculateBottomPadding() + 32.dp)
         ) {
             ToolsHeader(

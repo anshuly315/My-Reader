@@ -276,9 +276,7 @@ class ToolsViewModel @Inject constructor(
         val file = _state.value.results.firstOrNull() ?: return
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openOutputStream(uri)!!.use { o -> file.inputStream().use { it.copyTo(o) } }
-                }.isSuccess
+                runCatching { context.contentResolver.replace(uri, file) }.isSuccess
             }
             _state.update { it.copy(message = if (ok) "Saved." else "Could not save the file.", failed = !ok) }
         }
@@ -296,9 +294,7 @@ class ToolsViewModel @Inject constructor(
                     )
                     files.forEach { f ->
                         val doc = DocumentsContract.createDocument(context.contentResolver, parent, mimeOf(f), f.name)!!
-                        context.contentResolver.openOutputStream(doc)!!.use { o ->
-                            f.inputStream().use { it.copyTo(o) }
-                        }
+                        context.contentResolver.replace(doc, f)
                     }
                 }.isSuccess
             }

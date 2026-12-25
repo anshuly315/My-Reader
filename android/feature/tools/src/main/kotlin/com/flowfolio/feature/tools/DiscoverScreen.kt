@@ -69,7 +69,7 @@ fun DiscoverScreen(onBack: () -> Unit, viewModel: DiscoverViewModel = hiltViewMo
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val chrome = LocalChromePadding.current
     Box(Modifier.fillMaxSize().chromeStart()) {
-        Column(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()).padding(horizontal = 18.dp)) {
+        Column(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()).padding(horizontal = SIDE)) {
             ToolsHeader(
                 stringResource(R.string.discover_title),
                 state.path.lastOrNull()?.title ?: stringResource(R.string.discover_sub),
@@ -99,7 +99,7 @@ fun DiscoverScreen(onBack: () -> Unit, viewModel: DiscoverViewModel = hiltViewMo
             ) {
                 if (state.canSearch && state.path.isEmpty()) {
                     item(key = "categories") {
-                        CategoryRow(state.query) {
+                        CategoryRow(state.query, SIDE) {
                             viewModel.query(it.search)
                             viewModel.search()
                         }
@@ -295,3 +295,6 @@ private fun BookRow(book: CatalogBook, busy: Boolean, percent: Int?, added: Bool
         }
     }
 }
+
+/** The page's side margin. */
+private val SIDE = 18.dp

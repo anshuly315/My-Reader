@@ -150,7 +150,8 @@ internal fun RecommendedBooks(
     onBook: (CatalogBook) -> Unit
 ) {
     Column(modifier.fillMaxWidth()) {
-        val names = state.shelves.map { stringResource(it.label) }.joinToString(" · ")
+        // Two kinds fit the line; a third only trailed off.
+        val names = state.shelves.take(KINDS_NAMED).map { stringResource(it.label) }.joinToString(" · ")
         SectionHeading(
             stringResource(R.string.recommended_title),
             Modifier.padding(horizontal = gutter),
@@ -169,3 +170,5 @@ internal fun RecommendedBooks(
 }
 
 private const val WAITING = 4
+
+private const val KINDS_NAMED = 2

@@ -22,10 +22,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioType
+import com.flowfolio.core.designsystem.bleed
 
 /**
  * A kind of book with a picture of its own. [search] is what a tap looks for: the catalogs file their books in
@@ -67,12 +69,12 @@ internal enum class Category(
     }
 }
 
-/** The kinds of book as round pictures, scrolling sideways; a tap picks one. */
+/** The kinds of book as round pictures, scrolling sideways past the page's [side] margins; a tap picks one. */
 @Composable
-internal fun CategoryRow(query: String, onPick: (Category) -> Unit) {
+internal fun CategoryRow(query: String, side: Dp, onPick: (Category) -> Unit) {
     val p = FlowFolio.palette
     Row(
-        Modifier.horizontalScroll(rememberScrollState()),
+        Modifier.bleed(side).horizontalScroll(rememberScrollState()).padding(horizontal = side - PICTURE_IN),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Category.entries.forEach { c ->
@@ -81,7 +83,7 @@ internal fun CategoryRow(query: String, onPick: (Category) -> Unit) {
                 Modifier
                     .clip(RoundedCornerShape(16.dp))
                     .selectable(chosen, role = Role.Button) { onPick(c) }
-                    .padding(6.dp),
+                    .padding(PICTURE_IN),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -101,3 +103,5 @@ internal fun CategoryRow(query: String, onPick: (Category) -> Unit) {
         }
     }
 }
+
+private val PICTURE_IN = 6.dp

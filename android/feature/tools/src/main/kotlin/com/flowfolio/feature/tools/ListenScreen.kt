@@ -65,6 +65,7 @@ import com.flowfolio.core.designsystem.OnTabTap
 import com.flowfolio.core.designsystem.Picture
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
 import com.flowfolio.core.designsystem.SectionHeading
+import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.pressFeel
 import com.flowfolio.core.designsystem.reveal
@@ -211,10 +212,12 @@ private fun HeardRow(recent: List<Heard>, actions: ListenActions, modifier: Modi
                     Modifier
                         .width(HEARD_TILE)
                         .pressFeel()
-                        .clip(RoundedCornerShape(COVER_CORNER))
+                        .card(HEARD_CARD)
+                        .clip(HEARD_CARD)
                         .clickable(role = Role.Button) { actions.onBook(book) }
+                        .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 11.dp)
                 ) {
-                    Box {
+                    Box(Modifier.clip(RoundedCornerShape(COVER_CORNER))) {
                         RemoteCover(book.coverUrl, Modifier.squareShape(), book.title)
                         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(p.scrim))
                         Box(
@@ -305,4 +308,5 @@ private const val ROUTE = "listen"
 private const val SLIDE = 8
 private const val MIN_SHOWN = 0.03f
 private val MINI_ROOM = 72.dp
-private val HEARD_TILE = 132.dp
+private val HEARD_TILE = 146.dp
+private val HEARD_CARD = RoundedCornerShape(16.dp)

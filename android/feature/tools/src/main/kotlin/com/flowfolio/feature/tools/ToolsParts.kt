@@ -46,7 +46,6 @@ internal fun ToolsHeader(
         {
             FlowFolioIconButton(
                 onClick = back,
-                glass = true,
                 modifier = Modifier.padding(end = 14.dp),
                 tooltip = backLabel
             ) {

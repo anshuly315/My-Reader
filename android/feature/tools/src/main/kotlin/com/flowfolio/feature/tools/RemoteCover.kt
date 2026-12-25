@@ -1,5 +1,6 @@
 package com.flowfolio.feature.tools
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.animation.core.Animatable
@@ -51,6 +52,22 @@ private val covers = object : LruCache<String, ImageBitmap>(COVER_MEMORY_KB) {
 /** The catalog's server is shared with everyone: a few covers at a time are plenty. */
 private val coverGate = Semaphore(COVERS_AT_ONCE)
 
+/** [bytes] as a picture no bigger than a cover is ever shown: some catalogs send scans of many megapixels. */
+internal fun decodeCover(bytes: ByteArray): Bitmap? {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    options.inSampleSize = coverSample(minOf(options.outWidth, options.outHeight))
+    options.inJustDecodeBounds = false
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+}
+
+/** By how much to shrink a cover whose shorter side is [side] pixels: halved while it stays at least [COVER_SIDE]. */
+internal fun coverSample(side: Int): Int {
+    var sample = 1
+    while (side / (sample * 2) >= COVER_SIDE) sample *= 2
+    return sample
+}
+
 /** Covers seldom change, so they stay on the phone for a month. */
 internal fun coverStore(cacheDir: File) = CachedHttp(File(cacheDir, "covers-online"), maxAge = CachedHttp.DAY * MONTH)
 
@@ -83,7 +100,7 @@ internal fun RemoteCover(url: String?, modifier: Modifier, title: String = "") {
             withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = coverStore(cacheDir).bytes(url)
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                    decodeCover(bytes)?.asImageBitmap()
                 }.getOrNull()?.also { covers.put(url, it) }
             }
         }
@@ -115,4 +132,7 @@ internal fun RemoteCover(url: String?, modifier: Modifier, title: String = "") {
 private const val COVER_MEMORY_KB = 24 * 1024
 private const val PIXELS_PER_KB = 256
 private const val COVERS_AT_ONCE = 4
+
+/** Sharp for the largest cover shown, a book's own page on a phone with three pixels to the dp. */
+private const val COVER_SIDE = 640
 private const val MONTH = 30L

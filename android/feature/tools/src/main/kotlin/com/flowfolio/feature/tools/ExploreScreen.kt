@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -49,7 +48,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowfolio.core.catalog.CatalogBook
@@ -73,6 +71,7 @@ import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.pressFeel
 import com.flowfolio.core.designsystem.reveal
+import com.flowfolio.core.model.shortTitle
 
 /** Explore, a tab of its own: free classics as rows of covers, with a search and a page for each book. */
 @Composable
@@ -177,8 +176,8 @@ private fun ExploreFirst(
         }
         item(key = "kinds") {
             val names = Category.entries.associateWith { stringResource(it.label) }
-            Box(Modifier.padding(horizontal = 12.dp).reveal(1)) {
-                CategoryRow("") { actions.onListing(it.listing(names.getValue(it))) }
+            Box(Modifier.padding(horizontal = GUTTER).reveal(1)) {
+                CategoryRow("", GUTTER) { actions.onListing(it.listing(names.getValue(it))) }
             }
         }
         items(ExploreShelf.rows, key = { it.name }) { shelf ->
@@ -243,7 +242,7 @@ internal fun CoverTile(book: CatalogBook, onOpen: (CatalogBook) -> Unit, modifie
     TileCard(modifier.pressFeel(), { onOpen(book) }) {
         OnlineBook(book, square = square)
         Text(
-            book.title,
+            shortTitle(book.title),
             style = FlowFolioType.tileTitle.copy(color = p.ink),
             minLines = 2,
             maxLines = 2,
