@@ -1,5 +1,6 @@
 import java.net.URI
 import java.security.MessageDigest
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.flowfolio.android.application)
@@ -63,29 +64,21 @@ android {
     // them, and R8 drops the classes that would read them.
     packaging { resources { excludes += "/org/bouncycastle/pqc/**" } }
 
-    // ADR-0036: one fixed key for the dev builds the owner sideloads, so each APK updates the last in place. It lives
-    // outside the repo (`flowfolio.devSigning.*` in ~/.gradle/gradle.properties); without it (CI, other machines)
-    // debug builds keep the SDK's own debug key.
-    val devStore = providers.gradleProperty("flowfolio.devSigning.storeFile").orNull
-    // Cloud builds have no ~/.gradle/gradle.properties, so they sign with the personal sideload key kept beside the
-    // app (reader-dev.jks): every cloud APK then updates the last one in place instead of being a "different app".
-    val sharedKey = file("reader-dev.jks").takeIf { it.exists() }
-    val devSigning = when {
-        devStore != null -> signingConfigs.create("dev") {
-            storeFile = file(devStore)
-            storePassword = providers.gradleProperty("flowfolio.devSigning.storePassword").get()
-            keyAlias = providers.gradleProperty("flowfolio.devSigning.keyAlias").get()
-            keyPassword = providers.gradleProperty("flowfolio.devSigning.keyPassword").get()
+    // ADR-0064: the sideloaded builds have a private key, kept outside this public repository in the owner's
+    // `pagewell-signing` folder (or where `-Ppagewell.signing` points), so each APK updates the last in place and nobody
+    // else can make one that does. Without it (CI, other machines) builds keep the SDK's own debug key, and cannot
+    // update an installed app. An app that still has the older public key needs `tools/release/sign_rotated.py` once.
+    val signingFile = providers.gradleProperty("pagewell.signing").orElse(
+        providers.systemProperty("user.home").map { "$it/pagewell-signing/keystore.properties" }
+    ).map(::File).get().takeIf { it.isFile }
+    val devSigning = signingFile?.let { settings ->
+        val own = Properties().apply { settings.inputStream().use(::load) }
+        signingConfigs.create("dev") {
+            storeFile = settings.resolveSibling(own.getProperty("storeFile"))
+            storePassword = own.getProperty("storePassword")
+            keyAlias = own.getProperty("keyAlias")
+            keyPassword = own.getProperty("keyPassword")
         }
-
-        sharedKey != null -> signingConfigs.create("dev") {
-            storeFile = sharedKey
-            storePassword = "readerdev"
-            keyAlias = "reader"
-            keyPassword = "readerdev"
-        }
-
-        else -> null
     }
 
     // ADR-0042: the release key, also outside the repo (`flowfolio.releaseSigning.*`). Without it a release build

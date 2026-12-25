@@ -18,9 +18,9 @@ echo "Building $name as build $code (published now: $last)"
   :app:assembleEssentialSideload -Pflowfolio.abis=arm64-v8a "-Pflowfolio.versionCode=$code"
 mkdir -p build/updates
 out="build/updates/pagewell-$name-$code.apk"
-cp app/build/outputs/apk/essential/sideload/app-essential-sideload.apk "$out"
+# Signed with the private key and the record that the old public one handed over to it (ADR-0064): this is what lets
+# it install over every Pagewell out there.
+python -I ../tools/release/sign_rotated.py app/build/outputs/apk/essential/sideload/app-essential-sideload.apk "$out"
 tools_dir=$(ls -d "${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}"/build-tools/*/ | tail -1)
 "${tools_dir}aapt2.exe" dump badging "$out" | head -1
-"${tools_dir}apksigner.bat" verify --print-certs "$out" | grep -i "SHA-256" | head -1 | grep -qi "b8f2706f" \
-  || { echo "Wrong signing key: this file would not update the installed app." >&2; exit 1; }
 echo "Built $out"

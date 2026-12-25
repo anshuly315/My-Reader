@@ -1,5 +1,7 @@
 # Builds the reader app's debug APK in the cloud so nothing has to be installed locally.
 # Run it from the Actions tab (Build APK -> Run workflow); the APK appears under "Artifacts" on the finished run.
+# The app's private signing key is not here (ADR-0064), so this APK is for trying out: it cannot update an installed
+# Pagewell, and is not published.
 name: Build APK
 
 # Started by hand only (owner, 2026-12-23): the app is built and published from the project's own computer with
@@ -8,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -37,28 +39,11 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370" "cmake;4.1.2" >/dev/null
       - name: Unit tests of the new modules
         run: ./gradlew :core:ai:testDebugUnitTest :core:pdftools:testDebugUnitTest --no-daemon
-      # The sideload key can come from the READER_DEV_KEYSTORE secret (base64 of reader-dev.jks). It is used only if
-      # it decodes to the same key (SHA-256 B8:F2:70:6F...); otherwise the build keeps the committed copy and warns,
-      # so a bad secret can never produce an APK that would not update the installed app.
-      - name: Restore the signing key from the secret
-        env:
-          KEYSTORE: ${{ secrets.READER_DEV_KEYSTORE }}
-        run: |
-          if [ -z "$KEYSTORE" ]; then echo "::warning::READER_DEV_KEYSTORE is not set; using the committed key."; exit 0; fi
-          if printf '%s' "$KEYSTORE" | tr -d ' \r\n\t' | base64 -d > /tmp/key.jks 2>/dev/null \
-            && keytool -list -keystore /tmp/key.jks -storepass readerdev 2>/dev/null | grep -q 'B8:F2:70:6F'; then
-            mv /tmp/key.jks app/reader-dev.jks
-            echo "Signing key from the secret matches."
-          else
-            echo "::warning::READER_DEV_KEYSTORE is set but is not the base64 of reader-dev.jks; using the committed key."
-          fi
       - name: Build the APK
         run: |
           # Every cloud build gets a higher number, so the app can tell that a newer one exists (ADR-0062).
           base=$(sed -n 's/^flowfolio.versionCode=//p' gradle.properties)
-          name=$(sed -n 's/^flowfolio.versionName=//p' gradle.properties)
           code=$((base + GITHUB_RUN_NUMBER))
-          echo "APK_NAME=pagewell-$name-$code.apk" >> "$GITHUB_ENV"
           ./gradlew :app:assembleEssentialSideload -Pflowfolio.abis=arm64-v8a -Pflowfolio.versionCode=$code --no-daemon
       # Shown on the run's page, so a change in the app's size is seen without downloading it.
       - name: Report the APK's size
@@ -86,21 +71,6 @@ jobs:
           path: android/app/build/**/essentialSideload/**/mapping.txt
           if-no-files-found: warn
           retention-days: 90
-      # A release serves the APK itself, so it downloads straight to the phone with no unzipping.
-      # Only from the app's own branch: a run started by hand on another branch must not replace it.
-      - name: Publish the APK to the "latest" release
-        if: github.ref == 'refs/heads/flowfolio-ai-reader'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        working-directory: .
-        run: |
-          apk=$(ls android/app/build/outputs/apk/essential/sideload/*.apk | head -n 1)
-          cp "$apk" "$APK_NAME"
-          # The old name stays too, so existing download links keep working.
-          cp "$apk" my-reader.apk
-          gh release delete latest --cleanup-tag --yes || true
-          gh release create latest "$APK_NAME" my-reader.apk --prerelease --title "Latest build" \
-            --notes "Optimised APK from commit ${GITHUB_SHA::7}. Download $APK_NAME and install it."
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

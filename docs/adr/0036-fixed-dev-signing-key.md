@@ -1,7 +1,8 @@
 # ADR-0036: Sign the sideloaded dev builds with one fixed key, kept out of the repo
 
-- **Status:** Accepted (owner, 2026-10-26: "create a fixed signing key on this PC (kept out of git) and sign every APK
-  with it from now on, so after this one reinstall my phone updates in place")
+- **Status:** Superseded by ADR-0064 (2026-12-25). Accepted before that (owner, 2026-10-26: "create a fixed signing key
+  on this PC (kept out of git) and sign every APK with it from now on, so after this one reinstall my phone updates in
+  place")
 - **Date:** 2026-10-26
 - **Deciders:** product owner, lead engineer
 - **Phase:** 2
