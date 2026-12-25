@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -103,7 +104,7 @@ fun FlowFolioSegmented(
                     .width(with(density) { width.toDp() })
                     .fillMaxHeight()
                     .softShadow(pill, Color.Black.copy(alpha = 0.14f), blur = 3.dp, offsetY = 1.dp)
-                    .background(p.surface, pill)
+                    .background(raised(p), pill)
             )
         }
         Row {
@@ -136,6 +137,9 @@ fun FlowFolioSegmented(
         }
     }
 }
+
+/** The chosen part's fill. Raised means lighter: in the dark the surface is darker than the track and looked sunken. */
+private fun raised(p: Palette) = if (p.dark) lerp(p.surface3, p.ink, RAISED) else p.surface
 
 /**
  * Tabs (`.tabs`, ADR-0052): labels in the third ink over a hairline; the chosen one is in ink with a 2 dp accent
@@ -210,3 +214,4 @@ fun FlowFolioTabs(
 
 /** Light enough to sit on a card, dark enough to show on the page. */
 private const val TRACK_ALPHA = 0.7f
+private const val RAISED = 0.12f

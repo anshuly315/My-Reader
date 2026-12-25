@@ -23,6 +23,15 @@ class SearchSnippetTest {
     }
 
     @Test
+    fun anExcerptIsCutBetweenWordsAndHasSingleSpaces() {
+        val text = "copyrights in economic\n development,  was awarded the Alice prize for outstanding work"
+        val at = text.indexOf("Alice")
+        assertEquals("…was awarded the Alice prize for…", snippet(text, at..at + 4, radius = 18))
+        // A word longer than the room is cut rather than losing the match.
+        assertEquals("…aaaMOBYbbb…", snippet("aaaaaaMOBYbbbbbb", 6..9, radius = 3))
+    }
+
+    @Test
     fun matchesAreCaseBlindAndBlankFindsNothing() {
         assertEquals(2, findMatches("Whale whale", "whale").size)
         assertTrue(findMatches("anything", "  ").isEmpty())

@@ -87,6 +87,7 @@ import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
 import com.flowfolio.core.designsystem.Selection
+import com.flowfolio.core.designsystem.ShelfPlank
 import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.color
@@ -529,8 +530,8 @@ private class ShelfMenu(
 )
 
 /**
- * A shelf card (`.folder`, ADR-0052): a 2 dp border in the shelf's colour, its name on two lines with the Dynamic Flow
- * switch and ⋯ beside it, up to five covers fanned, and its books, annotations, ribbons, words and time read.
+ * A shelf card (`.folder`): paper tinted with the shelf's colour, as on Home, its name on two lines with ⋯ beside it,
+ * up to five covers fanned, and what there is of books, annotations, bookmarks, words and time read.
  */
 @Suppress("LongMethod")
 @OptIn(ExperimentalFoundationApi::class)
@@ -546,12 +547,12 @@ private fun ShelfCardView(
     val p = FlowFolio.palette
     var menu by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(22.dp)
-    val outline = card.shelf.color?.color ?: p.line
+    val tint = card.shelf.color?.color
     Box(
         modifier
             .card(shape)
-            .border(OUTLINE, outline, shape)
             .clip(shape)
+            .then(if (tint != null) Modifier.background(tint.copy(alpha = CARD_ALPHA)) else Modifier)
             .combinedClickable(onClick = { onOpen(card.shelf.id) }, onLongClick = { if (menuEnabled) menu = true })
             .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)
             .testTag(LibraryTestTags.shelf(card.shelf.id))
@@ -672,13 +673,21 @@ private fun ShelfStatsRow(card: ShelfCard, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        ShelfStatItem(Glyph.Library, card.books.size.toString(), R.string.stats_books)
-        ShelfStatItem(Glyph.Highlight, card.annotationsCount.toString(), R.string.stats_annotations)
-        ShelfStatItem(Glyph.Bookmark, card.bookmarksCount.toString(), R.string.stats_bookmarks)
-        ShelfStatItem(Glyph.Translate, card.dictionaryCount.toString(), R.string.stats_words)
-        ShelfStatItem(Glyph.Clock, formatCompactReadTime(card.readTimeMillis), R.string.stats_reading_time)
+        // Only what there is: a row of noughts says nothing about a shelf.
+        shelfCounts(card).forEach { (glyph, count, label) -> ShelfStatItem(glyph, count.toString(), label) }
+        if (card.readTimeMillis >= MINUTE_MS) {
+            ShelfStatItem(Glyph.Clock, formatCompactReadTime(card.readTimeMillis), R.string.stats_reading_time)
+        }
     }
 }
+
+/** What is on [card]'s shelf, without the noughts: books, highlights and notes, bookmarks, words. */
+internal fun shelfCounts(card: ShelfCard): List<Triple<Glyph, Int, Int>> = listOf(
+    Triple(Glyph.Library, card.books.size, R.string.stats_books),
+    Triple(Glyph.Highlight, card.annotationsCount, R.string.stats_annotations),
+    Triple(Glyph.Bookmark, card.bookmarksCount, R.string.stats_bookmarks),
+    Triple(Glyph.Translate, card.dictionaryCount, R.string.stats_words)
+).filter { (_, count, _) -> count > 0 }
 
 @Composable
 private fun ShelfStatItem(glyph: Glyph, value: String, label: Int) {
@@ -725,11 +734,14 @@ private fun FanCovers(books: List<Book>, height: androidx.compose.ui.unit.Dp) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
         val n = books.size
         if (n == 0) {
-            Text(
-                stringResource(R.string.shelf_empty),
-                style = FlowFolioType.body.copy(color = FlowFolio.palette.ink3),
-                modifier = Modifier.align(Alignment.Center)
-            )
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                ShelfPlank()
+                Text(
+                    stringResource(R.string.shelf_empty),
+                    style = FlowFolioType.rowDetail.copy(color = FlowFolio.palette.ink2),
+                    modifier = Modifier.padding(top = 14.dp)
+                )
+            }
             return@BoxWithConstraints
         }
         val coverWidth = minOf(maxWidth * FAN_COVER_SHARE, height * COVER_ASPECT)
@@ -802,4 +814,4 @@ private val FAN_HEIGHT = 132.dp
 /** Room above the covers for the outer ones, lifted as they tilt. */
 private val FAN_LIFT = 8.dp
 private val FAN_HEIGHT_WIDE = 190.dp
-private val OUTLINE = 2.dp
+private const val MINUTE_MS = 60_000L

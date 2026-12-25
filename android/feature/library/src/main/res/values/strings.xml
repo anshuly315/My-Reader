@@ -453,6 +453,15 @@
     <string name="view_condensed">Compact</string>
     <string name="view_covers">Covers</string>
     <string name="view_cards">Cards</string>
+    <string name="view_bookcase">Bookcase</string>
+    <string name="shelf_material">Shelves made of</string>
+    <string name="shelf_auto">To match</string>
+    <string name="shelf_oak">Oak</string>
+    <string name="shelf_walnut">Walnut</string>
+    <string name="shelf_painted">Painted</string>
+    <string name="shelf_aluminium">Aluminium</string>
+    <string name="shelf_marble">Marble</string>
+    <string name="shelf_slate">Slate</string>
     <string name="sort_read_goal">Read Goal</string>
     <string name="sort_custom">Custom</string>
     <string name="action_batch_flow">Fit text in all books</string>
@@ -647,7 +656,7 @@
     <string name="licenses_hide">Hide licence</string>
     <!-- The Notebook tab (ADR-0052): Bookmarks, Annotations and Dictionary in one place. -->
     <string name="notebook_title">Notebook</string>
-    <string name="notebook_slogan">Everything you marked, book by book</string>
+    <string name="notebook_slogan">Everything you marked</string>
     <string name="notebook_highlights">Highlights &amp; notes</string>
     <string name="notebook_bookmarks">Bookmarks</string>
     <string name="notebook_words">Words</string>
@@ -703,7 +712,6 @@
     <string name="tile_finished">Finished</string>
     <string name="tile_not_started">New</string>
     <string name="tile_new">New</string>
-    <string name="list_meta">%1$s · %2$s · %3$s</string>
     <string name="menu_notebook">Notebook</string>
     <string name="menu_highlights">Highlights &amp; notes</string>
     <string name="menu_words">Words</string>

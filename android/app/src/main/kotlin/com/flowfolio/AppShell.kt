@@ -3,7 +3,9 @@ package com.flowfolio
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -13,9 +15,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,7 +35,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,6 +48,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,13 +58,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,22 +77,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
-import com.flowfolio.core.designsystem.DisplayFamily
 import com.flowfolio.core.designsystem.EdgeFades
 import com.flowfolio.core.designsystem.FlowFolio
-import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
+import com.flowfolio.core.designsystem.LivelyGlyph
 import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.LocalGlassState
 import com.flowfolio.core.designsystem.LocalScrollToTop
 import com.flowfolio.core.designsystem.Motion
+import com.flowfolio.core.designsystem.Palette
 import com.flowfolio.core.designsystem.ScrollToTopSignals
 import com.flowfolio.core.designsystem.appBackground
 import com.flowfolio.core.designsystem.glass
 import com.flowfolio.core.designsystem.glassSource
+import com.flowfolio.core.designsystem.reducedMotion
 import com.flowfolio.core.designsystem.softShadow
 import com.flowfolio.feature.library.OnboardingHost
 import dev.chrisbanes.haze.HazePerformanceMode
@@ -226,9 +232,7 @@ data class TabBarLook(
     val labels: Int = 0,
     val height: Int = 1,
     val sliding: Boolean = true,
-    val glass: com.flowfolio.core.designsystem.GlassStyle = com.flowfolio.core.designsystem.GlassStyle(),
-    /** Seven tabs: every name a size smaller and the pill wider, so the longest name keeps clear of its edges. */
-    val crowded: Boolean = false
+    val glass: com.flowfolio.core.designsystem.GlassStyle = com.flowfolio.core.designsystem.GlassStyle()
 ) {
     val barHeight: androidx.compose.ui.unit.Dp get() = BAR_HEIGHTS[height]
 }
@@ -236,23 +240,23 @@ data class TabBarLook(
 val LocalTabBarLook = compositionLocalOf { TabBarLook() }
 
 /**
- * `.tabbar`: the tabs on glass, with rounded corners, floating above the bottom edge. With sliding tabs on, one pill
- * moves behind the chosen tab: its leading edge springs ahead and the trailing edge follows, so it stretches as it
- * travels, and a finger dragged along the bar carries it, choosing the tab where it is let go.
+ * `.tabbar`: the tabs on glass, with rounded corners, floating above the bottom edge. With sliding tabs on, one soft
+ * pill moves behind the chosen tab's glyph: its leading edge springs ahead and the trailing edge follows, so it
+ * stretches as it travels, and a finger dragged along the bar carries it, choosing the tab where it is let go.
  */
-@Suppress("LongMethod")
 @Composable
 private fun TabBar(selected: TopLevel, onSelect: (TopLevel) -> Unit) {
     val tabs = shownTabs(false)
-    val look = LocalTabBarLook.current.copy(crowded = tabs.size > ROOMY_TABS)
-    val side = if (look.crowded) PILL_INSET_CROWDED else PILL_INSET
+    val look = LocalTabBarLook.current
     val index = tabs.indexOf(selected).coerceAtLeast(0)
     var dragAt by remember { mutableStateOf<Float?>(null) }
     val target = dragAt ?: index.toFloat()
+    val still = reducedMotion
     // Two springs: the edge in the direction of travel moves first, the other follows (the stretch).
-    val lead by animateFloatAsState(target, spring(dampingRatio = 0.7f, stiffness = 700f), label = "pillLead")
-    val trail by animateFloatAsState(target, spring(dampingRatio = 0.8f, stiffness = 260f), label = "pillTrail")
+    val lead by animateFloatAsState(target, pillSpec(still, LEAD_DAMPING, LEAD_STIFFNESS), label = "pillLead")
+    val trail by animateFloatAsState(target, pillSpec(still, TRAIL_DAMPING, TRAIL_STIFFNESS), label = "pillTrail")
     val p = FlowFolio.palette
+    val level = remember { PillLevel() }
     CompositionLocalProvider(com.flowfolio.core.designsystem.LocalGlassStyle provides look.glass) {
         Row(
             Modifier
@@ -261,26 +265,22 @@ private fun TabBar(selected: TopLevel, onSelect: (TopLevel) -> Unit) {
                 .fillMaxWidth()
                 .height(look.barHeight)
                 .glass(RoundedCornerShape(BAR_RADIUS))
+                // The first and last tabs keep clear of the bar's round ends.
+                .padding(horizontal = BAR_ENDS)
                 .then(
                     if (look.sliding && tabs.size > 1) {
                         Modifier
+                            .onPlaced { level.bar = it }
                             .drawBehind {
                                 val cell = size.width / tabs.size
-                                val left = minOf(lead, trail) * cell + side.toPx()
-                                val right = (maxOf(lead, trail) + 1f) * cell - side.toPx()
-                                val inset = PILL_INSET.toPx()
-                                drawRoundRect(
-                                    p.accent,
-                                    topLeft = Offset(left, inset),
-                                    size = androidx.compose.ui.geometry.Size(right - left, size.height - 2 * inset),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(
-                                        (BAR_RADIUS - PILL_INSET).toPx()
-                                    )
-                                )
+                                val half = minOf(PILL_WIDTH.toPx(), cell - PILL_GAP.toPx()) / 2f
+                                val left = (minOf(lead, trail) + HALF) * cell - half
+                                val right = (maxOf(lead, trail) + HALF) * cell + half
+                                pill(p, Rect(left, level.top, right, level.top + PILL_HEIGHT.toPx()))
                             }
                             .pointerInput(tabs) {
                                 fun at(x: Float) =
-                                    (x / (size.width / tabs.size) - 0.5f).coerceIn(0f, tabs.lastIndex.toFloat())
+                                    (x / (size.width / tabs.size) - HALF).coerceIn(0f, tabs.lastIndex.toFloat())
                                 detectHorizontalDragGestures(
                                     onDragStart = { dragAt = at(it.x) },
                                     onDragEnd = {
@@ -301,11 +301,34 @@ private fun TabBar(selected: TopLevel, onSelect: (TopLevel) -> Unit) {
         ) {
             tabs.forEach {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    TabItem(it, it == selected, onSelect, Modifier.fillMaxWidth(), look)
+                    TabItem(it, it == selected, onSelect, Modifier.fillMaxWidth(), look, level)
                 }
             }
         }
     }
+}
+
+/** How far down the bar the chosen tab's glyph sits, so that the pill the bar draws is level with it. */
+private class PillLevel {
+    var bar: LayoutCoordinates? = null
+    var top by mutableFloatStateOf(0f)
+
+    fun placed(glyph: LayoutCoordinates) {
+        val bar = bar?.takeIf { it.isAttached } ?: return
+        top = bar.localPositionOf(glyph, Offset.Zero).y
+    }
+}
+
+private fun pillSpec(still: Boolean, damping: Float, stiffness: Float): FiniteAnimationSpec<Float> =
+    if (still) snap() else spring(damping, stiffness)
+
+/** The chosen tab's pill: the soft accent with a hairline of the accent round it, as thin as an edge catching light. */
+private fun DrawScope.pill(p: Palette, at: Rect, shown: Float = 1f) {
+    val round = CornerRadius(at.height / 2f)
+    val line = 1.dp.toPx()
+    drawRoundRect(p.accentSoft, at.topLeft, at.size, round, alpha = shown)
+    val edge = at.deflate(line / 2f)
+    drawRoundRect(p.accent, edge.topLeft, edge.size, round, Stroke(line), PILL_EDGE * shown)
 }
 
 /**
@@ -355,9 +378,9 @@ private fun AppMark(modifier: Modifier = Modifier) {
 }
 
 /**
- * `.nv`: the tab's glyph on a pill and its name under it, in the third ink. Selected, the pill fills with the
- * accent and grows out from its centre on a spring, and the glyph takes the accent's ink. TalkBack reads the name;
- * a long press shows it as a tooltip.
+ * `.nv`: the tab's glyph and its name under it. The chosen tab's glyph fills in, on a soft pill, and both take the
+ * accent; each tap makes the glyph's own small movement ([LivelyGlyph]). TalkBack reads the name; a long press shows
+ * it as a tooltip.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -366,17 +389,14 @@ private fun TabItem(
     selected: Boolean,
     onSelect: (TopLevel) -> Unit,
     modifier: Modifier,
-    look: TabBarLook = TabBarLook(sliding = false)
+    look: TabBarLook = TabBarLook(sliding = false),
+    level: PillLevel? = null
 ) {
     val p = FlowFolio.palette
-    // With sliding tabs the bar draws one pill that travels; each tab's own pill stays empty.
-    val pillOn = selected && !look.sliding
-    val pill by animateFloatAsState(if (pillOn) 1f else 0f, Motion.bouncySpec(), label = "tabPill")
-    // On the sliding tile the glyph and name take the accent's ink; elsewhere the tile holds the glyph alone.
-    val glyph by animateColorAsState(if (selected) p.accentInk else p.ink3, Motion.colorSpec(), label = "tabGlyph")
-    val lit = if (look.sliding) p.accentInk else p.ink
-    val ink by animateColorAsState(if (selected) lit else p.ink3, Motion.colorSpec(), label = "tabInk")
+    val ink by animateColorAsState(if (selected) p.accent else p.ink2, Motion.colorSpec(), label = "tabInk")
     val name = stringResource(destination.label)
+    val touch = remember { MutableInteractionSource() }
+    var plays by remember { mutableIntStateOf(0) }
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = {
@@ -388,19 +408,22 @@ private fun TabItem(
         Column(
             Modifier
                 .fillMaxWidth()
-                .selectable(
-                    selected = selected,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    role = Role.Tab
-                ) { onSelect(destination) }
+                .selectable(selected, touch, indication = null, role = Role.Tab) {
+                    plays++
+                    onSelect(destination)
+                }
                 .semantics(mergeDescendants = true) { contentDescription = name }
-                .padding(vertical = 7.dp)
+                .padding(vertical = 6.dp)
                 .testTag(ShellTestTags.tab(destination)),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            TabPill(destination.glyph, pill, glyph, selected)
+            val pressed by touch.collectIsPressedAsState()
+            // With sliding tabs the bar draws one pill that travels; each tab's own pill stays empty.
+            TabGlyph(
+                pillShown = selected && !look.sliding,
+                Modifier.onPlaced { if (selected) level?.placed(it) }
+            ) { LivelyGlyph(destination.glyph, selected, ink, size = TAB_GLYPH, pressed = pressed, plays = plays) }
             val labelShown = when (look.labels) {
                 1 -> false
                 2 -> selected
@@ -426,56 +449,40 @@ private fun TabItem(
     }
 }
 
-/** The tab's glyph on its pill; [pill] (0 to 1) is how far the accent has grown out from the centre;
- * [lifted] is the chosen tab. */
+/** The place a tab's glyph stands on; its own pill grows out from the centre while [pillShown] (the rail's tabs). */
 @Composable
-private fun TabPill(glyph: Glyph, pill: Float, color: androidx.compose.ui.graphics.Color, lifted: Boolean) {
+private fun TabGlyph(pillShown: Boolean, modifier: Modifier, glyph: @Composable () -> Unit) {
     val p = FlowFolio.palette
-    // The chosen tab's glyph swells a little and settles, so the eye lands on it.
-    val pop by animateFloatAsState(if (lifted) GLYPH_POP else 1f, Motion.bouncySpec(), label = "tabPop")
+    val shown by animateFloatAsState(if (pillShown) 1f else 0f, Motion.bouncySpec(), label = "tabPill")
     Box(
-        Modifier
-            .size(width = PILL_WIDTH, height = PILL_HEIGHT)
+        modifier
+            .size(PILL_WIDTH, PILL_HEIGHT)
             .drawBehind {
-                if (pill > 0f) {
-                    val w = size.width * pill
-                    drawRoundRect(
-                        p.accent.copy(alpha = pill.coerceIn(0f, 1f)),
-                        topLeft = Offset((size.width - w) / 2f, 0f),
-                        size = size.copy(width = w),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
-                    )
-                }
+                if (shown <= 0f) return@drawBehind
+                val inset = size.width * (1f - shown) / 2f
+                pill(p, Rect(inset, 0f, size.width - inset, size.height), shown.coerceIn(0f, 1f))
             },
         contentAlignment = Alignment.Center
-    ) {
-        FlowFolioGlyph(
-            glyph,
-            contentDescription = null,
-            color = color,
-            size = TAB_GLYPH,
-            glow = false,
-            modifier = Modifier.graphicsLayer {
-                scaleX = pop
-                scaleY = pop
-            }
-        )
-    }
+    ) { glyph() }
 }
 
 private val RAIL_MIN_WIDTH = 600.dp
 private val BAR_HEIGHTS = listOf(56.dp, 64.dp, 72.dp)
 private val BAR_RADIUS = 24.dp
-private const val GLYPH_POP = 1.12f
-private val PILL_INSET = 5.dp
-private val PILL_INSET_CROWDED = 2.dp
-private const val ROOMY_TABS = 6
+private val PILL_GAP = 4.dp
+private val BAR_ENDS = 7.dp
+private const val PILL_EDGE = 0.3f
+private const val HALF = 0.5f
+private const val LEAD_DAMPING = 0.78f
+private const val LEAD_STIFFNESS = 620f
+private const val TRAIL_DAMPING = 0.86f
+private const val TRAIL_STIFFNESS = 260f
 private val BAR_BOTTOM = 14.dp
 private val BAR_SIDE = 12.dp
 private val RAIL_WIDTH = 84.dp
 private val RAIL_ITEM = 72.dp
-private val PILL_WIDTH = 54.dp
-private val PILL_HEIGHT = 32.dp
+private val PILL_WIDTH = 48.dp
+private val PILL_HEIGHT = 30.dp
 private val TAB_MIN_SP = 9.sp
 private val TAB_GLYPH = 22.dp
 private const val RAIL_TINT = 0.6f

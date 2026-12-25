@@ -135,6 +135,8 @@ object LibraryTestTags {
     /** A shelf's sliding row of books in the library's Shelf view. */
     fun shelfRow(key: String) = "shelf_row_$key"
 
+    fun shelfMaterial(material: com.flowfolio.core.model.ShelfMaterial) = "shelf_material_${material.name}"
+
     fun shelfFlow(id: Long) = "shelf_flow_$id"
 
     fun row(bookId: String) = "row_$bookId"

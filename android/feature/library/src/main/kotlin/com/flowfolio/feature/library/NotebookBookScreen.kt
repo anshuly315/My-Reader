@@ -295,7 +295,12 @@ private fun EntryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(w.word, style = FlowFolioType.heroTitle.copy(fontSize = 19.sp, color = p.ink))
+                    Text(
+                        w.word,
+                        style = FlowFolioType.heroTitle.copy(fontSize = 19.sp, color = p.ink),
+                        // A long phrase wraps before the label beside it is squeezed.
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
                     val pos = w.partOfSpeech ?: if (w.definition == null && w.translation != null) {
                         stringResource(R.string.word_translation_label)
                     } else {
@@ -305,6 +310,8 @@ private fun EntryCard(
                         Text(
                             it,
                             style = FlowFolioType.pill.copy(color = p.ink2),
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier
                                 .background(p.surface2, RoundedCornerShape(50))
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
@@ -348,7 +355,8 @@ private fun EntryCard(
                 tooltip = stringResource(R.string.action_delete),
                 modifier = Modifier.testTag(LibraryTestTags.notebookDelete(entry.key))
             ) {
-                FlowFolioGlyph(Glyph.Trash, null, color = p.danger, size = 18.dp)
+                // Quiet, like the two beside it: it is on every row, and Undo follows it.
+                FlowFolioGlyph(Glyph.Trash, null, color = p.ink2, size = 18.dp)
             }
         }
     }

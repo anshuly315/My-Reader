@@ -1,5 +1,6 @@
 package com.flowfolio.feature.reader
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +39,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,7 +47,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -97,7 +97,10 @@ internal fun ReaderSearchPanel(
                 style = FlowFolioType.dialogTitle.copy(fontSize = 20.sp, color = p.ink),
                 modifier = Modifier.weight(1f)
             )
-            Text(stringResource(R.string.reader_search_esc), style = FlowFolioType.rowDetail.copy(color = p.ink3))
+            // Only worth saying where there is an Esc key.
+            if (LocalConfiguration.current.keyboard == Configuration.KEYBOARD_QWERTY) {
+                Text(stringResource(R.string.reader_search_esc), style = FlowFolioType.rowDetail.copy(color = p.ink3))
+            }
         }
         SearchField(
             query,

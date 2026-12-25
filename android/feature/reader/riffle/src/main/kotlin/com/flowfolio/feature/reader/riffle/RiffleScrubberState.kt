@@ -2,6 +2,7 @@ package com.flowfolio.feature.reader.riffle
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -14,19 +15,27 @@ import kotlin.math.min
 internal class PlacedStack(val stack: FlagStack, val leaf: Int)
 
 /** The strip's layout in pixels: the page block between [x0] and [x1], from [top] to [bottom] (spec 4.1, the mock). */
-class StripGeometry(val width: Float, val height: Float, val density: Float) {
-    val x0 = SIDE_DP * density
-    val x1 = width - SIDE_DP * density
-    val top = TOP_DP * density
-    val bottom = BOTTOM_DP * density
+class StripGeometry(val width: Float, val height: Float, val density: Float, val shape: StripShape = StripShape.BLOCK) {
+    val x0 = shape.sideDp * density
+    val x1 = width - shape.sideDp * density
+    val top = shape.topDp * density
+    val bottom = shape.bottomDp * density
     val ribbonBottom = height - RIBBON_GAP_DP * density
 
+    /** The same strip, so nothing in it has to be laid out again. */
+    internal fun matches(other: StripGeometry): Boolean =
+        width == other.width && height == other.height && density == other.density && shape == other.shape
+
     private companion object {
-        const val SIDE_DP = 26f
-        const val TOP_DP = 20f
-        const val BOTTOM_DP = 56f
         const val RIBBON_GAP_DP = 3f
     }
+}
+
+/** What the page slider looks like: the block of pages between its covers, or one slim line ([SlimDock]). In dp. */
+@Suppress("MagicNumber") // measures of the two layouts, named by the parameters
+enum class StripShape(val sideDp: Float, val topDp: Float, val bottomDp: Float) {
+    BLOCK(sideDp = 26f, topDp = 20f, bottomDp = 56f),
+    LINE(sideDp = 9f, topDp = 17f, bottomDp = 23f)
 }
 
 /**
@@ -71,6 +80,9 @@ class RiffleScrubberState(val book: BookGeometry, current: Int = 0) {
     /** How fast the held ribbon follows the finger (shown in the loupe while below full speed). */
     var scrubSpeed by mutableStateOf(ScrubSpeed.NORMAL)
         internal set
+
+    /** A page's width over its height, for the preview's pages. */
+    var pageAspect by mutableFloatStateOf(PAPERBACK)
 
     /** The go-to-page field is open (spec 3.2). */
     var goToOpen by mutableStateOf(false)
@@ -171,9 +183,9 @@ class RiffleScrubberState(val book: BookGeometry, current: Int = 0) {
     private var resumed = true
 
     /** The strip was laid out (or resized): places the leaves at rest and the pin at the current unit. */
-    internal fun layout(width: Float, height: Float, density: Float) {
-        val g = StripGeometry(width, height, density)
-        if (geometry?.let { it.width == width && it.height == height && it.density == density } == true) return
+    internal fun layout(width: Float, height: Float, density: Float, shape: StripShape = StripShape.BLOCK) {
+        val g = StripGeometry(width, height, density, shape)
+        if (geometry?.matches(g) == true) return
         geometry = g
         gap = Gap(density)
         val span = g.x1 - g.x0
@@ -342,6 +354,7 @@ class RiffleScrubberState(val book: BookGeometry, current: Int = 0) {
 
     private companion object {
         const val HALF = 0.5f
+        const val PAPERBACK = 0.7f
         const val NANOS = 1e9f
         const val FRAME_NANOS = 16_666_667L
         const val MAX_DT = 0.05f

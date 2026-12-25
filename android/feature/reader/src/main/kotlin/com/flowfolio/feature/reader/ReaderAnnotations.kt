@@ -141,8 +141,11 @@ private fun HighlightActionRow(actions: HighlightActions) {
         add(BarExtra(R.string.reader_share, Glyph.Share, warn = false, onClick = actions.onShare))
         if (actions.extra.warn) add(actions.extra)
     }
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        items.forEach { item -> BarAction(item.label, item.glyph, item.onClick, item.warn, Modifier.weight(1f)) }
+    // Each action is as wide as its name needs, so the longest of the seven is never cut.
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        items.forEach { item ->
+            BarAction(item.label, item.glyph, item.onClick, item.warn, Modifier.widthIn(min = ACTION_WIDTH))
+        }
     }
 }
 
@@ -200,6 +203,7 @@ private fun BarAction(label: Int, glyph: Glyph, onClick: () -> Unit, warn: Boole
 }
 
 private val MENU_WIDTH = 344.dp
+private val ACTION_WIDTH = 42.dp
 private val DOT = 22.dp
 private val DOT_TARGET = 30.dp
 private val MENU_SHADOW = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f)

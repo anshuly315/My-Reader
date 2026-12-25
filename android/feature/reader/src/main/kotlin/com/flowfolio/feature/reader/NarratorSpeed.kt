@@ -1,6 +1,7 @@
 package com.flowfolio.feature.reader
 
 import android.view.HapticFeedbackConstants
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -25,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -41,7 +43,7 @@ import kotlin.math.roundToInt
 
 /**
  * The narrator's speed (owner, 2026-11-13): the set speeds as segments only as wide as they need, and beside them
- * a slider from 0.25× to 2.5× for fine-tuning, a turtle at the slow end and a running rabbit at the fast one, a
+ * a slider from 0.25× to 2.5× for fine-tuning, its ends named, a
  * mark at every step and a tick of haptics as each is passed. Side by side where the panel leaves the slider a
  * usable length (a tablet); one above the other on a phone's panel, where beside the speeds the slider was left
  * under 3 dp a step (checked on the unfolded Fold, 2026-11-13).
@@ -97,7 +99,7 @@ private fun SpeedSlider(rate: Float, onRate: (Float) -> Unit, modifier: Modifier
         }
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("🐢", fontSize = ICON_SP.sp)
+        SpeedEnd(R.string.reader_narrator_slow)
         Column(Modifier.weight(1f)) {
             // The value rides above the thumb.
             androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
@@ -177,8 +179,14 @@ private fun SpeedSlider(rate: Float, onRate: (Float) -> Unit, modifier: Modifier
                 drawCircle(p.surface, radius = 2.5.dp.toPx(), center = Offset(thumb, mid))
             }
         }
-        Text("🐇", fontSize = ICON_SP.sp)
+        SpeedEnd(R.string.reader_narrator_fast)
     }
+}
+
+/** What an end of the slider means. */
+@Composable
+private fun SpeedEnd(@StringRes name: Int) {
+    Text(stringResource(name), style = FlowFolioType.rowDetail.copy(color = FlowFolio.palette.ink3))
 }
 
 /** [v] on the slider's steps: 0.25× to 2.5× in 0.05× steps. */
@@ -200,6 +208,5 @@ private const val STEPS = 46
 private const val HALF_STEP = 0.025f
 private const val EPSILON = 0.001f
 private const val HUNDRED = 100f
-private const val ICON_SP = 20
 private val TRACK_HEIGHT = 30.dp
 private val SIDE_BY_SIDE = 600.dp

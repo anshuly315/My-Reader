@@ -26,11 +26,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -124,8 +126,9 @@ internal fun GoToPageField(state: RiffleScrubberState, events: RiffleEvents) {
         onDispose { events.onPause(ChromePause.GO_TO_PAGE, false) }
     }
     val close = { state.goToOpen = false }
+    val gap = with(LocalDensity.current) { FIELD_GAP.roundToPx() }
     Popup(
-        popupPositionProvider = AboveAnchor,
+        popupPositionProvider = remember(gap) { AboveAnchor(gap) },
         onDismissRequest = close,
         properties = PopupProperties(focusable = true)
     ) {
@@ -134,9 +137,10 @@ internal fun GoToPageField(state: RiffleScrubberState, events: RiffleEvents) {
             TextStyle(fontFamily = UiFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = palette.text)
         Row(
             Modifier
+                .shadow(10.dp, RoundedCornerShape(16.dp))
                 .background(palette.surface, RoundedCornerShape(16.dp))
                 .border(1.dp, palette.edge, RoundedCornerShape(16.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -195,16 +199,16 @@ private fun LabelField(
     )
 }
 
-/** The field opens centred in the upper part of the window, clear of the keyboard, which covers the strip. */
-private object AboveAnchor : PopupPositionProvider {
+/** The field opens just over the page slider, at the page number's end; both ride up with the keyboard. */
+private class AboveAnchor(private val gap: Int) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize
     ) = IntOffset(
-        ((windowSize.width - popupContentSize.width) / 2).coerceAtLeast(0),
-        (windowSize.height * FIELD_HEIGHT_FRACTION).toInt()
+        (anchorBounds.right - popupContentSize.width).coerceAtLeast(gap),
+        (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(gap)
     )
 }
 
@@ -216,5 +220,5 @@ private const val MAX_LABEL = 12
 private val ARROW_TOUCH = 52.dp
 private val ARROW_WIDTH = 34.dp
 private val ARROW_HEIGHT = 46.dp
-private const val FIELD_HEIGHT_FRACTION = 0.22f
+private val FIELD_GAP = 18.dp
 private const val FRONT_MATTER_PAGES = 40

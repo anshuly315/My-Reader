@@ -169,13 +169,12 @@ fun FlowFolioPill(text: String, style: TextStyle, modifier: Modifier = Modifier)
  * A round icon button (`.ib`, ADR-0052): 42 dp (36 dp small) on the surface with a hairline, 48 dp of touch target
  * whatever its drawn size, shrinking a little when pressed. [tooltip] is shown on a long press (and read by TalkBack
  * as the button's name). [glowing] marks the tool whose panel is open: the soft accent fill with the accent ring.
- * [glass] puts it on the glass of the reader's bars.
+ * [ghost] leaves the ground out.
  */
 @Composable
 fun FlowFolioIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    glass: Boolean = false,
     size: Dp = LocalIconButtonSize.current,
     glowing: Boolean = false,
     tooltip: String? = null,
@@ -185,10 +184,10 @@ fun FlowFolioIconButton(
     val source = remember { MutableInteractionSource() }
     val p = FlowFolio.palette
     val active by animateFloatAsState(if (glowing) 1f else 0f, Motion.springSpec(), label = "active")
-    val surface = when {
-        glass -> Modifier.glass(CircleShape)
-        ghost -> Modifier
-        else -> Modifier.background(p.surface, CircleShape).border(EDGE_WIDTH, p.line, CircleShape)
+    val surface = if (ghost) {
+        Modifier
+    } else {
+        Modifier.background(p.surface, CircleShape).border(EDGE_WIDTH, p.line, CircleShape)
     }
     val button: @Composable () -> Unit = {
         Box(
@@ -291,7 +290,7 @@ fun FlowFolioPrimaryButton(
             .pressScale(source, BUTTON_PRESSED)
             .heightIn(min = BUTTON)
             .clip(shape)
-            .background(p.accent, shape)
+            .background(Brush.verticalGradient(listOf(p.buttonTop, p.buttonBottom)), shape)
             .clickable(source, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = if (compact) 10.dp else 20.dp),
         verticalAlignment = Alignment.CenterVertically,

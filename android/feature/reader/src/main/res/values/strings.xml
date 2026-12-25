@@ -68,6 +68,8 @@
     <string name="reader_narrator_play">Start reading</string>
     <string name="reader_narrator_pause">Pause</string>
     <string name="reader_narrator_rate">Speed</string>
+    <string name="reader_narrator_slow">Slow</string>
+    <string name="reader_narrator_fast">Fast</string>
     <string name="reader_narrator_continuous">Turn pages as it reads</string>
     <string name="reader_narrator_voice">Voice</string>
     <string name="reader_narrator_voice_default">Default voice</string>
@@ -126,7 +128,6 @@
     <string name="reader_scrub_haptics">Page slider vibration</string>
     <string name="reader_scrub_haptics_detail">Ticks for pages, chapters and bookmarks as you drag.</string>
     <string name="reader_direction_note">For Arabic, Hebrew and other right-to-left books. Applies to this book only.</string>
-    <string name="reader_annotations">Annotations</string>
     <string name="reader_annotations_empty">Press and hold on a word to select it, drag to select more, then pick a highlighter colour or add a note.</string>
     <string name="reader_note">Note</string>
     <string name="reader_note_title">Note</string>
@@ -180,13 +181,11 @@
     <string name="reader_guide_go_to_title">Go to page</string>
     <string name="reader_guide_go_to_body">Type a printed page number, or one counted from the cover.</string>
     <string name="reader_guide_settings_title">Reading settings</string>
-    <string name="reader_guide_settings_body">Text size, font, paper, page turns and more.</string>
+    <string name="reader_guide_settings_body">Text size, font, page turns and more. Paper colour and brightness are under Light.</string>
     <string name="reader_guide_mark_title">Bookmark</string>
-    <string name="reader_guide_mark_body">Put a bookmark on this page. Its colour follows your theme.</string>
-    <string name="reader_guide_annotations_title">Annotations</string>
-    <string name="reader_guide_annotations_body">This book\'s highlights and notes, newest first.</string>
-    <string name="reader_guide_dictionary_title">Words</string>
-    <string name="reader_guide_dictionary_body">Define a word, translate a passage, and find every word and translation from this book under History.</string>
+    <string name="reader_guide_mark_body">Tap the bookmark once to mark a page. Tap it again, or hold it, to choose another colour or take it off.</string>
+    <string name="reader_guide_annotations_title">Notebook</string>
+    <string name="reader_guide_annotations_body">This book’s highlights and notes, your voice notes, and every word you looked up or translated in it.</string>
     <string name="flow_status_queued">Waiting for another book to finish</string>
     <string name="flow_status_hot">Paused while your phone cools down</string>
     <string name="flow_status_battery">Paused: the battery is low</string>
@@ -233,6 +232,7 @@
     <string name="reader_voicemark_pause">Pause</string>
     <string name="reader_voicemark_discard">Delete this voice note</string>
     <string name="reader_tab_notes">Notes</string>
+    <string name="reader_voicemark_tab">Voice notes</string>
     <string name="reader_voicemarks_empty">No voice notes in this book yet. Select a passage and tap Voice note to speak one.</string>
     <string name="reader_detour_marked">Return point set \u2014 tap the mark to come back</string>
     <string name="reader_text_defaults">This book follows your default text (Settings → Text). Changing it here sets this book only.</string>
@@ -265,9 +265,9 @@
     <string name="reader_coach_ribbon_title">Add a bookmark</string>
     <string name="reader_coach_ribbon_body">Tap to mark this page. Hold to choose the bookmark’s colour. Bookmarks show on the page slider and in your Notebook.</string>
     <string name="reader_coach_strip_title">Flick through the book</string>
-    <string name="reader_coach_strip_body">Drag along the page slider to flick through with a page preview. Taller ticks are chapters; tap a bookmark flag to jump to it. Hold the page numbers to set a return point you can come straight back to.</string>
+    <string name="reader_coach_strip_body">Drag the page slider to flick through with a page preview. Its breaks are chapters, and the small ribbons above it are your bookmarks. Tap the page number to go to a page, or hold it to set a return point you can come straight back to.</string>
     <string name="reader_coach_aa_title">Make it comfortable</string>
-    <string name="reader_coach_aa_body">Fonts, size, spacing, paper colour, page turn and, for PDFs, Fit text to screen all live under Aa.</string>
+    <string name="reader_coach_aa_body">Fonts, size, spacing, page turns and, for PDFs, Fit text to screen are here. The paper’s colour, brightness and warmth are under Light, beside it.</string>
     <string name="reader_coach_listen_title">Listen</string>
     <string name="reader_coach_listen_body">Read aloud uses your phone’s voices and turns the pages for you.</string>
     <string name="reader_coach_page_title">Tap to read</string>
@@ -316,8 +316,10 @@
     <string name="reader_translate_fell_back">The AI did not answer, so the phone translated it instead.</string>
     <string name="reader_translate_online">AI translation sends this passage to the online service chosen in Settings → AI.</string>
     <!-- First release: the page's light, its paper, a PDF's margins and turns, and the sleep timer. -->
-    <string name="reader_look">Display</string>
-    <string name="reader_light">Brightness</string>
+    <string name="reader_tool_light">Light</string>
+    <string name="reader_page_slider">Page slider</string>
+    <string name="reader_page_slider_line">Slim line</string>
+    <string name="reader_page_slider_edges">Page edges</string>
     <string name="reader_bright_phone">Phone</string>
     <string name="reader_bright_night">Night</string>
     <string name="reader_bright_dim">Dim</string>

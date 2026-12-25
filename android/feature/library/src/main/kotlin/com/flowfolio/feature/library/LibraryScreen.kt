@@ -6,10 +6,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,10 +23,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +57,6 @@ import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
 import com.flowfolio.core.designsystem.Selection
 import com.flowfolio.core.designsystem.chromeStart
-import com.flowfolio.core.designsystem.color
 import com.flowfolio.core.designsystem.rememberSelection
 import com.flowfolio.core.designsystem.reveal
 import com.flowfolio.core.model.Availability
@@ -395,7 +389,8 @@ fun LibraryContent(
     val fixedColumns = com.flowfolio.core.designsystem.LocalLibraryColumns.current
     val coverScale = com.flowfolio.core.designsystem.LocalCoverScale.current
     val usualRow = booksPerRow()
-    val perRow = if (fixedColumns > 0) fixedColumns else booksAcross(usualRow, coverScale)
+    val across = rowsFor(state.view, usualRow)
+    val perRow = if (fixedColumns > 0) fixedColumns else across(coverScale)
     val selection = actions.selection
     // Select mode covers the books shown under the chip (none under Folders, which lists folders).
     val selectable = if (state.filter == LibraryFilter.FOLDERS) emptyList() else state.items.map { it.book.id }
@@ -419,7 +414,7 @@ fun LibraryContent(
                 state.view,
                 com.flowfolio.core.model.Options.coverSizes.indexOf(coverScale).coerceAtLeast(0),
                 fixedColumns,
-                { booksAcross(usualRow, com.flowfolio.core.model.Options.coverSizes[it]) },
+                { across(com.flowfolio.core.model.Options.coverSizes[it]) },
                 actions.onView,
                 actions.onLayoutOption
             )
@@ -525,6 +520,11 @@ private fun LazyListScope.libraryBody(
                     )
                 }
 
+                state.view == LibraryView.BOOKCASE -> {
+                    item(key = "case-gap") { Spacer(Modifier.height(BODY_GAP)) }
+                    bookcase(state.items, perRow, actions, ROWS_REVEAL_ORDER)
+                }
+
                 else -> {
                     item(key = "grid-gap") { Spacer(Modifier.height(BODY_GAP)) }
                     bookRows(
@@ -591,7 +591,7 @@ internal fun NoMatch() {
 /** The global search rises in from a twelfth of its height. */
 private const val SEARCH_RISE = 12
 
-private const val GRID_ORIGIN = "grid"
+internal const val GRID_ORIGIN = "grid"
 internal const val LOOSE_ORIGIN = "loose"
 
 private val LIST_END = 24.dp

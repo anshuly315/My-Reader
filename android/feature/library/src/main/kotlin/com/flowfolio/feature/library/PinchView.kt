@@ -18,7 +18,8 @@ import kotlin.math.hypot
 import kotlin.math.sign
 
 /** The views that show covers, where a pinch resizes them before it changes the view. */
-private val COVER_VIEWS = setOf(LibraryView.SHELF, LibraryView.GRID, LibraryView.COVERS, LibraryView.CARDS)
+private val COVER_VIEWS =
+    setOf(LibraryView.SHELF, LibraryView.GRID, LibraryView.COVERS, LibraryView.CARDS, LibraryView.BOOKCASE)
 
 /**
  * One step of a pinch: the fingers 18% further apart (or as much closer). Small enough that the page answers the hand

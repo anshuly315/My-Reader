@@ -116,6 +116,8 @@ object Options {
     const val DAY_PAPER = "day_paper"
     const val NIGHT_PAPER = "night_paper"
     const val BOOKMARK_DESIGN = "bookmark_design"
+    const val PAGE_SLIDER = "page_slider"
+    const val SHELF_MATERIAL = "shelf_material"
 
     /** Paper for Auto in a light app, then in a dark one (names of [PaperStyle]); a dark app starts on Black. */
     val dayPapers = listOf("AUTO", "PAPER", "SEPIA")
@@ -200,6 +202,13 @@ object Options {
     /** The bookmark hanging over a marked page. */
     fun bookmarkDesign(o: Map<String, String>): BookmarkDesign =
         BookmarkDesign.entries.firstOrNull { it.name == o[BOOKMARK_DESIGN] } ?: BookmarkDesign.RIBBON
+
+    /** What the library's bookcase and shelves are made of. */
+    fun shelfMaterial(o: Map<String, String>): ShelfMaterial =
+        ShelfMaterial.entries.firstOrNull { it.name == o[SHELF_MATERIAL] } ?: ShelfMaterial.AUTO
+
+    /** The reader's page slider as the edges of the book's pages; otherwise (the usual) one slim line. */
+    fun pageEdges(o: Map<String, String>) = o[PAGE_SLIDER] == "edges"
 
     /** The E-Ink look: black on white in greys only, pages changing at once, whatever paper is chosen. */
     fun eInk(o: Map<String, String>) = on(o, E_INK, false)

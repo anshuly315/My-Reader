@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,16 +37,35 @@ import com.flowfolio.core.model.UserSettings
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** The sun button's panel: how bright and how warm the screen is while reading, one tap away from the page. */
+/** The Light tool: how bright and how warm the screen is while reading, and the colour of the paper. */
 @Composable
 internal fun LightPanel(viewModel: ReaderSettingsViewModel = hiltViewModel()) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { LightChoice(settings, viewModel) }
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 4.dp)) {
+        PaperChoice(settings, viewModel)
+        LightChoice(settings, viewModel)
+    }
+}
+
+/** The page's colour as swatches; the new one spreads over the page from where it was tapped. */
+@Composable
+private fun PaperChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
+    val reveal = LocalPaperReveal.current
+    val eInk = Options.eInk(settings.options)
+    StackedOpt(stringResource(R.string.reader_paper)) {
+        PaperSwatches(settings.paperStyle.takeUnless { eInk }) { style ->
+            if (reveal != null && !eInk) {
+                reveal.change(style, viewModel::setPaperStyle)
+            } else {
+                viewModel.setPaperStyle(style)
+            }
+        }
+    }
 }
 
 /** Brightness as five quick choices over a slider, and warmth as a slider. */
 @Composable
-internal fun LightChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
+private fun LightChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
     StackedOpt(stringResource(R.string.reader_chip_brightness)) {
         Row(
             Modifier.fillMaxWidth().selectableGroup().testTag(ReaderTestTags.SETTING_BRIGHTNESS),

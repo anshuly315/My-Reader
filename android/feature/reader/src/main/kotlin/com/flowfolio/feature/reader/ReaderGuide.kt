@@ -29,12 +29,6 @@ internal enum class ReaderGuide(val id: String, val glyph: Glyph, @StringRes val
         Glyph.Highlight,
         R.string.reader_guide_annotations_title,
         R.string.reader_guide_annotations_body
-    ),
-    Dictionary(
-        "reader_guide_dictionary",
-        Glyph.Translate,
-        R.string.reader_guide_dictionary_title,
-        R.string.reader_guide_dictionary_body
     );
 
     /** Whether this one still has something to say: tips are on and it has not been seen. */
@@ -48,7 +42,6 @@ internal enum class ReaderGuide(val id: String, val glyph: Glyph, @StringRes val
             Panel.SETTINGS -> Settings
             Panel.MARK -> Mark
             Panel.ANNOTATIONS -> Annotations
-            Panel.DICTIONARY -> Dictionary
             Panel.NONE -> null
             Panel.SEARCH -> null
             Panel.NARRATOR -> null

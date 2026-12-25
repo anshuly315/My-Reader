@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,7 +33,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,7 +59,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowfolio.core.designsystem.BookmarkDesignPicker
 import com.flowfolio.core.designsystem.FlowFolio
-import com.flowfolio.core.designsystem.FlowFolioChip
 import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioMenu
 import com.flowfolio.core.designsystem.FlowFolioMenuItem
@@ -160,20 +157,8 @@ internal fun ColumnScope.ReaderSettingsContent(
 @Suppress("LongMethod") // one row per choice
 @Composable
 private fun PageChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel, pdf: Boolean) {
-    val reveal = LocalPaperReveal.current
     val eInk = Options.eInk(settings.options)
     PartHeading(R.string.reader_part_paper)
-    StackedOpt(stringResource(R.string.reader_paper)) {
-        PaperSwatches(settings.paperStyle.takeUnless { eInk }) { style ->
-            if (reveal != null &&
-                !eInk
-            ) {
-                reveal.change(style, viewModel::setPaperStyle)
-            } else {
-                viewModel.setPaperStyle(style)
-            }
-        }
-    }
     OptRow(stringResource(R.string.reader_texture)) {
         FlowFolioSegmented(
             listOf(
@@ -283,13 +268,20 @@ private fun ControlsChoice(settings: UserSettings, viewModel: ReaderSettingsView
 
 @Composable
 private fun ScreenChoice(settings: UserSettings, viewModel: ReaderSettingsViewModel) {
-    LightChoice(settings, viewModel)
     SwitchRow(
         stringResource(R.string.reader_chip_keep_screen_on),
         settings.keepScreenOn,
         ReaderTestTags.SETTING_KEEP_SCREEN_ON,
         onChange = viewModel::setKeepScreenOn
     )
+    StackedOpt(stringResource(R.string.reader_page_slider)) {
+        FlowFolioSegmented(
+            listOf(stringResource(R.string.reader_page_slider_line), stringResource(R.string.reader_page_slider_edges)),
+            if (Options.pageEdges(settings.options)) 1 else 0,
+            { viewModel.setOption(Options.PAGE_SLIDER, if (it == 1) "edges" else "line") },
+            modifier = Modifier.fillMaxWidth().testTag(ReaderTestTags.SETTING_PAGE_SLIDER)
+        )
+    }
     StackedOpt(stringResource(R.string.reader_orientation)) {
         FlowFolioSegmented(
             listOf(R.string.reader_orient_auto, R.string.reader_orient_portrait, R.string.reader_orient_landscape)
@@ -363,7 +355,7 @@ private fun SoundChoice(settings: UserSettings, viewModel: ReaderSettingsViewMod
 private fun PartHeading(title: Int) {
     Text(
         stringResource(title).uppercase(),
-        style = FlowFolioType.eyebrow.copy(color = FlowFolio.palette.accent),
+        style = FlowFolioType.eyebrow.copy(color = FlowFolio.palette.ink3),
         modifier = Modifier.padding(top = 18.dp, bottom = 4.dp)
     )
 }
@@ -417,7 +409,7 @@ private val ControlsAutoHide.label: Int
 
 /** `.paper-sw`: a round swatch per paper showing "Aa" in its ink; the chosen one grows and gets a ring. */
 @Composable
-private fun PaperSwatches(selected: PaperStyle?, onSelect: (PaperStyle) -> Unit) {
+internal fun PaperSwatches(selected: PaperStyle?, onSelect: (PaperStyle) -> Unit) {
     val p = FlowFolio.palette
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(ReaderTestTags.PAPER_SWATCHES),
@@ -553,7 +545,7 @@ private fun AtmosphereRow(settings: UserSettings, onChoose: (String?) -> Unit) {
 private fun BookTextScope(viewModel: ReaderSettingsViewModel) {
     val own by viewModel.ownText.collectAsStateWithLifecycle()
     val p = com.flowfolio.core.designsystem.FlowFolio.palette
-    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp)) {
         Text(
             stringResource(if (own) R.string.reader_text_own else R.string.reader_text_defaults),
             style = com.flowfolio.core.designsystem.FlowFolioType.rowDetail.copy(color = p.ink2)

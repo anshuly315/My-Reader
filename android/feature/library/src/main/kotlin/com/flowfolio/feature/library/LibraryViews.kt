@@ -4,8 +4,6 @@ package com.flowfolio.feature.library
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -30,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onSizeChanged
@@ -41,39 +39,23 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flowfolio.core.designsystem.BookCover
-import com.flowfolio.core.designsystem.CoverBadge
-import com.flowfolio.core.designsystem.CoverSpot
 import com.flowfolio.core.designsystem.FlowFolio
-import com.flowfolio.core.designsystem.FlowFolioGlyph
-import com.flowfolio.core.designsystem.FlowFolioIconButton
-import com.flowfolio.core.designsystem.FlowFolioMenu
-import com.flowfolio.core.designsystem.FlowFolioMenuDivider
-import com.flowfolio.core.designsystem.FlowFolioMenuHeader
-import com.flowfolio.core.designsystem.FlowFolioMenuItem
-import com.flowfolio.core.designsystem.FlowFolioPill
 import com.flowfolio.core.designsystem.FlowFolioProgressBar
 import com.flowfolio.core.designsystem.FlowFolioType
-import com.flowfolio.core.designsystem.Glyph
-import com.flowfolio.core.designsystem.LocalCoverFlights
 import com.flowfolio.core.designsystem.ShelfPlank
+import com.flowfolio.core.designsystem.bleed
 import com.flowfolio.core.designsystem.conversionBar
-import com.flowfolio.core.designsystem.coverLanding
-import com.flowfolio.core.designsystem.coverSpot
-import com.flowfolio.core.designsystem.detailsCoverKey
 import com.flowfolio.core.designsystem.reveal
-import com.flowfolio.core.designsystem.shelfCoverKey
-import com.flowfolio.core.model.Availability
+import com.flowfolio.core.designsystem.standsOnShelf
 import com.flowfolio.core.model.Book
-import com.flowfolio.core.model.BookFormat
-import com.flowfolio.core.model.BookStorage
 import com.flowfolio.core.model.LibrarySort
 import com.flowfolio.core.model.LibraryView
+import com.flowfolio.core.model.shortTitle
 import kotlin.math.roundToInt
 
 /** Whether the library is laid out for the unfolded screen (six books a row) rather than the cover screen (three). */
@@ -102,14 +84,23 @@ internal fun BookTile(
     origin: String,
     actions: LibraryActions,
     modifier: Modifier = Modifier,
-    /** The lines its title takes, whether or not it fills them, so a row of books ends level. */
-    lines: Int = 2
+    /** The lines its title takes, whether or not it fills them, so a row of books ends level; 0 is no words at all. */
+    lines: Int = 2,
+    /** Whether it stands on a board ([OnBoard]), which its words then hang under. */
+    onBoard: Boolean = false
 ) {
     val p = FlowFolio.palette
     val book = item.book
-    StandingBook(item, origin, actions, modifier) {
+    StandingBook(item, origin, actions, modifier, coverLook = if (onBoard) Modifier.standsOnShelf() else Modifier) {
+        if (onBoard) Spacer(Modifier.height(UNDER_BOARD))
+        if (lines == 0) {
+            if (book.started() && !book.finished) {
+                FlowFolioProgressBar(book.progress.coerceAtLeast(MIN_SHOWN), Modifier.padding(top = 7.dp))
+            }
+            return@StandingBook
+        }
         Text(
-            book.title,
+            shortTitle(book.title),
             style = FlowFolioType.tileTitle.copy(color = p.ink),
             minLines = lines,
             maxLines = lines,
@@ -173,8 +164,8 @@ internal fun ShelfHeading(
 }
 
 /**
- * Books laid out as rows of tiles (`.libgrid`), [perRow] to a row; with [planks], each row stands on a plank, set
- * *below* the titles and progress lines, never across them (ADR-0052). Lazy row by row.
+ * Books laid out as rows of tiles (`.libgrid`), [perRow] to a row; with [planks], each row stands on a board, and
+ * their titles and progress lines hang under it ([OnBoard]). Lazy row by row.
  */
 @Suppress("LongParameterList")
 internal fun LazyListScope.bookRows(
@@ -191,6 +182,7 @@ internal fun LazyListScope.bookRows(
     val rows = items.chunked(perRow)
     itemsIndexed(rows, key = { i, _ -> "$keyPrefix-$i" }) { i, row ->
         val morph = LocalGridMorph.current
+        val lines = titleLines(perRow, libraryWide())
         Column(
             Modifier
                 .padding(horizontal = gutter)
@@ -200,29 +192,59 @@ internal fun LazyListScope.bookRows(
                 }
                 .reveal(revealFrom + i)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(if (cards) CARD_GAP else rowGap(perRow))) {
-                row.forEachIndexed { at, book ->
-                    val place = Modifier.weight(1f).gridMorph(i * perRow + at)
-                    if (cards) {
-                        BookCard(book, origin, actions, place)
-                    } else {
-                        BookTile(book, origin, actions, place, lines = if (perRow > NARROW_PER_ROW + 1) 1 else 2)
+            OnBoard(planks, { room -> (room - rowGap(perRow) * (perRow - 1)) / perRow }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(if (cards) CARD_GAP else rowGap(perRow))) {
+                    row.forEachIndexed { at, book ->
+                        val place = Modifier.weight(1f).gridMorph(i * perRow + at)
+                        if (cards) {
+                            BookCard(book, origin, actions, place)
+                        } else {
+                            BookTile(book, origin, actions, place, lines, onBoard = planks)
+                        }
                     }
+                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
-            if (planks) {
-                ShelfPlank(Modifier.padding(top = 16.dp, bottom = 6.dp))
-            } else {
-                Spacer(Modifier.padding(bottom = if (cards) CARD_GAP else 16.dp))
-            }
+            Spacer(Modifier.padding(bottom = if (cards) CARD_GAP else 16.dp))
         }
     }
 }
 
 /**
- * One shelf in the library's Shelf view: all its books in a row that slides sideways across the plank (owner,
- * 2026-11-10: "like before"), each tile as wide as a grid tile so [perRow] show at once. The plank stays put.
+ * Books on a loose board, where [on]: the board runs behind their feet, at the height a cover stands, and a little past
+ * them on either side. [book] is how wide one is in the room there is.
+ */
+@Composable
+private fun OnBoard(on: Boolean, book: (Dp) -> Dp, side: Dp = 0.dp, content: @Composable () -> Unit) {
+    if (!on) return content()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stands = book(maxWidth - side * 2) / COVER_SHAPE - ON_BOARD
+        ShelfPlank(Modifier.bleed(PAST_BOOKS).padding(start = side, end = side, top = stands))
+        content()
+    }
+}
+
+/** The lines a tile's title takes, [perRow] to a row: books too narrow for a word go without. */
+internal fun titleLines(perRow: Int, wide: Boolean): Int = when {
+    perRow > (if (wide) WIDE_PER_ROW + 2 else NARROW_PER_ROW + 2) -> 0
+    perRow > NARROW_PER_ROW + 1 -> 1
+    else -> 2
+}
+
+/** How many books of a size stand across the page in [view], where [usual] of size 1 do. */
+@Composable
+internal fun rowsFor(view: LibraryView, usual: Int): (Float) -> Int {
+    val room = LocalWindowInfo.current.containerDpSize.width
+    return { scale -> booksAcross(usual, scale).let { if (view == LibraryView.CARDS) cardsAcross(it, room) else it } }
+}
+
+/** How many cards fit across a page [width] wide where [perRow] books would: a card needs room for its words. */
+internal fun cardsAcross(perRow: Int, width: Dp): Int =
+    perRow.coerceAtMost((width / CARD_LEAST).toInt()).coerceAtLeast(1)
+
+/**
+ * One shelf in the library's Shelf view: all its books in a row that slides sideways along the board (owner,
+ * 2026-11-10: "like before"), each tile as wide as a grid tile so [perRow] show at once. The board stays put.
  */
 @Suppress("LongParameterList")
 internal fun LazyListScope.shelfRow(
@@ -235,11 +257,11 @@ internal fun LazyListScope.shelfRow(
     revealFrom: Int
 ) {
     item(key = key) {
-        BoxWithConstraints(Modifier.morphSlide().fillMaxWidth().reveal(revealFrom)) {
+        BoxWithConstraints(Modifier.morphSlide().fillMaxWidth().padding(bottom = 10.dp).reveal(revealFrom)) {
             val gap = rowGap(perRow)
             val tile = (maxWidth - gutter * 2 - gap * (perRow - 1)) / perRow
             LocalGridMorph.current?.width = with(LocalDensity.current) { (maxWidth - gutter * 2).toPx() }
-            Column {
+            OnBoard(true, { tile }, side = gutter) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = gutter),
                     horizontalArrangement = Arrangement.spacedBy(gap),
@@ -247,10 +269,9 @@ internal fun LazyListScope.shelfRow(
                 ) {
                     itemsIndexed(items, key = { _, item -> item.book.id }) { at, item ->
                         val slides = Modifier.animateItem(placementSpec = morphSpec())
-                        BookTile(item, origin, actions, slides.width(tile).gridMorph(at))
+                        BookTile(item, origin, actions, slides.width(tile).gridMorph(at), onBoard = true)
                     }
                 }
-                ShelfPlank(Modifier.padding(horizontal = gutter).padding(top = 16.dp, bottom = 6.dp))
             }
         }
     }
@@ -336,12 +357,12 @@ private fun BookLine(item: LibraryItem, actions: LibraryActions, modifier: Modif
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                stringResource(
-                    R.string.list_meta,
-                    book.author.orEmpty().ifBlank { "—" },
+                listOfNotNull(
+                    book.author?.takeIf { it.isNotBlank() },
                     book.format.name,
-                    pluralStringResource(R.plurals.page_count, book.pageCount, book.pageCount)
-                ),
+                    // An EPUB not opened yet has no pages to count.
+                    book.pageCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.page_count, it, it) }
+                ).joinToString(" · "),
                 style = FlowFolioType.tileDetail.copy(color = p.ink3),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -371,9 +392,17 @@ private fun ListRowEnd(book: Book, selection: com.flowfolio.core.designsystem.Se
 
 internal const val LIST_ORIGIN = "list"
 private val WIDE = 600.dp
+private val CARD_LEAST = 148.dp
 private const val WIDE_PER_ROW = 6
 private const val NARROW_PER_ROW = 3
 private const val MIN_SHOWN = 0.03f
+
+/** How far a book's foot is over the board it stands on, and the board past the first and last of them. */
+private val ON_BOARD = 3.dp
+private val PAST_BOOKS = 10.dp
+
+/** The room a tile leaves for the board between its cover and its words. */
+private val UNDER_BOARD = 12.dp
 
 /** The room between two cards, and between two rows of them. */
 internal val CARD_GAP = 12.dp

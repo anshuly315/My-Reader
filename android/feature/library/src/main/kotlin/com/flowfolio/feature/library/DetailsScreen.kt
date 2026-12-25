@@ -106,6 +106,7 @@ import com.flowfolio.core.designsystem.coverLanding
 import com.flowfolio.core.designsystem.coverSpot
 import com.flowfolio.core.designsystem.detailsCoverKey
 import com.flowfolio.core.designsystem.reveal
+import com.flowfolio.core.designsystem.scrollEdgeFades
 import com.flowfolio.core.designsystem.shelfCoverKey
 import com.flowfolio.core.designsystem.swipeTabs
 import com.flowfolio.core.model.Availability
@@ -473,13 +474,12 @@ private fun TopButtons(state: DetailsUiState, actions: DetailsActions) {
             .reveal(0),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        FlowFolioIconButton(onClick = actions.onBack, glass = true, tooltip = stringResource(R.string.action_back)) {
+        FlowFolioIconButton(onClick = actions.onBack, tooltip = stringResource(R.string.action_back)) {
             FlowFolioGlyph(Glyph.Back, stringResource(R.string.action_back), color = p.text)
         }
         Box {
             FlowFolioIconButton(
                 onClick = { menu = true },
-                glass = true,
                 tooltip = stringResource(R.string.action_more)
             ) {
                 FlowFolioGlyph(Glyph.More, stringResource(R.string.action_more), color = p.text)
@@ -499,7 +499,8 @@ private fun DetailsTabs(state: DetailsUiState, book: Book, tab: Int, onTab: (Int
         stringResource(R.string.tab_details),
         stringResource(R.string.tab_author)
     )
-    Box(Modifier.padding(top = 26.dp).reveal(5).horizontalScroll(rememberScrollState())) {
+    val sideways = rememberScrollState()
+    Box(Modifier.padding(top = 26.dp).reveal(5).scrollEdgeFades(sideways).horizontalScroll(sideways)) {
         FlowFolioTabs(tabs, tab, onTab, counts = listOf(null, null, state.counts.total, null, null))
     }
     // The new tab's content slides in from the side its tab lies on, the old one fades (ADR-0033).

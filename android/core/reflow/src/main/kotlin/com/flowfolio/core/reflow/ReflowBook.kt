@@ -270,8 +270,9 @@ class ReflowBook(val archive: EpubArchive, val pkg: EpubPackage) {
     }
 
     /**
-     * [chapter]'s text for searching: its blocks in reading order with each character's chapter offset (images and
-     * islands stand as a single newline at their place, so offsets stay aligned). Used by in-book search (Phase 6 M1).
+     * [chapter]'s text for searching: its blocks in reading order with each character's chapter offset. A newline
+     * stands between two blocks of text, so that no phrase is found across them, and in the place of an image or
+     * island. Used by in-book search (Phase 6 M1).
      */
     fun chapterText(chapter: Int): Pair<String, IntArray> {
         val c = chapters.getOrNull(chapter) ?: return "" to IntArray(0)
@@ -281,6 +282,10 @@ class ReflowBook(val archive: EpubArchive, val pkg: EpubPackage) {
             when (block) {
                 is Block.Text -> {
                     val s = block.text
+                    if (text.isNotEmpty() && !text.last().isWhitespace()) {
+                        text.append(SEARCH_BREAK)
+                        offsets.add(block.start)
+                    }
                     for (i in 0 until s.length) {
                         text.append(s[i])
                         offsets.add(block.start + i)

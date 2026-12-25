@@ -34,14 +34,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -49,28 +46,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flowfolio.core.designsystem.DisplayFamily
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.UiFamily
-import kotlin.math.roundToInt
-import kotlin.random.Random
 
 /**
  * The loupe (spec 4.4): a card above the strip showing the spread under the ribbon as a miniature, with the chapter,
  * the printed pages, a progress bar and, while fine scrubbing, the speed. It follows the ribbon with a slight lag,
  * tilts against the motion, and riffles a mini sheet over its spine each time the spread changes (spec 5.5). Its
- * surface is translucent without a live blur: an animated blur fills the GPU cache (ADR-0022).
+ * pages have the shape of the book's own ([RiffleScrubberState.pageAspect]), and the card is solid, so the text under
+ * it never runs into its own (owner, 2026-12-25).
  */
 @Composable
 internal fun Loupe(
     state: RiffleScrubberState,
     thumbnails: PageThumbnailProvider?,
     stripLeft: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The width the loupe may move in; 0 when the strip fills its row but for [stripLeft] at either end. */
+    within: Float = 0f
 ) {
     val palette = FlowFolio.palette
     val density = LocalDensity.current.density
@@ -78,6 +75,7 @@ internal fun Loupe(
     val flips = remember { mutableStateListOf<MiniFlip>() }
     var flipIds by remember { mutableIntStateOf(0) }
     val unit = state.previewUnit
+    val pages = LOUPE_PAGE_HEIGHT * state.pageAspect * 2
     LaunchedEffect(state) {
         var last = state.previewUnit
         var lastAt = SystemClock.uptimeMillis()
@@ -95,14 +93,21 @@ internal fun Loupe(
     Box(
         modifier
             .onSizeChanged { size = it }
-            .graphicsLayer { followRibbon(state, stripLeft, size) }
-            .width(252.dp)
-            .background(palette.surface.copy(alpha = 0.94f), RoundedCornerShape(20.dp))
-            .border(1.dp, palette.edge, RoundedCornerShape(20.dp))
+            .graphicsLayer { followRibbon(state, stripLeft, size, within) }
+            .width(maxOf(pages + 24.dp, MIN_CARD))
+            .shadow(10.dp, RoundedCornerShape(18.dp))
+            .background(palette.surface, RoundedCornerShape(18.dp))
+            .border(1.dp, palette.edge, RoundedCornerShape(18.dp))
             .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 10.dp)
     ) {
         Column {
-            Box(Modifier.fillMaxWidth().height(162.dp).clip(RoundedCornerShape(4.dp))) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(pages, LOUPE_PAGE_HEIGHT)
+                    .clip(RoundedCornerShape(5.dp))
+                    .border(1.dp, palette.edge, RoundedCornerShape(5.dp))
+            ) {
                 Row(Modifier.fillMaxSize()) {
                     val (left, right) = miniSpread(state.book, state.book.pagesOf(unit))
                     MiniPage(state.book, left, thumbnails, Modifier.weight(1f).fillMaxHeight())
@@ -120,7 +125,12 @@ internal fun Loupe(
 }
 
 /** Places the loupe above the ribbon, eased and tilted, faded and scaled by how shown it is (the mock's motion). */
-private fun GraphicsLayerScope.followRibbon(state: RiffleScrubberState, stripLeft: Float, size: IntSize) {
+private fun GraphicsLayerScope.followRibbon(
+    state: RiffleScrubberState,
+    stripLeft: Float,
+    size: IntSize,
+    within: Float
+) {
     state.frame // moves with the strip's frames, without recomposing
     val shown = state.loupeShown
     alpha = shown
@@ -130,7 +140,8 @@ private fun GraphicsLayerScope.followRibbon(state: RiffleScrubberState, stripLef
     rotationZ = state.loupeTilt
     transformOrigin = TransformOrigin(0.5f, 1f)
     val edge = 12 * density
-    val maxX = ((state.geometry?.width ?: 0f) + stripLeft * 2 - size.width - edge).coerceAtLeast(edge)
+    val room = if (within > 0f) within else (state.geometry?.width ?: 0f) + stripLeft * 2
+    val maxX = (room - size.width - edge).coerceAtLeast(edge)
     translationX = (stripLeft + state.loupeX - size.width / 2f).coerceIn(edge, maxX)
     translationY = -size.height - edge
 }
@@ -198,7 +209,7 @@ private fun MiniPage(book: BookGeometry, page: Int?, thumbnails: PageThumbnailPr
             val fromSpine = book.rightToLeft != (page % 2 == 0)
             drawRect(
                 Brush.horizontalGradient(
-                    0f to Color.Black.copy(alpha = 0.28f),
+                    0f to Color.Black.copy(alpha = 0.12f),
                     1f to Color.Transparent,
                     startX = if (fromSpine) 0f else size.width,
                     endX = if (fromSpine) size.width * 0.18f else size.width * 0.82f
@@ -210,10 +221,10 @@ private fun MiniPage(book: BookGeometry, page: Int?, thumbnails: PageThumbnailPr
 
 @Composable
 private fun Gutter(modifier: Modifier) {
-    val shade = Color.Black.copy(alpha = if (FlowFolio.palette.dark) 0.5f else 0.24f)
+    val shade = Color.Black.copy(alpha = if (FlowFolio.palette.dark) 0.36f else 0.13f)
     Box(
         modifier
-            .width(22.dp)
+            .width(16.dp)
             .fillMaxHeight()
             .background(
                 Brush.horizontalGradient(
@@ -236,9 +247,8 @@ private fun LoupeCaption(state: RiffleScrubberState, unit: Int) {
             color = palette.ink2,
             style = TextStyle(
                 fontFamily = UiFamily,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 11.sp,
-                letterSpacing = 0.6.sp
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -246,7 +256,7 @@ private fun LoupeCaption(state: RiffleScrubberState, unit: Int) {
         Text(
             RiffleLabels.pages(state.book, unit),
             color = palette.ink,
-            style = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            style = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
         )
     }
     speedLabel(state.scrubSpeed)?.let {
@@ -262,13 +272,13 @@ private fun LoupeCaption(state: RiffleScrubberState, unit: Int) {
             .padding(top = 7.dp)
             .fillMaxWidth()
             .height(4.dp)
-            .background(palette.ink2.copy(alpha = 0.25f), RoundedCornerShape(2.dp))
+            .background(palette.surface3, RoundedCornerShape(2.dp))
     ) {
         Box(
             Modifier
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
                 .fillMaxHeight()
-                .background(Brush.horizontalGradient(listOf(palette.ink, palette.ink2)), RoundedCornerShape(2.dp))
+                .background(palette.accent, RoundedCornerShape(2.dp))
         )
     }
 }
@@ -284,7 +294,7 @@ private fun speedLabel(speed: ScrubSpeed): String? = when (speed) {
 /** The pointer under the loupe, aimed at the ribbon (or the hovered flag). */
 @Composable
 private fun Tail(state: RiffleScrubberState, stripLeft: Float, card: IntSize, modifier: Modifier) {
-    val color = FlowFolio.palette.surface.copy(alpha = 0.94f)
+    val color = FlowFolio.palette.surface
     Box(
         modifier
             .graphicsLayer {
@@ -300,13 +310,18 @@ private fun Tail(state: RiffleScrubberState, stripLeft: Float, card: IntSize, mo
                 } else {
                     0f
                 }
-                translationX = x - 9 * density - 12 * density
-                translationY = 9 * density + 10 * density
+                // Its middle on the card's lower edge: half of it shows, and none of it reaches the progress bar.
+                translationX = x - TAIL.toPx() / 2 - 12 * density
+                translationY = TAIL.toPx() / 2 + 10 * density
                 rotationZ = 45f
             }
-            .size(18.dp)
+            .size(TAIL)
             .background(color)
     )
 }
 
+/** How tall the preview's pages are drawn; the reader makes its page pictures this size. */
+val LOUPE_PAGE_HEIGHT = 176.dp
+private val MIN_CARD = 204.dp
+private val TAIL = 14.dp
 private val FLIP_EASING = CubicBezierEasing(0.3f, 0.1f, 0.3f, 1f)

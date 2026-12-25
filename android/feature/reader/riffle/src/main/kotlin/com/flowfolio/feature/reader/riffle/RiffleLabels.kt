@@ -38,6 +38,12 @@ object RiffleLabels {
         }
     }
 
+    /** "216–217" for a spread, "1" for one page: the printed numbers alone. */
+    fun numbers(book: BookGeometry, unit: Int): String {
+        val pages = book.pagesOf(unit)
+        return listOf(book.label(pages.first), book.label(pages.last)).distinct().joinToString("–")
+    }
+
     /** "pp. 216–217" for a spread, "p. 1" for one page, with the book's printed numbers. */
     @Composable
     fun pages(book: BookGeometry, unit: Int): String {

@@ -1,13 +1,16 @@
 package com.flowfolio.feature.reader
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
@@ -31,53 +35,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioAlertDialog
-import com.flowfolio.core.designsystem.FlowFolioGlyph
-import com.flowfolio.core.designsystem.FlowFolioIconButton
-import com.flowfolio.core.designsystem.Glyph
+import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.ScreenEntrance
 import com.flowfolio.core.designsystem.cascade
 import com.flowfolio.core.model.OutlineEntry
 
-/**
- * The book's table of contents; the current chapter is highlighted and scrolled into view. Go to page ([onGoTo]) sits
- * at the panel's top right (owner, M3T1).
- */
+/** The book's table of contents; the current chapter is lit and scrolled into view. */
 @Composable
-internal fun ContentsList(
-    outline: List<OutlineEntry>,
-    labels: List<String?>,
-    currentPage: Int,
-    onPick: (Int) -> Unit,
-    onGoTo: () -> Unit,
-    /** The Contents | Ribbons tabs under the title (ADR-0052); none when there are no ribbons to list. */
-    tabs: (@Composable () -> Unit)? = null
-) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            stringResource(R.string.reader_contents),
-            style = MaterialTheme.typography.titleLarge.merge(FlowFolio.title),
-            modifier = Modifier.weight(1f).padding(vertical = 6.dp)
-        )
-        FlowFolioIconButton(
-            onGoTo,
-            Modifier.testTag(ReaderTestTags.GO_TO),
-            glass = true,
-            tooltip = stringResource(R.string.reader_go_to)
-        ) {
-            FlowFolioGlyph(Glyph.GoTo, stringResource(R.string.reader_go_to))
-        }
-    }
-    tabs?.invoke()
+internal fun ContentsList(outline: List<OutlineEntry>, labels: List<String?>, currentPage: Int, onPick: (Int) -> Unit) {
     if (outline.isEmpty()) {
         Text(
             stringResource(R.string.reader_contents_empty),
             style = MaterialTheme.typography.bodyMedium.merge(FlowFolio.hint),
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 18.dp)
         )
         return
     }
@@ -103,28 +76,37 @@ private fun ContentsRow(
     modifier: Modifier = Modifier
 ) {
     val target = entry.pageIndex
+    val p = FlowFolio.palette
+    // `.toc .tr.cur` (ADR-0052): the chapter being read, in the accent on its soft ground.
+    val ground = if (current) Modifier.background(p.accentSoft, RoundedCornerShape(12.dp)) else Modifier
+    val top = entry.depth == 0
     Row(
         modifier
             .fillMaxWidth()
+            .padding(horizontal = 6.dp)
+            .then(ground)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(enabled = target >= 0) { onPick(target) }
-            .padding(
-                start = 20.dp + INDENT * entry.depth.coerceAtMost(MAX_INDENT_LEVELS),
-                end = 20.dp,
-                top = 12.dp,
-                bottom = 12.dp
-            )
+            .heightIn(min = ROW_HEIGHT)
+            .padding(start = 10.dp + INDENT * entry.depth.coerceAtMost(MAX_INDENT_LEVELS), end = 10.dp)
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // Chapters are items, nested sections sub-items; the chapter you are in is lit in the title colour.
-        // `.toc .tr.cur` (ADR-0052): the chapter you are in, in the accent.
-        val role = when {
-            current -> androidx.compose.ui.text.TextStyle(color = FlowFolio.palette.accent)
-            entry.depth == 0 -> FlowFolio.item
-            else -> FlowFolio.subItem
-        }
+        val ink = if (current) p.accent else p.ink
         Text(
             entry.title,
-            style = MaterialTheme.typography.bodyLarge.merge(role),
-            fontWeight = if (current || entry.depth == 0) FontWeight.SemiBold else FontWeight.Normal,
+            style = FlowFolioType.body.copy(
+                fontSize = if (top) 15.sp else 14.sp,
+                lineHeight = 20.sp,
+                color = if (top || current) ink else p.ink2,
+                fontWeight = if (current) {
+                    FontWeight.SemiBold
+                } else if (top) {
+                    FontWeight.Medium
+                } else {
+                    FontWeight.Normal
+                }
+            ),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
@@ -132,7 +114,7 @@ private fun ContentsRow(
         if (target >= 0) {
             Text(
                 PageLookup.labelOf(target, labels),
-                style = MaterialTheme.typography.bodyMedium.merge(FlowFolio.hint),
+                style = FlowFolioType.rowDetail.copy(color = if (current) p.accent else p.ink3),
                 modifier = Modifier.padding(start = 16.dp)
             )
         }
@@ -188,7 +170,8 @@ internal fun GoToForm(labels: List<String?>, pageCount: Int, onGo: (Int) -> Unit
     }
 }
 
-private val INDENT = 20.dp
+private val INDENT = 16.dp
+private val ROW_HEIGHT = 44.dp
 private const val MAX_INDENT_LEVELS = 4
 private const val CONTEXT_ROWS = 3
 

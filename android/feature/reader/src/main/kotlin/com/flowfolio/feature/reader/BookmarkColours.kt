@@ -29,42 +29,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioGlyph
-import com.flowfolio.core.designsystem.FlowFolioIconButton
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.color
 import com.flowfolio.core.designsystem.label
 import com.flowfolio.core.model.Bookmark
 import com.flowfolio.core.model.BookmarkColor
-
-/**
- * The ribbon button (`#rMark`): outlined when the page has no ribbon, in the ribbon's colour when it has one. A tap
- * opens a strip of the app's colours ([ColourStrip]) to put a ribbon on the page (or recolour it) and, when there is
- * one, to remove it.
- */
-@Composable
-internal fun BookmarkButton(mark: ChromeMark, actions: ChromeActions, size: Dp, glowing: Boolean = false) {
-    FlowFolioIconButton(
-        onClick = { actions.onPanel(Panel.MARK) },
-        glass = true,
-        size = size,
-        glowing = glowing,
-        modifier = Modifier.testTag(ReaderTestTags.BOOKMARK),
-        tooltip = stringResource(if (mark.color != null) R.string.reader_bookmarked else R.string.reader_bookmark)
-    ) {
-        FlowFolioGlyph(
-            Glyph.Bookmark,
-            stringResource(if (mark.color != null) R.string.reader_bookmarked else R.string.reader_bookmark),
-            color = mark.color?.color ?: FlowFolio.palette.ink2,
-            size = size * GLYPH_SHARE,
-            glow = mark.color != null
-        )
-    }
-}
 
 /** The colour choices, the current one ringed, then a remove button when the page has a ribbon. */
 @OptIn(ExperimentalLayoutApi::class)

@@ -6,8 +6,8 @@ package com.flowfolio.core.designsystem
 import androidx.compose.ui.graphics.Color
 
 /**
- * Rustic, light: parchment and a deep oxblood accent. Values the mock does not override (ok, danger, scrim, the
- * accent's ink) are FlowFolio light's.
+ * Rustic, light: parchment and a deep oxblood accent. Values the mock does not override (danger, scrim, the accent's
+ * ink) are FlowFolio light's.
  */
 val RusticLightTokens = LightTokens.copy(
     bg = Color(0xFFEBD9BB),
@@ -21,6 +21,8 @@ val RusticLightTokens = LightTokens.copy(
     ink3 = Color(0xFF745036),
     accent = Color(0xFF7A2E14),
     accentSoft = Color(0xFFEAC9AE),
+    // FlowFolio light's green is too pale for small words on parchment.
+    ok = Color(0xFF215F44),
     paper = Color(0xFFF3E3C3),
     paperInk = Color(0xFF3A2412)
 )

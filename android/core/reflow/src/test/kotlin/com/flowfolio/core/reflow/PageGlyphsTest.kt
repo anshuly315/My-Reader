@@ -47,6 +47,19 @@ class PageGlyphsTest {
     }
 
     @Test
+    fun aChaptersSearchTextKeepsItsBlocksApart() {
+        val book = book(paragraphs = 3)
+        val (text, offsets) = book.chapterText(0)
+        val blocks = book.chapters[0].blocks.filterIsInstance<Block.Text>()
+        assertEquals(blocks.joinToString("\n") { it.text.toString().trimEnd() }, text.replace(Regex(" +\n"), "\n"))
+        assertEquals(text.length, offsets.size)
+        text.forEachIndexed { i, c ->
+            val block = blocks.last { it.start <= offsets[i] }
+            if (c != '\n') assertEquals("at $i", block.text[offsets[i] - block.start], c)
+        }
+    }
+
+    @Test
     fun boxesLieInTheColumnAndReadInLines() {
         val book = book(paragraphs = 1)
         val paginator = book.paginate(SPEC, DENSITY)

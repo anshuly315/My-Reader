@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -42,5 +43,33 @@ fun Modifier.scrollEdgeFades(state: ScrollState, width: Dp = EDGE_FADE_WIDTH): M
             )
         }
     }
+
+/** Fades the foot of a scrolling column out while there is more below, as [scrollEdgeFades] does a row's ends. */
+fun Modifier.scrollFootFade(state: ScrollState, height: Dp = EDGE_FADE_WIDTH): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        if (state.value < state.maxValue) {
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(Color.Black, Color.Transparent),
+                    startY = size.height - height.toPx(),
+                    endY = size.height
+                ),
+                blendMode = BlendMode.DstIn
+            )
+        }
+    }
+
+/**
+ * Lays a scrolling row [by] wider at either side than the room it is given, so that it runs to the edge of the page
+ * it stands in. The row keeps its first and last item in line with the page by padding its content [by].
+ */
+fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints ->
+    val more = by.roundToPx()
+    val wide = constraints.maxWidth + more * 2
+    val row = measurable.measure(constraints.copy(minWidth = wide, maxWidth = wide))
+    layout(constraints.maxWidth, row.height) { row.place(-more, 0) }
+}
 
 private val EDGE_FADE_WIDTH = 28.dp

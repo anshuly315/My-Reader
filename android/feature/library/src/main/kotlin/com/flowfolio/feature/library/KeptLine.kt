@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -102,8 +101,8 @@ internal fun KeptLineContent(line: KeptLine, onBook: (Book) -> Unit, modifier: M
     Box(modifier.fillMaxWidth().card(shape).stitched().clip(shape).then(opens)) {
         SceneArt(
             Scene.EMPTY_NOTEBOOK,
-            Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 10.dp),
-            width = 124.dp
+            Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 10.dp),
+            width = 104.dp
         )
         Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp), Arrangement.spacedBy(8.dp)) {
             Text(

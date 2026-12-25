@@ -20,3 +20,20 @@ chrome --headless=new --default-background-color=00000000 --window-size=<w>,<h> 
 
 Then save them 520 px wide as WebP in `android/core/designsystem/src/main/res/drawable-nodpi/art_page_<name>.webp`, the
 dark one with `_dark`. `Picture` in `:core:designsystem` names them.
+
+## The bookcase's materials
+
+`make_shelves.py` draws what the Library's bookcase is made of: wood (a back of four boards, and one board on its side),
+brushed metal, marble and slate. They too are drawn from scratch, with SVG noise filters.
+
+```
+python -I docs/brand/pagewell-art/make_shelves.py <folder>
+```
+
+Each picture is drawn 160 px larger than its tile, across and (but for the board) down. Render it with Chrome as above, then
+blend the overlap at the far edge into the near one with a straight ramp and cut it to 768 px, so that it repeats without a
+seam. The wooden back is drawn to its exact width, because its last groove lies on the tile's edge, and is blended only
+downwards. Save as WebP in `drawable-nodpi/shelf_<name>.webp`.
+
+The pictures are pale on purpose. `ShelfLook` in `:core:designsystem` stains them, so one wood is oak, walnut and painted
+wood, and one metal is aluminium, brass and iron.

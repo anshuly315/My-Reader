@@ -203,14 +203,7 @@ fun RiffleStrip(state: RiffleScrubberState, boards: BoardColors, modifier: Modif
     val labels = stringResource(R.string.riffle_front) to stringResource(R.string.riffle_back)
     val cloth = remember { StripParts.cloth() }
     val timing = remember { DrawTiming() }
-    LaunchedEffect(state) {
-        while (isActive) {
-            val seen = state.wakeups
-            var running = true
-            while (running) running = withFrameNanos(state::advance)
-            snapshotFlow { state.wakeups }.first { it != seen }
-        }
-    }
+    RiffleFrames(state)
     Spacer(
         modifier
             .onSizeChanged { state.layout(it.width.toFloat(), it.height.toFloat(), density) }
@@ -237,6 +230,19 @@ fun RiffleStrip(state: RiffleScrubberState, boards: BoardColors, modifier: Modif
                 }
             }
     )
+}
+
+/** Runs [state]'s frames while something in it moves, and rests until it is woken (ADR-0022). */
+@Composable
+internal fun RiffleFrames(state: RiffleScrubberState) {
+    LaunchedEffect(state) {
+        while (isActive) {
+            val seen = state.wakeups
+            var running = true
+            while (running) running = withFrameNanos(state::advance)
+            snapshotFlow { state.wakeups }.first { it != seen }
+        }
+    }
 }
 
 /** Average and worst strip draw times, logged every [REPORT_FRAMES] frames (checks the 4 ms target, spec 7). */
@@ -279,7 +285,7 @@ private const val PERCENT = 100
  * the reader has taken it. Nothing is drawn while no detour is marked.
  */
 @Composable
-private fun DetourMark(state: RiffleScrubberState, events: RiffleEvents) {
+internal fun DetourMark(state: RiffleScrubberState, events: RiffleEvents) {
     val marked = state.detourUnit ?: return
     val palette = FlowFolio.palette
     val pulse = rememberInfiniteTransition(label = "detour")

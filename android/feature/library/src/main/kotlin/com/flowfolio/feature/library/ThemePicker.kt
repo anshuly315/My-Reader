@@ -97,7 +97,7 @@ internal fun ThemeCards(selected: AppStyle, seed: MaterialSeed, onSelect: (AppSt
                             .clip(shape)
                             .border(
                                 if (on) 2.5.dp else 1.dp,
-                                if (on) FlowFolio.palette.ink else FlowFolio.palette.edge,
+                                if (on) FlowFolio.palette.accent else FlowFolio.palette.edge,
                                 shape
                             )
                     ) {

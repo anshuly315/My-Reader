@@ -58,6 +58,7 @@ import com.flowfolio.core.designsystem.detailsCoverKey
 import com.flowfolio.core.designsystem.shelfCoverKey
 import com.flowfolio.core.model.Availability
 import com.flowfolio.core.model.Book
+import com.flowfolio.core.model.shortTitle
 import kotlin.math.roundToInt
 
 /**
@@ -143,7 +144,7 @@ internal fun BookCard(item: LibraryItem, origin: String, actions: LibraryActions
     ) {
         Column(Modifier.padding(start = TEXT_IN, end = TEXT_IN, top = 11.dp)) {
             Text(
-                book.title,
+                shortTitle(book.title),
                 style = FlowFolioType.tileTitle.copy(color = p.ink),
                 minLines = 2,
                 maxLines = 2,

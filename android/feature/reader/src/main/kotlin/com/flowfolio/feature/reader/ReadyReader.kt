@@ -1,69 +1,43 @@
 package com.flowfolio.feature.reader
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.flowfolio.core.designsystem.AtmosphereOverlay
 import com.flowfolio.core.designsystem.FeatureSplash
 import com.flowfolio.core.designsystem.FlowFolio
-import com.flowfolio.core.designsystem.FlowFolioGlyph
-import com.flowfolio.core.designsystem.FlowFolioPalette
-import com.flowfolio.core.designsystem.FlowFolioType
-import com.flowfolio.core.designsystem.GlassStyle
-import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalGlassBackdrop
 import com.flowfolio.core.designsystem.LocalGlassState
 import com.flowfolio.core.designsystem.LocalGlassStyle
-import com.flowfolio.core.designsystem.Motion
-import com.flowfolio.core.designsystem.glass
 import com.flowfolio.core.designsystem.glassSourceOf
 import com.flowfolio.core.model.Annotation
 import com.flowfolio.core.model.Bookmark
 import com.flowfolio.core.model.Options
 import com.flowfolio.core.model.PageTurn
-import com.flowfolio.core.model.atmosphereInForce
 import com.flowfolio.feature.reader.layout.ReaderLayout
 import com.flowfolio.feature.reader.layout.Spreads
 import com.flowfolio.feature.reader.riffle.ChromePause
-import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
-import kotlinx.coroutines.delay
 
 /**
  * What floats over the book. A centre tap shows the controls until the [chrome] clock hides them (each use of them
@@ -72,7 +46,6 @@ import kotlinx.coroutines.delay
 @Stable
 internal class Overlay(val chrome: ChromeClock, val textPinch: TextPinch) {
     var panel by mutableStateOf(Panel.NONE)
-    var riffleDismissed by mutableStateOf(false)
     var webLink by mutableStateOf<String?>(null)
 
     /** The panel whose button was last tapped, while its first-use guide may still be owed (owner, 2026-11-07). */
@@ -99,7 +72,6 @@ internal class Overlay(val chrome: ChromeClock, val textPinch: TextPinch) {
     }
 
     fun toggle() {
-        riffleDismissed = false
         chrome.toggle()
     }
 
@@ -144,7 +116,6 @@ internal class Overlay(val chrome: ChromeClock, val textPinch: TextPinch) {
     fun closeAll() {
         panel = Panel.NONE
         guide = null
-        riffleDismissed = false
         chrome.hide()
     }
 }
@@ -252,7 +223,7 @@ internal fun BoxScope.ReadyReader(
         }
     }
     // Outside the chrome: a mark made just before the bars hide is still worth announcing.
-    DetourNotice(detour)
+    ReaderChromePalette(s.tone) { DetourNotice(detour) }
     overlay.webLink?.let { uri ->
         WebLinkDialog(uri, onOpen = { runCatching { uriHandler.openUri(uri) } }, onDismiss = { overlay.webLink = null })
     }
@@ -307,9 +278,6 @@ private fun rememberOverlay(viewModel: ReaderViewModel): Overlay {
     val overlay = remember(chrome, textPinch) { Overlay(chrome, textPinch) }
     // Closing the panel starts the countdown again in full.
     LaunchedEffect(overlay.panel) { chrome.pause(ChromePause.PANEL, overlay.panel != Panel.NONE) }
-    LaunchedEffect(chrome.shown) {
-        if (!chrome.shown) overlay.riffleDismissed = false
-    }
     return overlay
 }
 
@@ -328,7 +296,7 @@ private fun MirroredBook(mirrored: Boolean, content: @Composable () -> Unit) {
 internal class ChromeParts(
     val onBack: () -> Unit,
     val jump: (Int) -> Unit,
-    val bar: @Composable (footer: @Composable () -> Unit) -> Unit,
+    val slider: @Composable () -> Unit,
     val book: ReaderViewModel
 )
 
@@ -345,10 +313,8 @@ internal fun BoxScope.Controls(
     mark: ChromeMark,
     parts: ChromeParts
 ) {
-    // ADR-0056: the reader's chrome is dark glass on every paper.
-    ReaderChromePalette {
-        val dockSpace = remember { DockSpace() }
-        CompositionLocalProvider(LocalGlassStyle provides readerChromeGlass(), LocalDockSpace provides dockSpace) {
+    ReaderChromePalette(s.tone) {
+        CompositionLocalProvider(LocalGlassStyle provides readerChromeGlass()) {
             PanelDismiss(overlay.panel, overlay::dismiss)
             val flowNow by parts.book.flow.collectAsStateWithLifecycle()
             val settings by parts.book.userSettings.collectAsStateWithLifecycle()
@@ -372,6 +338,14 @@ internal fun BoxScope.Controls(
                 sleep = sleep,
                 chapters = Sleep.knowsChapters(navigation.outline)
             )
+            // Over the page, chrome or not and under it, while narration is under way (owner, 2026-11-12).
+            val narrationSession by parts.book.narrationSession.collectAsStateWithLifecycle()
+            NarratorFloat(
+                session = narrationSession,
+                playing = narrating,
+                onToggle = parts.book::toggleNarration,
+                onStop = parts.book::endNarration
+            )
             val coachTargets = remember { CoachTargets() }
             CompositionLocalProvider(LocalCoachTargets provides coachTargets) {
                 ReaderChrome(
@@ -387,47 +361,38 @@ internal fun BoxScope.Controls(
                         onDismissRiffle = overlay::closeAll
                     ),
                     panel = overlay.panel,
-                    // The mock keeps the whole dock, riffle included, under an open panel.
-                    bottomBarVisible = overlay.chrome.shown && !overlay.riffleDismissed,
-                    bottomBar = parts.bar
-                )
+                    slider = parts.slider
+                ) { panel ->
+                    ReaderPanel(
+                        panel,
+                        s,
+                        navigation,
+                        mark,
+                        parts.jump,
+                        onDismiss = overlay::dismiss,
+                        flow = flowNow,
+                        onFlow = parts.book::setFlow,
+                        onPanel = overlay::open,
+                        hits = hits,
+                        searchQuery = searchQuery,
+                        onSearchQuery = { parts.book.search(it) },
+                        searchMatchCase = searchMatchCase,
+                        onSearchMatchCase = parts.book::setSearchMatchCase,
+                        onSearchJump = { hit ->
+                            parts.book.jumpTo(hit)
+                            overlay.dismiss()
+                        },
+                        narrator = narrator,
+                        onNarratorToggle = parts.book::toggleNarration,
+                        onNarratorRate = parts.book::setNarratorRate,
+                        onNarratorContinuous = parts.book::setNarratorContinuous,
+                        onNarratorVoice = parts.book::setNarratorVoice,
+                        onSpeechSettings = parts.book::openSpeechSettings,
+                        onNarratorShown = parts.book::prepareNarrator,
+                        onSleep = parts.book::setSleepTimer
+                    )
+                }
             }
-            // Over the page, chrome or not, while narration is under way (owner, 2026-11-12).
-            val narrationSession by parts.book.narrationSession.collectAsStateWithLifecycle()
-            NarratorFloat(
-                session = narrationSession,
-                playing = narrating,
-                onToggle = parts.book::toggleNarration,
-                onStop = parts.book::endNarration
-            )
-            ReaderPanels(
-                overlay.panel,
-                s,
-                navigation,
-                mark,
-                parts.jump,
-                onDismiss = overlay::dismiss,
-                flow = flowNow,
-                onFlow = parts.book::setFlow,
-                onPanel = overlay::open,
-                hits = hits,
-                searchQuery = searchQuery,
-                onSearchQuery = { parts.book.search(it) },
-                searchMatchCase = searchMatchCase,
-                onSearchMatchCase = parts.book::setSearchMatchCase,
-                onSearchJump = { hit ->
-                    parts.book.jumpTo(hit)
-                    overlay.dismiss()
-                },
-                narrator = narrator,
-                onNarratorToggle = parts.book::toggleNarration,
-                onNarratorRate = parts.book::setNarratorRate,
-                onNarratorContinuous = parts.book::setNarratorContinuous,
-                onNarratorVoice = parts.book::setNarratorVoice,
-                onSpeechSettings = parts.book::openSpeechSettings,
-                onNarratorShown = parts.book::prepareNarrator,
-                onSleep = parts.book::setSleepTimer
-            )
             AtmosphereGlimpse(parts.book)
             FootnotePopover(overlay.note, parts.book::footnote, onDismiss = { overlay.note = null })
             overlay.figure?.let { FigureZoom(it, parts.book, onDismiss = { overlay.figure = null }) }

@@ -132,6 +132,7 @@ fun FlowFolioApp(appViewModel: AppViewModel) {
         LocalCoverRadius provides Options.coverRadiusDp[Options.coverRadiusIndex(options)],
         com.flowfolio.core.designsystem.LocalLibraryColumns provides Options.columns(options),
         LocalCoverScale provides Options.coverSizes[Options.coverSizeIndex(options)],
+        com.flowfolio.core.designsystem.LocalShelfMaterial provides Options.shelfMaterial(options),
         LocalHiddenTabs provides Options.hiddenTabs(options),
         LocalTabOrder provides Options.tabOrder(options),
         LocalToolPrefs provides ToolPrefs(

@@ -1,29 +1,46 @@
 package com.flowfolio.feature.reader
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.flowfolio.core.designsystem.DarkPalette
+import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioPalette
 import com.flowfolio.core.designsystem.GlassStyle
+import com.flowfolio.core.designsystem.LightPalette
+import com.flowfolio.core.designsystem.LocalAppGlass
+import com.flowfolio.core.designsystem.LocalPalette
+import com.flowfolio.core.designsystem.LocalPaletteFamily
+import com.flowfolio.core.designsystem.Palette
+import com.flowfolio.core.designsystem.Tokens
+import com.flowfolio.core.designsystem.glass
+import com.flowfolio.core.designsystem.quietPalette
 
 /**
- * The reader's chrome glass (ADR-0056, owner 2026-11-12): dark on every paper. Light glass over a light or sepia
- * page left the tools' text too faint to read. The dark surface at 74% over a wide blur is the scrim: dark enough to
- * read on, while the page still shows through as haze (owner, 2026-11-12: "not too transparent, not opaque"). A pale
- * hairline keeps the edge visible on dark papers, where dark glass over a dark page otherwise reads as a hole.
- * Call inside [ReaderChromePalette], whose surface it takes.
+ * The reader's glass (ADR-0063, owner 2026-12-25): the page's own colour, nearly solid, over a wide blur. ADR-0056 had
+ * it dark on every paper because light glass over a light page left the names of the tools too faint; here the tint is
+ * thick enough that they never fall below 4.5:1, so a light page can have light bars. Call inside
+ * [ReaderChromePalette], whose surface it takes.
  */
 @Composable
 internal fun readerChromeGlass(): GlassStyle {
     // The reader's chrome follows the reader's Glass mode (Customise): its blur and how see-through the tint is.
-    val app = com.flowfolio.core.designsystem.LocalAppGlass.current
+    val app = LocalAppGlass.current
+    val p = FlowFolio.palette
+    val usual = if (p.dark) DARK_TINT else LIGHT_TINT
+    val least = if (p.dark) DARK_MIN_TINT else LIGHT_MIN_TINT
     return GlassStyle(
-        // Never clearer than 80% while "Stay readable" is on. At 55% over white paper the names under the buttons
-        // measured 2.4:1 (emulator, 2026-12-23), well under the 4.5:1 ADR-0056 asks for.
-        tint = com.flowfolio.core.designsystem.FlowFolio.palette.surface.copy(
-            alpha = (app.tint?.alpha ?: CHROME_TINT).coerceAtLeast(if (app.readable) READER_MIN_TINT else 0f)
-        ),
-        edge = Color.White.copy(alpha = CHROME_EDGE),
+        tint = p.surface.copy(alpha = (app.tint?.alpha ?: usual).coerceAtLeast(if (app.readable) least else 0f)),
+        edge = p.ink.copy(alpha = if (p.dark) DARK_EDGE else LIGHT_EDGE),
         blur = (app.blur ?: CHROME_BLUR).coerceAtLeast(READER_MIN_BLUR),
         grain = app.grain,
         shine = app.shine / 2,
@@ -39,32 +56,102 @@ internal fun readerChromeGlass(): GlassStyle {
     )
 }
 
-/**
- * The dark palette for the reader's chrome (ADR-0056), its third ink lifted toward the second: the dark palette's
- * own third ink measured 2.8:1 on the panels, under WCAG's 4.5:1 for text; lifted 70% of the way it measures 4.7:1
- * and stays below the second ink (5.7:1), so the order of emphasis holds. Worked out from each theme's own inks.
- * The bars have been clearer than those measurements since the glass settings came, so the second ink is lifted too.
- */
+/** The palette for everything the reader lays over a page (ADR-0063): the app's theme, coloured after the [tone]. */
 @Composable
-internal fun ReaderChromePalette(content: @Composable () -> Unit) {
-    FlowFolioPalette(dark = true) {
-        val p = com.flowfolio.core.designsystem.LocalPalette.current
-        val secondary = androidx.compose.ui.graphics.lerp(p.ink2, p.ink, INK2_LIFT)
-        val lifted = androidx.compose.ui.graphics.lerp(p.ink3, secondary, INK3_LIFT)
-        androidx.compose.runtime.CompositionLocalProvider(
-            com.flowfolio.core.designsystem.LocalPalette provides
-                p.copy(tokens = p.tokens.copy(ink2 = secondary, ink3 = lifted)),
-            content = content
+internal fun ReaderChromePalette(tone: PageTone, content: @Composable () -> Unit) {
+    val app = LocalPalette.current
+    val family = LocalPaletteFamily.current
+    val palette = remember(app, family, tone) {
+        val same = if (app.dark == tone.dark) app else family.of(tone.dark)
+        chromePalette(same, tone)
+    }
+    FlowFolioPalette(palette, content)
+}
+
+/**
+ * [theme]'s colours laid on [tone]'s paper: the surface leans towards the page, and the hairlines and fills are mixed
+ * from that surface, so they stay one family on cream, sepia and black alike. A theme with no light side (AMOLED)
+ * borrows Paper's.
+ */
+internal fun chromePalette(theme: Palette, tone: PageTone): Palette {
+    val own = theme.takeIf { it.dark == tone.dark } ?: if (tone.dark) DarkPalette else LightPalette
+    return quietPalette(chromeTokens(own.tokens, tone), tone.dark).withoutGlow()
+}
+
+private fun chromeTokens(t: Tokens, tone: PageTone): Tokens {
+    val dark = tone.dark
+    val surface = lerp(t.surface, tone.paper, if (dark) DARK_LEAN else LIGHT_LEAN)
+    val second = lerp(t.ink2, t.ink, if (dark) INK2_LIFT else INK2_DEEPER)
+    val own = t.copy(
+        surface = surface,
+        surface2 = lerp(surface, t.ink, FILL),
+        surface3 = lerp(surface, t.ink, FILL_STRONG),
+        line = lerp(surface, t.ink, HAIRLINE),
+        ink2 = second,
+        ink3 = lerp(t.ink3, second, INK3_LIFT)
+    )
+    return when {
+        // An e-reader has no colour to choose with: what is chosen is black, on grey.
+        tone == PageTone.E_INK -> own.copy(accent = t.ink, accentInk = Color.White, accentSoft = own.surface3)
+
+        dark -> own.copy(accentSoft = lerp(surface, t.accent, DARK_SOFT))
+
+        // On light papers the theme's own warm fills, which mixing with ink would turn grey.
+        else -> own.copy(
+            surface2 = lerp(surface, t.surface2, WARM),
+            surface3 = lerp(surface, t.surface3, WARM),
+            line = lerp(surface, t.line, WARM)
         )
     }
 }
 
+/**
+ * The card the reader's bars lie on: glass with a hairline, lifted off the page by a few widening, fading outlines.
+ * They cost nothing to draw at any size, so the card can grow into a panel and back (a blurred shadow would need a new
+ * picture for each frame of it, known issue 21).
+ */
+@Composable
+internal fun Modifier.readerCard(radius: Dp): Modifier {
+    val strength = if (FlowFolio.palette.dark) DARK_SHADOW else LIGHT_SHADOW
+    return drawBehind {
+        val drop = SHADOW_DROP.toPx()
+        for (ring in SHADOW_RINGS downTo 1) {
+            // Closer together near the card, so the shadow is deepest at its edge and trails off.
+            val far = ring.toFloat() / SHADOW_RINGS
+            val out = SHADOW_REACH.toPx() * far * far
+            drawRoundRect(
+                Color.Black,
+                Offset(-out, drop - out),
+                Size(size.width + out * 2, size.height + out * 2),
+                CornerRadius(radius.toPx() + out),
+                alpha = strength / SHADOW_RINGS
+            )
+        }
+    }.glass(RoundedCornerShape(radius), shadow = false)
+}
+
+private const val LIGHT_LEAN = 0.5f
+private const val DARK_LEAN = 0.4f
 private const val INK2_LIFT = 0.35f
-private const val INK3_LIFT = 0.85f
+private const val INK2_DEEPER = 0.15f
+private const val INK3_LIFT = 0.7f
+private const val FILL = 0.05f
+private const val FILL_STRONG = 0.11f
+private const val HAIRLINE = 0.13f
+private const val WARM = 0.85f
+private const val DARK_SOFT = 0.2f
 
-private const val CHROME_EDGE = 0.16f
-private const val CHROME_TINT = 0.74f
+private const val LIGHT_EDGE = 0.1f
+private const val DARK_EDGE = 0.13f
+private const val LIGHT_TINT = 0.95f
+private const val DARK_TINT = 0.88f
+private const val LIGHT_MIN_TINT = 0.93f
+private const val DARK_MIN_TINT = 0.84f
 private val CHROME_BLUR = 28.dp
-
-private const val READER_MIN_TINT = 0.8f
 private val READER_MIN_BLUR = 12.dp
+
+private const val SHADOW_RINGS = 10
+private const val LIGHT_SHADOW = 0.12f
+private const val DARK_SHADOW = 0.4f
+private val SHADOW_REACH = 18.dp
+private val SHADOW_DROP = 3.dp

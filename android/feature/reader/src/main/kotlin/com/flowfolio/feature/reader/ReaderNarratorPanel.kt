@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,12 +22,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.flowfolio.core.designsystem.ButtonStyle
 import com.flowfolio.core.designsystem.FlowFolio
+import com.flowfolio.core.designsystem.FlowFolioButton
 import com.flowfolio.core.designsystem.FlowFolioGhostButton
 import com.flowfolio.core.designsystem.FlowFolioMenu
-import com.flowfolio.core.designsystem.FlowFolioPrimaryButton
 import com.flowfolio.core.designsystem.FlowFolioToggle
 import com.flowfolio.core.designsystem.FlowFolioType
+import com.flowfolio.core.designsystem.Glyph
 
 /** Narrator Mode's controls: play/pause, speed, page turns, and the phone speech engine's voice (ADR-0059). */
 @Suppress("LongMethod", "LongParameterList") // the panel's rows, one after another
@@ -48,22 +52,18 @@ internal fun ReaderNarratorPanel(
     onSleep: (SleepAfter) -> Unit = {}
 ) {
     androidx.compose.runtime.LaunchedEffect(Unit) { onShown() }
-    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp)) {
-        Text(
-            stringResource(R.string.reader_narrator),
-            style = FlowFolioType.screenTitle.copy(fontSize = 22.sp).merge(FlowFolio.title)
-        )
-        if (narrating) {
-            FlowFolioGhostButton(
-                text = stringResource(R.string.reader_narrator_pause),
-                onClick = onToggle,
-                modifier = Modifier.padding(top = 12.dp)
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.reader_narrator),
+                Modifier.weight(1f),
+                style = FlowFolioType.dialogTitle.copy(fontSize = 20.sp, color = FlowFolio.palette.ink)
             )
-        } else {
-            FlowFolioPrimaryButton(
-                text = stringResource(R.string.reader_narrator_play),
-                onClick = onToggle,
-                modifier = Modifier.padding(top = 12.dp)
+            FlowFolioButton(
+                stringResource(if (narrating) R.string.reader_narrator_pause else R.string.reader_narrator_play),
+                onToggle,
+                style = if (narrating) ButtonStyle.SOFT else ButtonStyle.PRIMARY,
+                icon = if (narrating) Glyph.Pause else Glyph.Play
             )
         }
         if (error != null) {

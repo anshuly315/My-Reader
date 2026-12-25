@@ -62,7 +62,7 @@ fun SectionHeading(
 ) {
     val p = FlowFolio.palette
     Row(
-        modifier.fillMaxWidth().heightIn(min = 44.dp).padding(bottom = 4.dp),
+        modifier.fillMaxWidth().heightIn(min = 44.dp).padding(bottom = if (sub.isNullOrEmpty()) 4.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {

@@ -31,26 +31,39 @@ internal fun findMatches(text: String, query: String, matchCase: Boolean = false
 }
 
 /**
- * A short excerpt of [text] around [range], newlines flattened, ellipses where it was cut. With [offsets] (an EPUB
- * chapter's), a space goes wherever two blocks meet with nothing between them, so "Brief ContentsTitle Page" reads
- * "Brief Contents Title Page" (ADR-0052).
+ * A short excerpt of [text] around [range]: whole words, one space between them, ellipses where it was cut. With
+ * [offsets] (an EPUB chapter's), a space goes wherever two blocks meet with nothing between them, so "Brief
+ * ContentsTitle Page" reads "Brief Contents Title Page" (ADR-0052).
  */
 internal fun snippet(text: String, range: IntRange, offsets: IntArray? = null, radius: Int = SNIPPET_RADIUS): String {
-    val start = (range.first - radius).coerceAtLeast(0)
-    val end = (range.last + radius + 1).coerceAtMost(text.length)
+    val start = text.wordStart((range.first - radius).coerceAtLeast(0), range.first)
+    val end = text.wordEnd((range.last + radius + 1).coerceAtMost(text.length), range.last + 1)
     val raw = buildString {
         for (i in start until end) {
             val c = text[i]
             if (blocksMeet(text, offsets, i, start)) append(' ')
-            append(if (c == '\n') ' ' else c)
+            append(c)
         }
-    }.trim()
+    }.trim().replace(SPACES, " ")
     val prefix = if (start > 0) "…" else ""
     val suffix = if (end < text.length) "…" else ""
     return prefix + raw + suffix
 }
 
+/** [at], or the start of the next word where [at] is inside one; never past [match]. */
+private fun String.wordStart(at: Int, match: Int): Int {
+    if (at == 0 || this[at - 1].isWhitespace()) return at
+    return (at until match).firstOrNull { this[it].isWhitespace() }?.plus(1) ?: at
+}
+
+/** [at], or the end of the word before where [at] is inside one; never before [match], the end of the match. */
+private fun String.wordEnd(at: Int, match: Int): Int {
+    if (at == length || this[at].isWhitespace()) return at
+    return (at - 1 downTo match).firstOrNull { this[it].isWhitespace() } ?: at
+}
+
 private const val SNIPPET_RADIUS = 60
+private val SPACES = Regex("\\s+")
 
 /** Whether two blocks meet at [i] with no space between them: the chapter offsets jump there. */
 private fun blocksMeet(text: String, offsets: IntArray?, i: Int, start: Int): Boolean {

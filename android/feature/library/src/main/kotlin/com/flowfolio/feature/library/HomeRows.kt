@@ -156,7 +156,9 @@ internal fun ShelfCards(title: String, shelves: List<Shelf>, gutter: Dp, onShelf
 
 private val BADGE_TINTS = ShelfColor.entries
 private const val BADGE_ALPHA = 0.28f
-private const val CARD_ALPHA = 0.22f
+
+/** How much of a shelf's colour is in the paper of its card. */
+internal const val CARD_ALPHA = 0.22f
 private val AUTHOR_WIDTH = 84.dp
 private val AUTHOR_BADGE = 64.dp
 private val SHELF_CARD_WIDTH = 148.dp

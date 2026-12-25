@@ -9,34 +9,24 @@ import com.flowfolio.core.model.BookmarkColor
 import com.flowfolio.core.model.HighlightColor
 
 /**
- * The colour of a ribbon: the original FlowFolio design's colour roles (plus a green) in light or dark, whatever the
- * app's theme (owner, 2026-10-22), so a ribbon keeps its colour when the theme changes. The hues are frozen here
- * since ADR-0052 retoned the palettes they were first borrowed from.
+ * The colour of a ribbon: dyed silk rather than light (owner, 2026-12-25: the first set, neon in the dark, looked
+ * painted on), a shade lighter on dark papers so it still shows. The hues are the same nine, and fixed, so a ribbon
+ * keeps its colour when the theme changes (owner, 2026-10-22).
  */
 val BookmarkColor.color: Color
     @Composable @ReadOnlyComposable
     get() {
         val dark = FlowFolio.palette.dark
         return when (this) {
-            BookmarkColor.SUB_ITEM -> if (dark) Color(0xFFFF2D5A) else Color(0xFFC8102E)
-
-            BookmarkColor.TITLE -> if (dark) Color(0xFFFF8A00) else Color(0xFF8B4D12)
-
-            BookmarkColor.ITEM -> if (dark) Color(0xFF00F0FF) else Color(0xFF0F5F59)
-
-            BookmarkColor.ACCENT -> if (dark) Color(0xFFC02F9A) else Color(0xFF4A2BB0)
-
-            BookmarkColor.GREEN -> if (dark) Color(0xFF39F28F) else Color(0xFF2C7A2E)
-
-            // The four added in M4b are fixed hues rather than palette roles: the five above are the design's own
-            // colours, and there are no more roles to borrow without two ribbons coming out the same.
-            BookmarkColor.TEAL -> Color(0xFF26C6DA)
-
-            BookmarkColor.AMBER -> Color(0xFFFFB300)
-
-            BookmarkColor.ROSE -> Color(0xFFFF4081)
-
-            BookmarkColor.VIOLET -> Color(0xFF9575CD)
+            BookmarkColor.SUB_ITEM -> if (dark) Color(0xFFD6686C) else Color(0xFFAE2F38)
+            BookmarkColor.TITLE -> if (dark) Color(0xFFD9965A) else Color(0xFF93541F)
+            BookmarkColor.ITEM -> if (dark) Color(0xFF6FB9B2) else Color(0xFF1F635D)
+            BookmarkColor.ACCENT -> if (dark) Color(0xFFB987BE) else Color(0xFF584590)
+            BookmarkColor.GREEN -> if (dark) Color(0xFF84BD8B) else Color(0xFF3D7543)
+            BookmarkColor.TEAL -> if (dark) Color(0xFF6BB3C0) else Color(0xFF3A8F9E)
+            BookmarkColor.AMBER -> if (dark) Color(0xFFDDAE52) else Color(0xFFC98F1F)
+            BookmarkColor.ROSE -> if (dark) Color(0xFFDC8AA2) else Color(0xFFC25A7C)
+            BookmarkColor.VIOLET -> if (dark) Color(0xFFA797CC) else Color(0xFF8470B4)
         }
     }
 

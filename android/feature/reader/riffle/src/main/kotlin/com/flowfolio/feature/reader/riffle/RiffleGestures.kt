@@ -90,14 +90,30 @@ private suspend fun AwaitPointerEventScope.riffle(
     events: RiffleEvents
 ) {
     if (heldStill(down)) {
-        val here = state.currentUnit
-        state.detourUnit = here
-        events.onDetour(here)
-        // The same tick a chapter crossing gives, so the mark is felt as well as seen.
-        events.onFeedback(RiffleFeedback(RiffleHaptic.CHAPTER, 0, chapter = true))
-        consumeUntilUp(down)
+        holdHere(down, state, events)
         return
     }
+    drag(down, state, g, events)
+}
+
+/** The finger held still: a return point here, with the tick a chapter gives, so it is felt as well as seen. */
+internal suspend fun AwaitPointerEventScope.holdHere(
+    down: PointerInputChange,
+    state: RiffleScrubberState,
+    events: RiffleEvents
+) {
+    state.markDetour(events)
+    events.onFeedback(RiffleFeedback(RiffleHaptic.CHAPTER, 0, chapter = true))
+    consumeUntilUp(down)
+}
+
+/** A finger moving the ribbon, or the slim line's knob, until it lifts: the reader goes where it was let go. */
+internal suspend fun AwaitPointerEventScope.drag(
+    down: PointerInputChange,
+    state: RiffleScrubberState,
+    g: StripGeometry,
+    events: RiffleEvents
+) {
     val drag = ScrubDrag(down.position.x, down.position.y, state.pinX, g.x0, g.x1, density)
     val rules = state.feedbackRules()
     var unit = state.mapping.unitAtX(drag.ribbonX, g.x0, g.x1)
@@ -147,7 +163,7 @@ private suspend fun AwaitPointerEventScope.heldStill(down: PointerInputChange): 
 }
 
 /** How long the ribbon must be held still to mark a detour. */
-private const val DETOUR_HOLD_MS = 450L
+internal const val DETOUR_HOLD_MS = 450L
 
 /** Follows [down]'s pointer, calling [onMove] for each move, until it lifts (true) or is cancelled (false). */
 private suspend fun AwaitPointerEventScope.trackUntilUp(

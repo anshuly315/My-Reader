@@ -34,6 +34,7 @@ object ReaderTestTags {
     const val SETTING_E_INK = "reader_setting_e_ink"
     const val SETTING_WARMTH = "reader_setting_warmth"
     const val LIGHT = "reader_light"
+    const val SETTING_PAGE_SLIDER = "reader_setting_page_slider"
     const val SLEEP_TIMER = "reader_sleep_timer"
     const val SETTING_AUTO_HIDE = "reader_setting_auto_hide"
     const val FOOTNOTE = "reader_footnote"

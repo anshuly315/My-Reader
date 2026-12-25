@@ -121,6 +121,19 @@ enum class Glyph(internal val pathData: String, internal val stroke: Float = 2f,
             "C10.4 8.6 10.7 5.5 12.5 3z"
     ),
 
+    /** A bookcase with books on both its shelves. */
+    Bookcase(
+        "M4.5 3h15a1 1 0 0 1 1 1v17h-17V4a1 1 0 0 1 1-1z M3.5 12h17 " +
+            "M7.5 12V7 M10.5 12V6 M13.5 12V7.5 M17 12l-1.2-4.5 M7.5 21v-5.5 M11 21l1.4-5 M16.5 21v-5",
+        stroke = 1.8f
+    ),
+
+    /** A card with a book's cover and its lines of words. */
+    BookCard(
+        "M4.5 4h15a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z " +
+            "M7 8h4.5v8H7z M14.5 9.5h3 M14.5 13h3"
+    ),
+
     /** Two cards, one on the other: word flashcards. */
     Cards(
         "M9 8h9.5a1 1 0 0 1 1 1v10.5a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z " +

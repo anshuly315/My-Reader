@@ -3,7 +3,6 @@
 package com.flowfolio.feature.reader
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -12,40 +11,29 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -59,23 +47,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -84,17 +63,10 @@ import androidx.compose.ui.unit.sp
 import com.flowfolio.core.designsystem.EdgeFade
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioGlyph
-import com.flowfolio.core.designsystem.FlowFolioIconButton
-import com.flowfolio.core.designsystem.FlowFolioMenu
-import com.flowfolio.core.designsystem.FlowFolioMenuItem
-import com.flowfolio.core.designsystem.FlowFolioTooltip
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.Motion
 import com.flowfolio.core.designsystem.ScreenEntrance
-import com.flowfolio.core.designsystem.dragDownToDismiss
-import com.flowfolio.core.designsystem.glass
-import com.flowfolio.core.designsystem.reveal
 import com.flowfolio.core.model.FlowStatus
 import com.flowfolio.core.model.PageTurn
 import com.flowfolio.feature.reader.layout.ReaderLayout
@@ -104,12 +76,11 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The mock's reader chrome (`.r-top`, `.r-bottom`): glass bars over the full-bleed pages. A tap in the centre of the
- * screen slides them in until the chrome clock hides them: Back, the title, Contents, Go to page, Aa and the ribbon
- * bookmark on top; [bottomBar], the riffle scrubber (ADR-0022), at the bottom. While they are hidden, the page number
- * stays at the foot of the page in print style.
+ * The reader's bars over the full-bleed pages (ADR-0063). A tap in the centre of the screen slides them in until the
+ * chrome clock hides them: [TopBar] at the top, [BottomBar] with the page slider ([slider], ADR-0022), the tools and
+ * whichever panel is open ([body]) at the foot. While they are hidden, the page number stays at the foot of the page
+ * in print style.
  */
-@Suppress("LongMethod") // the bars, the dock and the riffle bar, each sliding in its own way
 @Composable
 internal fun BoxScope.ReaderChrome(
     state: ReaderState.Ready,
@@ -119,345 +90,71 @@ internal fun BoxScope.ReaderChrome(
     mark: ChromeMark,
     actions: ChromeActions,
     panel: Panel = Panel.NONE,
-    bottomBarVisible: Boolean = controlsVisible,
-    bottomBar: @Composable (footer: @Composable () -> Unit) -> Unit
+    slider: @Composable () -> Unit,
+    body: @Composable ColumnScope.(Panel) -> Unit
 ) {
     val slide = tween<IntOffset>(Motion.SLOW_MS, easing = Motion.EaseOut)
-    val density = LocalDensity.current
-    var barHeight by remember { mutableStateOf(0.dp) }
-    // A soft, blurred fade in the paper's colour behind the top bar while it shows, so its buttons never sit on the
-    // book's text (owner, 2026-10-23). It fades rather than slides, and stays solid behind the buttons.
+    val shown = tween<Float>(Motion.MEDIUM_MS, easing = Motion.EaseOut)
+    // A soft, blurred fade in the paper's colour behind the top bar while it shows, so the book's text does not run
+    // along its edges (owner, 2026-10-23). It fades rather than slides.
     AnimatedVisibility(
         controlsVisible,
         Modifier.align(Alignment.TopCenter),
-        enter = fadeIn(tween(Motion.MEDIUM_MS, easing = Motion.EaseOut)),
-        exit = fadeOut(tween(Motion.MEDIUM_MS, easing = Motion.EaseOut))
+        enter = fadeIn(shown),
+        exit = fadeOut(shown)
     ) {
-        val wide = LocalWindowInfo.current.containerDpSize.width >= TITLE_BESIDE_BACK
-        val status = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
-        val solid = barHeight.takeIf { it > 0.dp }
-            ?: (status + (if (wide) BIG_BUTTON else FOLDED_BUTTON) + BAR_VERTICAL_PADDING * 2)
+        val status = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+        val solid = status + TOP_HEIGHT + BAR_MARGIN * 2
         val total = solid + TOP_FADE_TAIL
         EdgeFade(Modifier, total, state.tone.paper, fromTop = true, hold = solid / total)
     }
     AnimatedVisibility(
         controlsVisible,
         Modifier.align(Alignment.TopCenter),
-        enter = slideInVertically(slide) { -it * 2 } + fadeIn(tween(Motion.MEDIUM_MS, easing = Motion.EaseOut)),
-        exit = slideOutVertically(slide) { -it * 2 } + fadeOut(tween(Motion.MEDIUM_MS, easing = Motion.EaseOut))
+        enter = slideInVertically(slide) { -it * 2 } + fadeIn(shown),
+        exit = slideOutVertically(slide) { -it * 2 } + fadeOut(shown)
     ) {
         // Each time the bars show, their buttons fall into place one after another (ADR-0034).
         ScreenEntrance(holdForLandings = false) {
-            val readMillis = LocalReadMillis.current
-            TopBar(
-                TitleLine(
-                    state.title,
-                    // An outline entry named after the book itself is not a chapter (OpenStax adds one).
-                    PageLookup.chapterTitleAt(
-                        navigation.outline.filter { it.title.trim() != state.title.trim() },
-                        state.anchorPage
-                    ),
-                    ReadingEstimate.millisLeft(
-                        (state.pageCount - state.anchorPage - 1).coerceAtLeast(0),
-                        state.anchorPage + 1,
-                        readMillis
-                    ).takeIf { state.anchorPage < state.pageCount - 1 }
-                ),
-                mark,
-                actions,
-                panel,
-                modifier = Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } }
-            )
-        }
-    }
-    // ADR-0052: the reading tools sit in a dock above the riffle bar, so nothing covers the text (the unfolded
-    // right-hand rail sat on the right page's line ends). The dock keeps clear of the riffle bar by its height.
-    var riffleHeight by remember { mutableStateOf(0.dp) }
-    var dockHeight by remember { mutableStateOf(0.dp) }
-    // What the panels keep clear of: the riffle card (its own navigation-bar padding included), else the tools.
-    val navBar = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    val space = LocalDockSpace.current
-    space.height = dockClearance(bottomBarVisible, controlsVisible, riffleHeight, dockHeight, navBar)
-    // The mock's `.dock` is one glass card: the riffle strip with the tools under it. The tools stand on their own
-    // only while the riffle bar is away (a panel is open, or the bar was dismissed), so they stay in reach.
-    AnimatedVisibility(
-        controlsVisible && !bottomBarVisible,
-        Modifier
-            .align(Alignment.BottomCenter)
-            .navigationBarsPadding(),
-        enter = slideInVertically(slide) { it } + fadeIn(tween(Motion.MEDIUM_MS, easing = Motion.EaseOut)),
-        exit = slideOutVertically(slide) { it } + fadeOut(tween(Motion.MEDIUM_MS, easing = Motion.EaseOut))
-    ) {
-        ScreenEntrance(holdForLandings = false) {
-            Box(Modifier.onSizeChanged { dockHeight = with(density) { it.height.toDp() } }) { ToolDock(actions, panel) }
+            TopBar(titleLine(state, navigation), mark, actions, panel)
         }
     }
     AnimatedVisibility(
-        bottomBarVisible,
+        controlsVisible,
         Modifier.align(Alignment.BottomCenter),
-        enter = slideInVertically(slide) { it * 2 } + fadeIn(tween(Motion.MEDIUM_MS, easing = Motion.EaseOut)),
-        exit = slideOutVertically(slide) { it * 2 } + fadeOut(tween(Motion.MEDIUM_MS, easing = Motion.EaseOut))
+        enter = slideInVertically(slide) { it } + fadeIn(shown),
+        exit = slideOutVertically(slide) { it } + fadeOut(shown)
     ) {
         ScreenEntrance(holdForLandings = false) {
-            Box(
-                Modifier
-                    .reveal(DOCK_ORDER)
-                    .dragDownToDismiss(actions.onDismissRiffle)
-                    .coachSpot(CoachSpot.STRIP)
-                    .onSizeChanged { riffleHeight = with(density) { it.height.toDp() } }
-            ) { bottomBar { ToolRow(actions, panel, Modifier.padding(horizontal = 18.dp).padding(bottom = 4.dp)) } }
+            val tools = remember(state.reflowable) { barTools(state.reflowable) }
+            BottomBar(panel, tools, actions, Modifier.pullDown(panel, actions), slider, body)
         }
     }
-    // In Scroll the number would float over the text; the bars show the page there. Whenever the riffle bar is not
-    // showing -- hidden with the rest of the chrome, or dismissed on its own -- the page number stands in for it, and
-    // carries the way back from a detour with it (owner, M5 round 3).
-    // While a panel is open the number would sit under the dock, over the text; the panel has the reader's attention.
-    val panelOpen = controlsVisible && panel != Panel.NONE
-    if (!bottomBarVisible && state.turn != PageTurn.SCROLL && !panelOpen) {
-        // With the riffle bar dismissed the dock still sits at the foot: the number rides above it.
-        PageNumber(state, navigation, flow, actions, controlsVisible, lift = if (controlsVisible) dockHeight else 0.dp)
-    }
+    // In Scroll the number would float over the text; the bars show the page there. Otherwise it stands in for the
+    // slider while the bars are away, and carries the way back from a detour with it (owner, M5 round 3).
+    if (!controlsVisible && state.turn != PageTurn.SCROLL) PageNumber(state, navigation, flow, actions)
 }
 
-/**
- * `.rtop` (ADR-0052): Back, the book's title chip, the ribbon button (tap to mark this page, long press for its colour)
- * and ⋯, folded and unfolded alike. The reading tools are in the dock at the bottom.
- */
+/** The book, the chapter it is at, and how long the rest will take at this reader's pace. */
 @Composable
-private fun TopBar(
-    title: TitleLine,
-    mark: ChromeMark,
-    actions: ChromeActions,
-    panel: Panel,
-    modifier: Modifier = Modifier
-) {
-    val wide = LocalWindowInfo.current.containerDpSize.width >= TITLE_BESIDE_BACK
-    val button = if (wide) BIG_BUTTON else FOLDED_BUTTON
-    Row(
-        modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = BAR_INSET, vertical = BAR_VERTICAL_PADDING),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TOOL_GAP)
-    ) {
-        FlowFolioIconButton(
-            onClick = actions.onBack,
-            Modifier.reveal(0),
-            glass = true,
-            size = button,
-            tooltip = stringResource(R.string.reader_back)
-        ) {
-            FlowFolioGlyph(Glyph.Back, null, color = FlowFolio.palette.text, size = button * GLYPH_SHARE)
-        }
-        TitlePill(title, wide, Modifier.weight(1f).reveal(1))
-        Box(Modifier.reveal(2).coachSpot(CoachSpot.RIBBON)) {
-            BookmarkButton(
-                mark,
-                actions,
-                button,
-                glowing =
-                    panel == Panel.MARK
-            )
-        }
-        FlowFolioIconButton(
-            onClick = { actions.onPanel(Panel.LIGHT) },
-            Modifier.reveal(3).testTag(ReaderTestTags.LIGHT),
-            glass = true,
-            size = button,
-            tooltip = stringResource(R.string.reader_light)
-        ) {
-            val on = panel == Panel.LIGHT
-            val color = if (on) FlowFolio.palette.accent else FlowFolio.palette.text
-            FlowFolioGlyph(Glyph.Sun, null, color = color, size = button * GLYPH_SHARE)
-        }
-        Box(Modifier.reveal(4)) { MoreMenu(actions, button) }
-    }
-}
-
-/** The top bar's ⋯ (ADR-0052): Go to page and the ribbon's colour. */
-@Composable
-private fun MoreMenu(actions: ChromeActions, button: Dp) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        FlowFolioIconButton(
-            onClick = { open = true },
-            glass = true,
-            size = button,
-            tooltip = stringResource(R.string.reader_more),
-            modifier = Modifier.testTag(ReaderTestTags.MORE)
-        ) {
-            FlowFolioGlyph(Glyph.More, null, color = FlowFolio.palette.text, size = button * GLYPH_SHARE)
-        }
-        FlowFolioMenu(expanded = open, onDismissRequest = { open = false }) {
-            FlowFolioMenuItem(stringResource(R.string.reader_go_to), {
-                open = false
-                actions.onPanel(Panel.GO_TO)
-            }, glyph = Glyph.GoTo)
-            FlowFolioMenuItem(stringResource(R.string.reader_ribbon_colour), {
-                open = false
-                actions.onPanel(Panel.MARK)
-            }, glyph = Glyph.Bookmark)
-        }
-    }
-}
-
-/**
- * The tools on their own glass (`.dock` without the riffle): shown while the riffle bar is away, so the tools stay in
- * reach with a panel open.
- */
-@Composable
-private fun ToolDock(actions: ChromeActions, panel: Panel) {
-    val wide = LocalWindowInfo.current.containerDpSize.width >= TITLE_BESIDE_BACK
-    ToolRow(
-        actions,
-        panel,
-        Modifier
-            .padding(horizontal = BAR_INSET, vertical = 6.dp)
-            .then(if (wide) Modifier.width(READER_DOCK_WIDTH) else Modifier.fillMaxWidth())
-            .glass(RoundedCornerShape(DOCK_RADIUS))
-            .padding(horizontal = 6.dp, vertical = 4.dp)
-            .testTag(ReaderTestTags.DOCK)
+private fun titleLine(state: ReaderState.Ready, navigation: BookNavigation): TitleLine {
+    val left = ReadingEstimate.millisLeft(
+        (state.pageCount - state.anchorPage - 1).coerceAtLeast(0),
+        state.anchorPage + 1,
+        LocalReadMillis.current
+    )
+    return TitleLine(
+        state.title,
+        // An outline entry named after the book itself is not a chapter (OpenStax adds one).
+        PageLookup.chapterTitleAt(
+            navigation.outline.filter { it.title.trim() != state.title.trim() },
+            state.anchorPage
+        ),
+        left.takeIf { state.anchorPage < state.pageCount - 1 }
     )
 }
 
-/**
- * The six reading tools (`.tools`, ADR-0052): Contents, Search, Aa, Listen, Notebook and Words, as icons with their
- * names under them, spread across the dock. The tool whose panel is open sits on the soft accent.
- */
-@Composable
-private fun ToolRow(actions: ChromeActions, panel: Panel, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        DockTool(Panel.CONTENTS, Glyph.Contents, R.string.reader_contents, ReaderTestTags.CONTENTS, panel, actions, 4)
-        DockTool(Panel.SEARCH, Glyph.Search, R.string.reader_dock_search, ReaderTestTags.SEARCH, panel, actions, 5)
-        DockTool(
-            Panel.SETTINGS,
-            Glyph.TextSize,
-            R.string.reader_look,
-            ReaderTestTags.SETTINGS,
-            panel,
-            actions,
-            6
-        )
-        DockTool(Panel.NARRATOR, Glyph.Sound, R.string.reader_listen, ReaderTestTags.NARRATOR, panel, actions, 7)
-        DockTool(
-            Panel.ANNOTATIONS,
-            Glyph.Notebook,
-            R.string.reader_notebook,
-            ReaderTestTags.ANNOTATIONS,
-            panel,
-            actions,
-            8
-        )
-        DockTool(
-            Panel.DICTIONARY,
-            Glyph.Translate,
-            R.string.reader_words,
-            ReaderTestTags.DICTIONARY,
-            panel,
-            actions,
-            9
-        )
-    }
-}
-
-@Suppress("LongParameterList")
-@Composable
-private fun DockTool(
-    open: Panel,
-    glyph: Glyph,
-    label: Int,
-    tag: String,
-    active: Panel,
-    actions: ChromeActions,
-    order: Int
-) {
-    val p = FlowFolio.palette
-    val on = active == open
-    val name = stringResource(label)
-    val fill by animateColorAsState(if (on) p.accentSoft else Color.Transparent, Motion.colorSpec(), label = "toolFill")
-    FlowFolioTooltip(name) {
-        Column(
-            Modifier
-                .then(coachSpotOf(open)?.let { Modifier.coachSpot(it) } ?: Modifier)
-                .reveal(order)
-                .size(TOOL_WIDTH, TOOL_HEIGHT)
-                .clip(RoundedCornerShape(14.dp))
-                .background(fill)
-                .clickable(role = androidx.compose.ui.semantics.Role.Button) { actions.onPanel(open) }
-                .semantics { contentDescription = name }
-                .testTag(tag),
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            FlowFolioGlyph(glyph, null, color = if (on) p.accent else p.ink2, size = 20.dp, glow = false)
-            // The button already says its name to a screen reader.
-            Text(
-                name,
-                style = FlowFolioType.body.copy(
-                    fontSize = 11.sp,
-                    lineHeight = 13.sp,
-                    color = if (on) p.accent else p.ink2,
-                    fontWeight = FontWeight.Medium
-                ),
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clearAndSetSemantics {}
-            )
-        }
-    }
-}
-
-/** The book's title on glass, beside Back (unfolded) or centred (folded). */
-@Composable
-private fun TitlePill(title: TitleLine, wide: Boolean, modifier: Modifier) {
-    val p = FlowFolio.palette
-    Row(
-        modifier
-            .height(if (wide) BIG_BUTTON else FOLDED_BUTTON)
-            .glass(RoundedCornerShape(50))
-            .padding(horizontal = 16.dp)
-            .testTag(ReaderTestTags.TITLE),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // As the mock's `.tt`: unfolded, the title gives way (ellipsis) so the chapter after it stays readable.
-        // Folded there is room for one of them: the title comes first and the chapter takes what is left.
-        Text(
-            title.title,
-            style = FlowFolioType.body.copy(fontSize = 13.sp, color = p.ink, fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = if (wide) Modifier.weight(1f, fill = false) else Modifier
-        )
-        title.chapter?.takeIf { it.isNotBlank() && it != title.title }?.let {
-            Text(
-                "  ·  $it",
-                style = FlowFolioType.body.copy(fontSize = 13.sp, color = p.ink2),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                // Folded, measured after the title, so it can no longer squeeze the title out (2026-11-12).
-                modifier = if (wide) Modifier.widthIn(max = CHAPTER_MAX) else Modifier.weight(1f, fill = false)
-            )
-        }
-        val left = title.millisLeft
-        if (wide && left != null) {
-            val (amount, hours) = ReadingEstimate.parts(left)
-            Spacer(Modifier.weight(1f).widthIn(min = 12.dp))
-            Text(
-                stringResource(if (hours) R.string.reader_hours_left else R.string.reader_minutes_left, amount),
-                style = FlowFolioType.body.copy(fontSize = 12.sp, color = p.ink3),
-                maxLines = 1
-            )
-        }
-    }
-}
-
-/** The title pill's words (`.rtop .tt`): the book, the chapter it is at, and how many pages are left. */
+/** The top bar's words: the book, the chapter it is at, and how long is left. */
 internal data class TitleLine(val title: String, val chapter: String?, val millisLeft: Long?)
 
 /** The print-style page number at the foot of the page while the bars are hidden. */
@@ -467,9 +164,7 @@ private fun BoxScope.PageNumber(
     state: ReaderState.Ready,
     navigation: BookNavigation,
     flow: FlowState,
-    actions: ChromeActions,
-    controlsVisible: Boolean,
-    lift: Dp
+    actions: ChromeActions
 ) {
     // Not while a pinch has the page larger or smaller than it is: the number would sit on the enlarged text.
     if (LocalPageResized.current) return
@@ -485,7 +180,6 @@ private fun BoxScope.PageNumber(
             Modifier
                 .align(if (spread) Alignment.BottomStart else Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = lift)
                 .padding(horizontal = PAGE_MARGIN, vertical = FOOTER_MARGIN)
                 .clickable { actions.onPanel(Panel.GO_TO) },
             verticalAlignment = Alignment.CenterVertically
@@ -506,7 +200,7 @@ private fun BoxScope.PageNumber(
         // sits under the top bar's buttons (owner, 2026-11-07). No status- or navigation-bar padding: those bars show
         // and hide with the chrome, so padding by them moved the heads for a moment each time (owner, 2026-11-12); they
         // sit where they rest while reading, with the bars away.
-        if (state.reflowable && !controlsVisible) {
+        if (state.reflowable) {
             val leftPage = pages.firstOrNull() ?: state.anchorPage
             val rightPage = pages.lastOrNull() ?: state.anchorPage
             val chapter = PageLookup.chapterTitleAt(navigation.outline, leftPage)
@@ -683,27 +377,14 @@ private val PrintStyle = TextStyle(
 )
 
 private const val CENTRE_ZONE = 0.4f
-private val BAR_INSET = 14.dp
-private val BAR_VERTICAL_PADDING = 8.dp
-private val TOP_FADE_TAIL = 36.dp
+private val TOP_FADE_TAIL = 22.dp
 private val PAGE_MARGIN = 32.dp
 private val FOOTER_MARGIN = 14.dp
-internal val TITLE_BESIDE_BACK = 600.dp
 
 /** The folded running head sits left of the page text border, ending just before the camera (owner, 2026-11-07). */
 private val FOLDED_HEAD_INSET = 8.dp
 private val HEAD_GAP = 8.dp
 private val CUTOUT_BAND = 200.dp
-
-private val BIG_BUTTON = 56.dp
-private val FOLDED_BUTTON = 50.dp
-private val TOOL_GAP = 8.dp
-
-/** A glyph's share of its round button (24 dp in 42 dp). */
-internal const val GLYPH_SHARE = 24f / 42f
-
-/** The riffle dock falls in just after the top bar's first buttons. */
-private const val DOCK_ORDER = 2
 
 /**
  * The way back from a detour, beside the page number (owner, M5 round): it pulses until it is used, and does the
@@ -755,23 +436,3 @@ val LocalDetourJump = staticCompositionLocalOf<(Int) -> Unit> { {} }
 private val DETOUR_GLYPH = 15.dp
 private const val DETOUR_DIM = 0.3f
 private const val DETOUR_PULSE_MS = 900
-
-private val TOOL_WIDTH = 50.dp
-private val CHAPTER_MAX = 260.dp
-private val TOOL_HEIGHT = 48.dp
-private val DOCK_RADIUS = 26.dp
-
-/** The dock tools the coach marks point at. */
-private fun coachSpotOf(panel: Panel): CoachSpot? = when (panel) {
-    Panel.SETTINGS -> CoachSpot.AA
-    Panel.NARRATOR -> CoachSpot.LISTEN
-    else -> null
-}
-
-/** What the panels keep clear of: the riffle card (navigation bar included), else the tools, else the bar. */
-private fun dockClearance(riffle: Boolean, controls: Boolean, riffleHeight: Dp, toolsHeight: Dp, navBar: Dp): Dp =
-    when {
-        riffle -> riffleHeight
-        controls -> toolsHeight + navBar
-        else -> navBar
-    }

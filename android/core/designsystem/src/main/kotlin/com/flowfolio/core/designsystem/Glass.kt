@@ -158,14 +158,19 @@ fun Modifier.glassSourceOf(
 fun Modifier.glass(
     shape: Shape,
     tint: Color = LocalGlassStyle.current.tint ?: FlowFolio.palette.surface.copy(alpha = GLASS_ALPHA),
-    blur: Dp = LocalGlassStyle.current.blur ?: 18.dp
+    blur: Dp = LocalGlassStyle.current.blur ?: 18.dp,
+    /** False where the shadow is drawn by the caller: a surface that changes size would need a new one each frame. */
+    shadow: Boolean = true
 ): Modifier {
     val p = FlowFolio.palette
     val edge = LocalGlassStyle.current.edge ?: p.edge.copy(alpha = EDGE_ALPHA)
     val style = LocalGlassStyle.current
     val state = LocalGlassState.current.takeIf { style.see }
-    val shadowed =
+    val shadowed = if (shadow) {
         softShadow(shape, Color.Black.copy(alpha = SHADOW_ALPHA), blur = 28.dp, offsetY = 8.dp, spread = (-4).dp)
+    } else {
+        this
+    }
     val backdrop = LocalGlassBackdrop.current
     val liquid = style.see && style.liquid && LiquidGlassSupported
     if (liquid && backdrop != null) {
@@ -181,9 +186,7 @@ fun Modifier.glass(
                 colorEffects(
                     listOfNotNull(
                         HazeColorEffect.tint(tint),
-                        accent.takeIf {
-                            it.alpha > 0f
-                        }?.let(HazeColorEffect::tint)
+                        accent.takeIf { it.alpha > 0f }?.let(HazeColorEffect::tint)
                     )
                 )
                 fallbackColorEffect(HazeColorEffect.tint(tint.copy(alpha = FALLBACK_ALPHA)))

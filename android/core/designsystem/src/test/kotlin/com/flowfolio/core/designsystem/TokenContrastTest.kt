@@ -58,6 +58,23 @@ class TokenContrastTest {
         }
     }
 
+    /** The chosen tab's name and a panel's current chapter are small words in the accent. */
+    @Test
+    fun thePaperAccentCarriesSmallWords() = listOf(LightTokens, DarkTokens).forEach { t ->
+        listOf(t.surface, t.surface2, t.bg, t.accentSoft).forEach {
+            assertTrue("accent on $it", contrast(t.accent, it) >= AA)
+        }
+    }
+
+    /** "Finished" under a book and a goal that was met are small words in the green. */
+    @Test
+    fun theGreenCarriesSmallWords() = check(AA) { t ->
+        listOf(
+            "ok on bg" to (t.ok to t.bg),
+            "ok on surface" to (t.ok to t.surface)
+        )
+    }
+
     @Test
     fun interfacePartsReachThree() = check(LARGE) { t ->
         listOf(

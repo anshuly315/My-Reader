@@ -6,6 +6,7 @@ package com.flowfolio.core.designsystem
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -157,8 +158,9 @@ fun quietPalette(tokens: Tokens, dark: Boolean, texture: SurfaceTexture = Surfac
         shelfTop = surface3,
         shelfBottom = line,
         tabBar = surface.copy(alpha = TAB_BAR_ALPHA),
-        buttonTop = accent,
-        buttonBottom = accent,
+        // A primary fill is lit from above, a little, so it reads as a thing with weight and not a flat patch of paint.
+        buttonTop = lerp(accent, Color.White, BUTTON_LIT),
+        buttonBottom = lerp(accent, Color.Black, BUTTON_SHADED),
         buttonInk = accentInk,
         titleGlow = if (dark) Glow(accent.copy(alpha = NIGHT_GLOW_ALPHA), 14.dp) else Glow.None,
         itemGlow = Glow.None,
@@ -176,7 +178,7 @@ fun quietPalette(tokens: Tokens, dark: Boolean, texture: SurfaceTexture = Surfac
     )
 }
 
-/** Paper, light: textured cream, white cards and terracotta (owner, 2026-12-23). */
+/** Paper, light: textured cream, white cards and saddle leather (owner, 2026-12-25: the terracotta looked painted). */
 val LightTokens = Tokens(
     bg = Color(0xFFF2EBDB),
     bg2 = Color(0xFFE9DFCA),
@@ -188,10 +190,10 @@ val LightTokens = Tokens(
     ink2 = Color(0xFF5E5244),
     // Small text is set in this, so it reaches AA's 4.5:1 on every fill that holds text, in each theme.
     ink3 = Color(0xFF6E6152),
-    accent = Color(0xFFBF3F17),
+    accent = Color(0xFF8F4A27),
     accentInk = Color(0xFFFFFFFF),
-    accentSoft = Color(0xFFFAE3D8),
-    ok = Color(0xFF2F7D5B),
+    accentSoft = Color(0xFFF1E3D0),
+    ok = Color(0xFF276D4F),
     okSoft = Color(0xFFDCEFE4),
     danger = Color(0xFFB42318),
     dangerSoft = Color(0xFFFBE3DF),
@@ -200,7 +202,7 @@ val LightTokens = Tokens(
     scrim = Color(0x612A2118)
 )
 
-/** Paper, dark: warm near-black with a lighter terracotta. */
+/** Paper, dark: warm near-black with soft copper. */
 val DarkTokens = Tokens(
     bg = Color(0xFF121110),
     bg2 = Color(0xFF0D0C0B),
@@ -211,13 +213,13 @@ val DarkTokens = Tokens(
     ink = Color(0xFFF5F0E8),
     ink2 = Color(0xFFC0B7AB),
     ink3 = Color(0xFF9C9387),
-    accent = Color(0xFFFF8155),
-    accentInk = Color(0xFF230D04),
-    accentSoft = Color(0xFF3D2217),
-    ok = Color(0xFF6FCF97),
-    okSoft = Color(0xFF1E3327),
-    danger = Color(0xFFFF8A7A),
-    dangerSoft = Color(0xFF3A1E1A),
+    accent = Color(0xFFDDA07A),
+    accentInk = Color(0xFF23140B),
+    accentSoft = Color(0xFF3A2C22),
+    ok = Color(0xFF8CC3A0),
+    okSoft = Color(0xFF223229),
+    danger = Color(0xFFE9978B),
+    dangerSoft = Color(0xFF38221F),
     paper = Color(0xFF1E1A16),
     paperInk = Color(0xFFE6DCCD),
     scrim = Color(0x8C000000)
@@ -231,3 +233,5 @@ val LocalPalette = staticCompositionLocalOf { LightPalette }
 
 private const val TAB_BAR_ALPHA = 0.84f
 private const val NIGHT_GLOW_ALPHA = 0.55f
+private const val BUTTON_LIT = 0.09f
+private const val BUTTON_SHADED = 0.08f

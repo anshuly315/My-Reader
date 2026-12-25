@@ -1,6 +1,7 @@
 # ADR-0056: The reader's chrome is dark glass on every paper
 
-- **Status:** Accepted (owner, 2026-11-12). Departs from the Quiet Library mock (ADR-0052) on this one point.
+- **Status:** Superseded by ADR-0063 (owner, 2026-12-25). Accepted 2026-11-12; departed from the Quiet Library mock
+  (ADR-0052) on this one point.
 - **Date:** 2026-11-12
 - **Deciders:** product owner, lead engineer
 - **Phase:** tightening milestone TM1

@@ -67,7 +67,6 @@ fun LicensesContent(sections: List<LicenseSection>, onBack: () -> Unit) {
                 leading = {
                     FlowFolioIconButton(
                         onClick = onBack,
-                        glass = true,
                         modifier = Modifier.padding(end = 14.dp),
                         tooltip = stringResource(R.string.action_back)
                     ) {

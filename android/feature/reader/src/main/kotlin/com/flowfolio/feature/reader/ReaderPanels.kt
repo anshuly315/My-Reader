@@ -1,59 +1,32 @@
 package com.flowfolio.feature.reader
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.flowfolio.core.designsystem.FlowFolio
+import com.flowfolio.core.designsystem.FlowFolioGlyph
+import com.flowfolio.core.designsystem.FlowFolioIconButton
 import com.flowfolio.core.designsystem.FlowFolioTabs
-import com.flowfolio.core.designsystem.FlowFolioType
-import com.flowfolio.core.designsystem.Motion
-import com.flowfolio.core.designsystem.dragDownToDismiss
-import com.flowfolio.core.designsystem.glass
+import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.swipeTabs
+import com.flowfolio.core.model.Annotation
 import com.flowfolio.core.model.Bookmark
 
 /**
@@ -69,12 +42,11 @@ internal fun BoxScope.PanelDismiss(panel: Panel, onDismiss: () -> Unit) {
 }
 
 /**
- * The reader's panels, on glass that blurs the page behind (they are drawn in the reader's own window: a sheet or a
- * dialog is a separate window, which glass cannot see through). Contents, Go to page and the ribbon colours drop from
- * under the top bar; the reading sheet ("Aa") rises from the bottom like the mock's `.sheet`.
+ * What the reader's bar shows above its tools for each [panel] ([BottomBar], ADR-0063). It is part of the reader's own
+ * window: a sheet or a dialog is a separate one, which glass cannot see through.
  */
 @Composable
-internal fun BoxScope.ReaderPanels(
+internal fun ColumnScope.ReaderPanel(
     panel: Panel,
     s: ReaderState.Ready,
     navigation: BookNavigation,
@@ -99,62 +71,60 @@ internal fun BoxScope.ReaderPanels(
     onNarratorShown: () -> Unit = {},
     onSleep: (SleepAfter) -> Unit = {}
 ) {
-    DockPanel(panel == Panel.CONTENTS, inner = LIST_PADDING, onDismiss = onDismiss) {
-        ContentsPanel(navigation, s.anchorPage, mark.all, jump) { onPanel(Panel.GO_TO) }
-    }
-    DockPanel(panel == Panel.DICTIONARY, onDismiss = onDismiss) {
-        // ADR-0052: Words, on History from the dock (a selection opens it on Define or Translate).
-        WordsPanel(null, WordsTab.HISTORY, navigation, jump, onClose = null)
-    }
-    DockPanel(panel == Panel.ANNOTATIONS, inner = LIST_PADDING, onDismiss = onDismiss) {
-        AnnotationList(mark.notes, navigation, jump)
-    }
-    DockPanel(panel == Panel.GO_TO, inner = LIST_PADDING, onDismiss = onDismiss) {
-        GoToForm(navigation.labels, s.pageCount, jump, onDismiss)
-    }
-    DockPanel(panel == Panel.MARK, inner = LIST_PADDING, onDismiss = onDismiss) {
-        ColourStrip(mark) { chosen ->
-            if (chosen == null) mark.onUnmark() else mark.onMark(chosen)
-            onDismiss()
+    val inner = if (panel in LISTS) LIST_PADDING else PANEL_PADDING
+    Column(Modifier.weight(1f, fill = false).padding(start = inner, end = inner, bottom = 6.dp)) {
+        when (panel) {
+            Panel.NONE -> Unit
+
+            Panel.CONTENTS -> ContentsPanel(navigation, s.anchorPage, mark.all, jump) { onPanel(Panel.GO_TO) }
+
+            Panel.ANNOTATIONS -> NotebookPanel(mark.notes, navigation, jump)
+
+            Panel.GO_TO -> GoToForm(navigation.labels, s.pageCount, jump, onDismiss)
+
+            Panel.MARK -> {
+                ColourStrip(mark) { chosen ->
+                    if (chosen == null) mark.onUnmark() else mark.onMark(chosen)
+                    onDismiss()
+                }
+                RibbonList(mark.all, navigation, jump)
+            }
+
+            Panel.SETTINGS -> ReaderSettingsContent(s.reflowable, s.bookFont, flow, onFlow, pdf = s.pdf)
+
+            Panel.SEARCH -> ReaderSearchPanel(
+                searchQuery,
+                hits,
+                onSearchQuery,
+                onSearchJump,
+                navigation,
+                s.anchorPage,
+                searchMatchCase,
+                onSearchMatchCase,
+                onDismiss
+            )
+
+            Panel.NARRATOR -> ReaderNarratorPanel(
+                narrator.narrating,
+                narrator.rate,
+                narrator.continuous,
+                narrator.voices,
+                narrator.voice,
+                narrator.error,
+                onNarratorToggle,
+                onNarratorRate,
+                onNarratorContinuous,
+                onNarratorVoice,
+                onSpeechSettings,
+                onNarratorShown,
+                narrator.sleep,
+                narrator.chapters,
+                onSleep
+            )
+
+            Panel.LIGHT -> LightPanel()
         }
-        RibbonList(mark.all, navigation, jump)
     }
-    DockPanel(panel == Panel.SETTINGS, onDismiss = onDismiss) {
-        ReaderSettingsContent(s.reflowable, s.bookFont, flow, onFlow, pdf = s.pdf)
-    }
-    DockPanel(panel == Panel.SEARCH, onDismiss = onDismiss) {
-        ReaderSearchPanel(
-            searchQuery,
-            hits,
-            onSearchQuery,
-            onSearchJump,
-            navigation,
-            s.anchorPage,
-            searchMatchCase,
-            onSearchMatchCase,
-            onDismiss
-        )
-    }
-    DockPanel(panel == Panel.NARRATOR, onDismiss = onDismiss) {
-        ReaderNarratorPanel(
-            narrator.narrating,
-            narrator.rate,
-            narrator.continuous,
-            narrator.voices,
-            narrator.voice,
-            narrator.error,
-            onNarratorToggle,
-            onNarratorRate,
-            onNarratorContinuous,
-            onNarratorVoice,
-            onSpeechSettings,
-            onNarratorShown,
-            narrator.sleep,
-            narrator.chapters,
-            onSleep
-        )
-    }
-    DockPanel(panel == Panel.LIGHT, onDismiss = onDismiss) { LightPanel() }
 }
 
 /** Narrator Mode's state, collected in [ReadyReader] and passed to [ReaderNarratorPanel] (Phase 6 M3). */
@@ -170,7 +140,7 @@ internal data class NarratorUi(
     val chapters: Boolean = false
 )
 
-/** `.rpanel` Contents (ADR-0052): the book's contents, and its ribbons under a second tab. */
+/** Contents and Bookmarks as tabs, the bookmarks with their count; Go to page sits beside them. */
 @Composable
 private fun ContentsPanel(
     navigation: BookNavigation,
@@ -179,90 +149,62 @@ private fun ContentsPanel(
     jump: (Int) -> Unit,
     onGoTo: () -> Unit
 ) {
-    // `.rpanel` Contents (ADR-0052): Contents and Ribbons as tabs, the ribbons with their count.
-    var ribbons by rememberSaveable { mutableStateOf(false) }
-    val tabs: @Composable () -> Unit = {
-        FlowFolioTabs(
-            listOf(stringResource(R.string.reader_contents), stringResource(R.string.reader_ribbons_tab)),
-            if (ribbons) 1 else 0,
-            { ribbons = it == 1 },
-            Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp),
-            counts = listOf(null, ribbonMarks.size)
-        )
-    }
-    // A Column, as the panel is: the title, tabs and list below one another.
-    Column(Modifier.swipeTabs(if (ribbons) 1 else 0, 2) { ribbons = it == 1 }) {
-        if (ribbons) {
-            ContentsHeaderless(tabs) { RibbonList(ribbonMarks, navigation, jump, heading = false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    Column(Modifier.swipeTabs(tab, 2) { tab = it }) {
+        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowFolioTabs(
+                listOf(stringResource(R.string.reader_contents), stringResource(R.string.reader_ribbons_tab)),
+                tab,
+                { tab = it },
+                Modifier.weight(1f),
+                counts = listOf(null, ribbonMarks.size)
+            )
+            FlowFolioIconButton(
+                onGoTo,
+                Modifier.testTag(ReaderTestTags.GO_TO),
+                ghost = true,
+                tooltip = stringResource(R.string.reader_go_to)
+            ) {
+                FlowFolioGlyph(Glyph.GoTo, null, color = FlowFolio.palette.ink2, size = 20.dp)
+            }
+        }
+        if (tab == 1) {
+            RibbonList(ribbonMarks, navigation, jump, heading = false)
         } else {
-            ContentsList(navigation.outline, navigation.labels, page, jump, onGoTo, tabs)
+            ContentsList(navigation.outline, navigation.labels, page, jump)
         }
     }
 }
 
-/** The Ribbons tab under the Contents title, with the tabs above it. */
+/** The Notebook tool: this book's highlights and notes, its voice notes, and the words looked up in it. */
 @Composable
-private fun ContentsHeaderless(tabs: @Composable () -> Unit, content: @Composable () -> Unit) {
-    Text(
-        stringResource(R.string.reader_contents),
-        style = FlowFolioType.dialogTitle.copy(fontSize = 20.sp, color = FlowFolio.palette.ink),
-        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 10.dp)
-    )
-    tabs()
-    content()
-}
-
-/**
- * Every reader panel (`.rpanel`, ADR-0052): a glass card as wide as the dock (560 dp unfolded, the width less a margin
- * folded), [PANEL_GAP] above it, or above the keyboard while one is up, rising into place. [LocalDockSpace] says how
- * tall the dock is, so the gap is the same for every panel, folded and unfolded (owner, 2026-11-10).
- */
-@Composable
-private fun BoxScope.DockPanel(
-    visible: Boolean,
-    inner: Dp = PANEL_PADDING,
-    onDismiss: () -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val density = LocalDensity.current
-    val dock = LocalDockSpace.current.height
-    val ime = with(density) { WindowInsets.ime.getBottom(this).toDp() }
-    val status = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
-    val bottom = if (ime > 0.dp) ime + PANEL_GAP else dock + PANEL_GAP
-    val room = LocalWindowInfo.current.containerDpSize.height - bottom - status - TOP_BAR_CLEARANCE
-    AnimatedVisibility(
-        visible,
-        Modifier
-            .align(Alignment.BottomCenter)
-            .padding(start = PANEL_INSET, end = PANEL_INSET, bottom = bottom),
-        enter = fadeIn(tween(Motion.FAST_MS)) +
-            slideInVertically(tween(Motion.RISE_MS, easing = Motion.Rise)) { it / DROP_FRACTION },
-        exit = fadeOut(tween(Motion.FAST_MS)) +
-            slideOutVertically(tween(Motion.FAST_MS, easing = Motion.EmphasizedExit)) { it / DROP_FRACTION }
-    ) {
-        Column(
-            Modifier
-                .widthIn(max = READER_DOCK_WIDTH)
-                .fillMaxWidth()
-                .heightIn(max = room.coerceAtLeast(MIN_PANEL))
-                .dragDownToDismiss(onDismiss)
-                .glass(PanelShape)
-                // Room above the content for the grip that says "pull down to close".
-                .padding(start = inner, end = inner, bottom = inner, top = maxOf(inner, GRIP_CLEARANCE)),
-            content = content
+private fun NotebookPanel(notes: List<Annotation>, navigation: BookNavigation, jump: (Int) -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val voices = notes.count { it.voice != null }
+    Column(Modifier.swipeTabs(tab, NOTEBOOK_TABS) { tab = it }) {
+        FlowFolioTabs(
+            listOf(
+                stringResource(R.string.reader_tab_notes),
+                stringResource(R.string.reader_voicemark_tab),
+                stringResource(R.string.reader_words)
+            ),
+            tab,
+            { tab = it },
+            Modifier.padding(horizontal = 14.dp),
+            counts = listOf(notes.size - voices, voices, null)
         )
+        if (tab < NOTEBOOK_TABS - 1) {
+            NotesList(notes, tab, navigation, jump)
+        } else {
+            Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
+                ReaderDictionaryPanel(navigation, jump, header = false)
+            }
+        }
     }
 }
 
-private val PanelShape = RoundedCornerShape(24.dp)
-private val GRIP_CLEARANCE = 16.dp
-private val PANEL_GAP = 10.dp
+/** Panels whose rows run to the card's edges and bring their own padding. */
+private val LISTS = setOf(Panel.CONTENTS, Panel.ANNOTATIONS, Panel.GO_TO, Panel.MARK)
+private const val NOTEBOOK_TABS = 3
 private val PANEL_PADDING = 18.dp
 private val LIST_PADDING = 4.dp
-private val MIN_PANEL = 160.dp
-private val PANEL_INSET = 10.dp
-
-/** The top bar is 8 + 56 + 8 dp unfolded, and 2 rows folded; panels start clearly below it. */
-private val TOP_BAR_CLEARANCE = 78.dp
-
-private const val DROP_FRACTION = 8

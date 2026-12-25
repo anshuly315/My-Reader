@@ -108,6 +108,19 @@ fun FlowFolioPalette(dark: Boolean, content: @Composable () -> Unit) {
     }
 }
 
+/** A [palette] of its own for a part of the screen: the reader's bars, coloured after the page they lie on. */
+@Composable
+fun FlowFolioPalette(palette: Palette, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalPalette provides palette) {
+        MaterialTheme(
+            colorScheme = palette.toColorScheme(),
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes,
+            content = content
+        )
+    }
+}
+
 /** The [style]'s light and dark palettes outside Compose (the home-screen widgets, TM2). */
 fun paletteFamilyOf(
     context: android.content.Context,

@@ -64,6 +64,7 @@ import com.flowfolio.core.designsystem.LocalChromePadding
 import com.flowfolio.core.designsystem.Scene
 import com.flowfolio.core.designsystem.SceneArt
 import com.flowfolio.core.designsystem.ScrollToTopOnTab
+import com.flowfolio.core.designsystem.bleed
 import com.flowfolio.core.designsystem.card
 import com.flowfolio.core.designsystem.chromeStart
 import com.flowfolio.core.designsystem.reveal
@@ -224,8 +225,9 @@ internal fun KindChips(
     onSelect: (MarkKind?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val gutter = libraryGutter()
     Row(
-        modifier.horizontalScroll(rememberScrollState()),
+        modifier.bleed(gutter).horizontalScroll(rememberScrollState()).padding(horizontal = gutter),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         FlowFolioChip(stringResource(R.string.filter_all), selected == null, { onSelect(null) }, count = totals.total)

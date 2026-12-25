@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -30,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -50,7 +53,6 @@ import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalGlassState
 import com.flowfolio.core.designsystem.LocalGlassStyle
 import com.flowfolio.core.designsystem.Motion
-import com.flowfolio.core.designsystem.glass
 import com.flowfolio.core.model.Annotation
 import com.flowfolio.core.model.Bookmark
 import com.flowfolio.core.model.PageTurn
@@ -118,9 +120,12 @@ internal fun BoxScope.DetourNotice(detour: DetourState) {
         exit = fadeOut(tween(Motion.FAST_MS, easing = Motion.EaseOut)),
         modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = NOTICE_TOP)
     ) {
+        // Solid: it is drawn outside the bars' glass, over the page's own words.
         Row(
             Modifier
-                .glass(RoundedCornerShape(50))
+                .shadow(8.dp, NOTICE)
+                .background(FlowFolio.palette.surface, NOTICE)
+                .border(1.dp, FlowFolio.palette.edge, NOTICE)
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .testTag(ReaderTestTags.DETOUR_NOTICE),
             verticalAlignment = Alignment.CenterVertically,
@@ -140,5 +145,6 @@ internal fun BoxScope.DetourNotice(detour: DetourState) {
 
 /** Clear of the reader's top bar, which sits under the status bar when the controls are showing. */
 private val NOTICE_TOP = 78.dp
+private val NOTICE = RoundedCornerShape(50)
 
 private const val DETOUR_NOTICE_MS = 2600L

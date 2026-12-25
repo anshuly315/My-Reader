@@ -277,7 +277,6 @@ private fun BookmarksHeader(
                 {
                     FlowFolioIconButton(
                         onClick = back,
-                        glass = true,
                         modifier = Modifier.padding(end = 14.dp),
                         tooltip = stringResource(R.string.action_back)
                     ) {

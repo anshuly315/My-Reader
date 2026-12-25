@@ -1,11 +1,7 @@
 package com.flowfolio.feature.library
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -14,11 +10,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -29,53 +22,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flowfolio.core.designsystem.BookCover
-import com.flowfolio.core.designsystem.CoverBadge
-import com.flowfolio.core.designsystem.CoverSpot
 import com.flowfolio.core.designsystem.FlowFolio
 import com.flowfolio.core.designsystem.FlowFolioGlyph
 import com.flowfolio.core.designsystem.FlowFolioIconButton
-import com.flowfolio.core.designsystem.FlowFolioMenu
-import com.flowfolio.core.designsystem.FlowFolioMenuDivider
-import com.flowfolio.core.designsystem.FlowFolioMenuHeader
-import com.flowfolio.core.designsystem.FlowFolioMenuItem
-import com.flowfolio.core.designsystem.FlowFolioPill
 import com.flowfolio.core.designsystem.FlowFolioProgressBar
 import com.flowfolio.core.designsystem.FlowFolioSheet
 import com.flowfolio.core.designsystem.FlowFolioType
 import com.flowfolio.core.designsystem.Glyph
-import com.flowfolio.core.designsystem.LocalCoverFlights
 import com.flowfolio.core.designsystem.SheetGroup
 import com.flowfolio.core.designsystem.SheetRow
 import com.flowfolio.core.designsystem.SheetTile
-import com.flowfolio.core.designsystem.ShelfPlank
-import com.flowfolio.core.designsystem.coverLanding
-import com.flowfolio.core.designsystem.coverSpot
-import com.flowfolio.core.designsystem.detailsCoverKey
 import com.flowfolio.core.designsystem.reveal
-import com.flowfolio.core.designsystem.shelfCoverKey
-import com.flowfolio.core.model.Availability
+import com.flowfolio.core.designsystem.scrollFootFade
 import com.flowfolio.core.model.BookFormat
 import com.flowfolio.core.model.BookStorage
 import com.flowfolio.core.model.LibrarySort
 import com.flowfolio.core.model.LibraryView
+import com.flowfolio.core.model.Options
 import com.flowfolio.core.model.ReadingIntent
-import kotlin.math.roundToInt
 
 /**
  * The book's menu, from a long press or the Continue reading card's ⋯: a sheet headed by the book itself, the four
@@ -275,18 +245,24 @@ internal fun SortViewMenu(sort: LibrarySort, view: LibraryView, actions: Library
     }
     if (!open) return
     FlowFolioSheet(onDismissRequest = { open = false }, title = stringResource(R.string.library_sort_view)) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        val scroll = rememberScrollState()
+        Column(Modifier.weight(1f, fill = false).scrollFootFade(scroll).verticalScroll(scroll)) {
             Column(Modifier.reveal(0), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 VIEWS.chunked(VIEWS_ACROSS).forEach { some ->
                     TileRow {
                         some.forEach { v ->
                             SheetTile(stringResource(v.label), v.glyph, {
-                                open = false
+                                // The bookcase leaves the sheet open, to choose what it is made of.
+                                open = v == LibraryView.BOOKCASE && v != view
                                 actions.onView(v)
                             }, cell(), on = v == view)
                         }
+                        repeat(VIEWS_ACROSS - some.size) { Spacer(cell()) }
                     }
                 }
+            }
+            AnimatedVisibility(view in SHELVED) {
+                ShelfMaterials { actions.onLayoutOption(Options.SHELF_MATERIAL, it.name) }
             }
             SheetGroup(Modifier.reveal(1), title = stringResource(R.string.library_sort_by)) {
                 LibrarySort.entries.forEach { s ->
@@ -362,13 +338,17 @@ internal val LibrarySort.label: Int
 /** The views in the order the sheet offers them: from the most cover to the least. */
 private val VIEWS = listOf(
     LibraryView.CARDS,
+    LibraryView.BOOKCASE,
     LibraryView.GRID,
     LibraryView.COVERS,
     LibraryView.SHELF,
     LibraryView.LIST,
     LibraryView.CONDENSED
 )
-private const val VIEWS_ACROSS = 3
+private const val VIEWS_ACROSS = 4
+
+/** The views that show a shelf, whose material can be chosen. */
+private val SHELVED = setOf(LibraryView.BOOKCASE, LibraryView.SHELF)
 
 private val LibraryView.label: Int
     get() = when (this) {
@@ -378,6 +358,7 @@ private val LibraryView.label: Int
         LibraryView.CONDENSED -> R.string.view_condensed
         LibraryView.COVERS -> R.string.view_covers
         LibraryView.CARDS -> R.string.view_cards
+        LibraryView.BOOKCASE -> R.string.view_bookcase
     }
 
 private val LibraryView.glyph: Glyph
@@ -387,5 +368,6 @@ private val LibraryView.glyph: Glyph
         LibraryView.LIST -> Glyph.Contents
         LibraryView.CONDENSED -> Glyph.Justify
         LibraryView.COVERS -> Glyph.Cover
-        LibraryView.CARDS -> Glyph.Cards
+        LibraryView.CARDS -> Glyph.BookCard
+        LibraryView.BOOKCASE -> Glyph.Bookcase
     }

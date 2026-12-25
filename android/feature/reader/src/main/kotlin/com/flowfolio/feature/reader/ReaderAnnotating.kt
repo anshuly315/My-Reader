@@ -343,8 +343,8 @@ internal fun BoxScope.AnnotatingLayer(
     val hasOverlay = annotating.note != null || annotating.translating != null ||
         annotating.defining != null || annotating.voiceMarking != null || annotating.asking != null
     if (!pick.active && !hasOverlay) return
-    // The selection's handles are drawn on the page, so they follow its paper; the menus and panels around them are
-    // the reader's dark chrome (ADR-0056).
+    // The selection's handles are drawn on the page, in its ink; the menus and panels around them are coloured after
+    // it, as the bars are (ADR-0063).
     FlowFolioPalette(dark = s.tone.dark) {
         if (pick.selecting) {
             SelectionMarks(pick, annotating::frameOfPick, FlowFolio.palette.ink, onLens = { annotating.lens = it }) {
@@ -352,7 +352,7 @@ internal fun BoxScope.AnnotatingLayer(
             }
         }
     }
-    ReaderChromePalette {
+    ReaderChromePalette(s.tone) {
         androidx.compose.runtime.CompositionLocalProvider(
             com.flowfolio.core.designsystem.LocalGlassStyle provides readerChromeGlass()
         ) {
