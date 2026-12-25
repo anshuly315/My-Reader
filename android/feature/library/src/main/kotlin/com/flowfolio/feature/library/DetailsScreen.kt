@@ -7,7 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -17,7 +16,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,15 +24,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -42,7 +36,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,18 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -86,7 +68,6 @@ import com.flowfolio.core.designsystem.CoverSpot
 import com.flowfolio.core.designsystem.DialogAction
 import com.flowfolio.core.designsystem.DialogField
 import com.flowfolio.core.designsystem.FlowFolio
-import com.flowfolio.core.designsystem.FlowFolioButton
 import com.flowfolio.core.designsystem.FlowFolioDialog
 import com.flowfolio.core.designsystem.FlowFolioGhostButton
 import com.flowfolio.core.designsystem.FlowFolioGlyph
@@ -94,10 +75,8 @@ import com.flowfolio.core.designsystem.FlowFolioIconButton
 import com.flowfolio.core.designsystem.FlowFolioMenu
 import com.flowfolio.core.designsystem.FlowFolioMenuDivider
 import com.flowfolio.core.designsystem.FlowFolioMenuItem
-import com.flowfolio.core.designsystem.FlowFolioPrimaryButton
 import com.flowfolio.core.designsystem.FlowFolioTabs
 import com.flowfolio.core.designsystem.FlowFolioType
-import com.flowfolio.core.designsystem.FlowFolioUnderlineTabs
 import com.flowfolio.core.designsystem.Glyph
 import com.flowfolio.core.designsystem.LocalBookOpener
 import com.flowfolio.core.designsystem.LocalCoverFlights
@@ -113,7 +92,6 @@ import com.flowfolio.core.model.Availability
 import com.flowfolio.core.model.Book
 import com.flowfolio.core.model.BookStorage
 import com.flowfolio.core.model.ReadingIntent
-import com.flowfolio.core.model.pageLabel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -375,68 +353,6 @@ private fun DetailsHeading(
         DetailsActionsRow(state, book, actions, wide)
     }
     if (showFullTitle) FullTitleDialog(book.title) { showFullTitle = false }
-}
-
-/** The actions under the title (`.acts`): Continue (or Start reading, Read again, Locate), Shelf, Goal and the star. */
-@Composable
-private fun DetailsActionsRow(state: DetailsUiState, book: Book, actions: DetailsActions, wide: Boolean) {
-    val p = FlowFolio.palette
-    // The button says where it lands (ADR-0052): "Continue · p. 55", "Start reading" or "Read again".
-    val read = when {
-        state.availability == Availability.MISSING -> stringResource(R.string.action_locate)
-        book.finished -> stringResource(R.string.details_read_again)
-        (book.lastPage ?: 0) > 0 -> stringResource(R.string.details_continue_at, book.pageLabel(book.lastPage ?: 0))
-        else -> stringResource(R.string.details_start)
-    }
-    FlowRow(
-        Modifier.padding(top = 16.dp).reveal(4),
-        horizontalArrangement = Arrangement.spacedBy(
-            8.dp,
-            if (wide) Alignment.Start else Alignment.CenterHorizontally
-        ),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically
-    ) {
-        // Unfolded the right column is narrower than the mock's, so the row takes the compact size to stay on one line.
-        FlowFolioButton(
-            read,
-            actions.onRead,
-            Modifier.testTag(LibraryTestTags.READ),
-            small = wide,
-            icon = Glyph.Play
-        )
-        FlowFolioButton(
-            stringResource(R.string.action_add_to_shelf_compact),
-            actions.onShelves,
-            Modifier.testTag(LibraryTestTags.ADD_TO_SHELF),
-            style = ButtonStyle.GHOST,
-            small = wide,
-            icon = Glyph.Shelves
-        )
-        FlowFolioButton(
-            stringResource(R.string.action_add_goal_short),
-            actions.onGoal,
-            Modifier.testTag(LibraryTestTags.ADD_GOAL),
-            style = ButtonStyle.GHOST,
-            small = wide,
-            icon = Glyph.ReadingGoal
-        )
-        FlowFolioIconButton(
-            onClick = actions.onFavorite,
-            tooltip = stringResource(
-                if (book.favorite) R.string.action_favorite_remove else R.string.action_favorite_add
-            ),
-            modifier = Modifier.testTag(LibraryTestTags.DETAILS_FAVORITE)
-        ) {
-            FlowFolioGlyph(
-                if (book.favorite) Glyph.StarFilled else Glyph.Star,
-                null,
-                color = if (book.favorite) p.accent else p.ink2,
-                size = 20.dp,
-                glow = false
-            )
-        }
-    }
 }
 
 /** The full book title in a small window, opened by tapping a title that truncated (owner, 2026-11-07). */

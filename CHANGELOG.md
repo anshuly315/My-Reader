@@ -30,6 +30,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   Shelf cards are tinted with the shelf's colour, as on Home, and show only the counts there are.
 - **PDF tools in groups.** Pages; Size, password and details; Layout; Pictures and comparing. An order you chose
   yourself is kept.
+- **A tidier page for each book and each tool.** Continue and the star share a line, Shelf and Goal the next. A tool
+  shows the file you chose on a card, and once it is done, Save is the one strong button.
 - **Safer updates.** The app is now signed with a private key, so only its maker can produce an update your phone accepts.
   It installs over the app you have, and your library stays.
 - **Fixed: a PDF tool's result saved over an existing, longer file** kept the end of the old one and could spoil it. The
